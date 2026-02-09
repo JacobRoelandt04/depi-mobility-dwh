@@ -6,7 +6,7 @@
 | :------------------- | :-------------------------------------------- |
 | Jacob Roelandt | [JacobRoelandt04](https://github.com/JacobRoelandt04) |
 | lid1 | – |
-| Voornaam Familienaam | [User](https://github.com/user) |
+| lid2 | – |
 
 ## Info
 
