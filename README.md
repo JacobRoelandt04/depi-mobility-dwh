@@ -5,7 +5,7 @@
 | Naam                 | GitHub username                               |
 | :------------------- | :-------------------------------------------- |
 | Jacob Roelandt | [JacobRoelandt04](https://github.com/JacobRoelandt04) |
-| Voornaam Familienaam | [User](https://github.com/user) |
+| lid1 | – |
 | Voornaam Familienaam | [User](https://github.com/user) |
 
 ## Info
