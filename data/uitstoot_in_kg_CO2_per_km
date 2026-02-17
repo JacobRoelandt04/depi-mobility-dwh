@@ -1,0 +1,9 @@
+Transportmiddel;0
+Trein;0.02
+Bus;0.03
+Auto;0.15
+Vliegtuig-700;0.2
+Vliegtuig+700;0.3
+Vliegtuig+2500;0.4
+Fiets;0.0
+Boot;0.0
