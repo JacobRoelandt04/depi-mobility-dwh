@@ -1,5 +1,8 @@
+--                                                 eerst dit 1
 CREATE DATABASE fietsDWH;
 GO
+
+--                                                2de copy pasten
 USE fietsDWH;
 CREATE SCHEMA Staging;
 GO
@@ -8,6 +11,7 @@ GO
 
 
 
+--                                             3de copy paste
 
 USE fietsDWH;
 GO
@@ -120,6 +124,7 @@ CREATE TABLE DWH.DimStudent (
 );
 
 
+--                                                        4de copypaste
 
 -- FACTTABLES
 

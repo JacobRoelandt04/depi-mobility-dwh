@@ -1,250 +1,250 @@
-timestamp,station_id,station_name,bikes_available
-2026-02-17 15:04:27,48,Antwerpen-Centraal Station,44
-2026-02-17 15:04:27,49,Brussel-Centraal/Bruxelles-Central,14
-2026-02-17 15:04:27,50,Leuven Station Tiensevest,41
-2026-02-17 15:04:27,51,Aarschot Station,8
-2026-02-17 15:04:27,52,Sint-Truiden Station,9
-2026-02-17 15:04:27,53,Hasselt Station,30
-2026-02-17 15:04:27,54,Mol Station,7
-2026-02-17 15:04:27,55,Brussel-Noord/Bruxelles-Nord,14
-2026-02-17 15:04:27,59,Gare de Namur,10
-2026-02-17 15:04:27,60,Kortrijk Station,10
-2026-02-17 15:04:27,61,Deinze Station,115
-2026-02-17 15:04:27,62,Waregem Station,5
-2026-02-17 15:04:27,63,Gare de Liège-Guillemins,8
-2026-02-17 15:04:27,64,Brugge Station,67
-2026-02-17 15:04:27,65,Oostende Station,64
-2026-02-17 15:04:27,66,Torhout Station,8
-2026-02-17 15:04:27,68,Roeselare Station,18
-2026-02-17 15:04:27,69,Sint-Niklaas Station,16
-2026-02-17 15:04:27,70,Lokeren Station,16
-2026-02-17 15:04:27,71,Gare de Mons,6
-2026-02-17 15:04:27,72,Gent-Dampoort Station,29
-2026-02-17 15:04:27,73,Gent-Sint-Pieters Station St-Denijs,17
-2026-02-17 15:04:27,74,Mechelen Station ,1
-2026-02-17 15:04:27,75,Vilvoorde Station,10
-2026-02-17 15:04:27,76,Antwerpen-Berchem Station,39
-2026-02-17 15:04:27,77,Lier Station,10
-2026-02-17 15:04:27,78,Mortsel-Oude-God Station,5
-2026-02-17 15:04:27,79,Herentals Station,8
-2026-02-17 15:04:27,80,Turnhout Station,13
-2026-02-17 15:04:27,81,Aalst Station,10
-2026-02-17 15:04:27,89,Dendermonde Station,12
-2026-02-17 15:04:27,90,Brussel-Luxemburg/Bruxelles-Luxembourg,3
-2026-02-17 15:04:27,91,Asse Station,7
-2026-02-17 15:04:27,92,Diest Station,17
-2026-02-17 15:04:27,93,Genk Station,15
-2026-02-17 15:04:27,103,Geel Station,17
-2026-02-17 15:04:27,104,Eeklo Station,12
-2026-02-17 15:04:27,105,Ninove Station,7
-2026-02-17 15:04:27,108,Lier Veemarkt,6
-2026-02-17 15:04:27,109,Lier Parking De Mol,9
-2026-02-17 15:04:27,111,Heist-op-den-Berg Station,11
-2026-02-17 15:04:27,112,Mechelen-Nekkerspoel Station,19
-2026-02-17 15:04:27,113,Oudenaarde Station,12
-2026-02-17 15:04:27,114,Geraardsbergen Station,11
-2026-02-17 15:04:27,115,Tongeren Station,7
-2026-02-17 15:04:27,117,Aalter Station,10
-2026-02-17 15:04:27,118,Deinze Parking Leiespiegel,19
-2026-02-17 15:04:27,119,Waregem Parking Expo,4
-2026-02-17 15:04:27,120,Tienen Station,13
-2026-02-17 15:04:27,122,Poperinge Station,10
-2026-02-17 15:04:27,123,Brecht Station Noorderkempen,6
-2026-02-17 15:04:27,124,Mechelen Veemarkt,9
-2026-02-17 15:04:27,125,Heide Station,8
-2026-02-17 15:04:27,127,Kontich-Lint Station,2
-2026-02-17 15:04:27,128,Tielt Station,3
-2026-02-17 15:04:27,129,Zaventem Station,6
-2026-02-17 15:04:27,130,Antwerpen-Zuid Station,2
-2026-02-17 15:04:27,131,Leuven Station Kop van Kessel-Lo,20
-2026-02-17 15:04:27,132,Izegem Station,9
-2026-02-17 15:04:27,133,Gent-Sint-Pieters Station Hendrika,33
-2026-02-17 15:04:27,135,Brugge Station Kamgebouw,5
-2026-02-17 15:04:27,136,Beveren-Waas Station,7
-2026-02-17 15:04:27,137,Heverlee Station,13
-2026-02-17 15:04:27,139,Gavere-Asper Station,11
-2026-02-17 15:04:27,140,Gavere Brandweerstraat,9
-2026-02-17 15:04:27,141,Harelbeke Station,12
-2026-02-17 15:04:27,142,Mol Parking De Nete,12
-2026-02-17 15:04:27,144,Antwerpen-Luchtbal Station,0
-2026-02-17 15:04:27,145,Antwerpen-Noorderdokken Station,3
-2026-02-17 15:04:27,146,Ekeren Station Perron 1,11
-2026-02-17 15:04:27,148,Diegem Station,9
-2026-02-17 15:04:27,151,Bouwel Station,5
-2026-02-17 15:04:27,152,Haacht Station,8
-2026-02-17 15:04:27,153,Heusden Station,8
-2026-02-17 15:04:27,154,Lommel Station,9
-2026-02-17 15:04:27,155,Zolder Station,6
-2026-02-17 15:04:27,156,Essen Station,10
-2026-02-17 15:04:27,157,Landegem Station,9
-2026-02-17 15:04:27,158,Temse Station,4
-2026-02-17 15:04:27,159,Wevelgem Station,8
-2026-02-17 15:04:27,160,Zele Station,10
-2026-02-17 15:04:27,161,Zottegem Station,5
-2026-02-17 15:04:27,162,Hove Station,3
-2026-02-17 15:04:27,163,Landen Station,15
-2026-02-17 15:04:27,164,Vilvoorde  Kassei,6
-2026-02-17 15:04:27,165,Sint-Genesius-Rode Station,7
-2026-02-17 15:04:27,166,Blankenberge Station,8
-2026-02-17 15:04:27,167,De Panne Station,5
-2026-02-17 15:04:27,168,Heist Station,11
-2026-02-17 15:04:27,169,Knokke Station,17
-2026-02-17 15:04:27,170,Zeebrugge-Dorp Station,13
-2026-02-17 15:04:27,173,Brussel-Zuid/Bruxelles-Midi,2
-2026-02-17 15:04:27,175,Merelbeke Station,19
-2026-02-17 15:04:27,176,Drongen Station,10
-2026-02-17 15:04:27,178,Wondelgem Station,11
-2026-02-17 15:04:27,179,Wezemaal Station,11
-2026-02-17 15:04:27,181,Zeebrugge-Strand Station,6
-2026-02-17 15:04:27,182,Kalmthout Station,6
-2026-02-17 15:04:27,187,Landen Eénmeilaan,4
-2026-02-17 15:04:27,190,Boechout Station,4
-2026-02-17 15:04:27,194,Mechelen Station Arsenaal,1
-2026-02-17 15:04:27,195,Antwerpen-Berchem Stationsplein,4
-2026-02-17 15:04:27,197,Ieper Station,7
-2026-02-17 15:04:27,200,Kortrijk Station Spoor 1,11
-2026-02-17 15:04:27,201,Halle Station,3
-2026-02-17 15:04:27,202,Geel Ziekenhuis,6
-2026-02-17 15:04:27,203,Geel Thomas More,11
-2026-02-17 15:04:27,204,Geel IOK,11
-2026-02-17 15:04:27,205,Geel Brukel,7
-2026-02-17 15:04:27,206,Geel Muziekacademie,6
-2026-02-17 15:04:27,207,Geel Nieuwstraat,7
-2026-02-17 15:04:27,208,Geel cc de Werft,9
-2026-02-17 15:04:27,209,Geel Markt,10
-2026-02-17 15:04:27,210,Geel Zwembad,8
-2026-02-17 15:04:27,211,Geel De Bogaard,8
-2026-02-17 15:04:27,212,Geel OPZ,7
-2026-02-17 15:04:27,213,Wetteren Station,2
-2026-02-17 15:04:27,214,Aalst Station Denderzijde,5
-2026-02-17 15:04:27,215,Ronse Station,11
-2026-02-17 15:04:27,220,Gare de Wavre,6
-2026-02-17 15:04:27,221,Wijgmaal Station,9
-2026-02-17 15:04:27,223,Tienen Albertvest,6
-2026-02-17 15:04:27,224,Tienen Kabbeekvest,11
-2026-02-17 15:04:27,225,Gentbrugge Station,8
-2026-02-17 15:04:27,226,Melle Station,9
-2026-02-17 15:04:27,227,Evergem Station,6
-2026-02-17 15:04:27,228,De Pinte Station,8
-2026-02-17 15:04:27,229,Eke-Nazareth Station,9
-2026-02-17 15:04:27,230,Hansbeke Station,10
-2026-02-17 15:04:27,232,Neerpelt Station,8
-2026-02-17 15:04:27,233,Peer Pol Kip,6
-2026-02-17 15:04:27,234,Dilsen Kruispunt,8
-2026-02-17 15:04:27,235,Maaseik Van Eycklaan,8
-2026-02-17 15:04:27,236,Lanaken Cultureel Centrum,8
-2026-02-17 15:04:27,237,Bilzen Station,7
-2026-02-17 15:04:27,238,Beringen Station,8
-2026-02-17 15:04:27,239,Kwaadmechelen Autosnelweg,5
-2026-02-17 15:04:27,241,Tessenderlo Hulst Kerk,7
-2026-02-17 15:04:27,242,Leopoldsburg Station,9
-2026-02-17 15:04:27,243,Oudsbergen Industrieweg,8
-2026-02-17 15:04:27,244,Maasmechelen Gemeenteplein,7
-2026-02-17 15:04:27,245,Hasselt Dusartplein 1,13
-2026-02-17 15:04:27,246,Hasselt Dusartplein 2,7
-2026-02-17 15:04:27,248,Gare de Libramont,3
-2026-02-17 15:04:27,249,Beervelde Station,7
-2026-02-17 15:04:27,250,Bellem Station,15
-2026-02-17 15:04:27,251,Gontrode Station,17
-2026-02-17 15:04:27,252,Kwatrecht Station,11
-2026-02-17 15:04:27,253,Sint-Maria-Aalter Station,13
-2026-02-17 15:04:27,254,Sleidinge Station,8
-2026-02-17 15:04:27,255,Waarschoot Station,5
-2026-02-17 15:04:27,256,Wetteren Station Spoor 2,14
-2026-02-17 15:04:27,257,Diest Den Amer,6
-2026-02-17 15:04:27,258,Heverlee Researchpark Haasrode II,5
-2026-02-17 15:04:27,259,Heverlee Haasrode UCLL,3
-2026-02-17 15:04:27,260,Leuven Rector de Somerplein ,5
-2026-02-17 15:04:27,261,Leuven Parking Vaartkom,7
-2026-02-17 15:04:27,262,Heverlee Kapeldreef,9
-2026-02-17 15:04:27,263,Heverlee Wetenschapspark,8
-2026-02-17 15:04:27,264,Belzele Rabotstraat,8
-2026-02-17 15:04:27,265,Destelbergen Carpool,7
-2026-02-17 15:04:27,266,Ertvelde Marktplein,9
-2026-02-17 15:04:27,267,Kalken Kerk,26
-2026-02-17 15:04:27,268,Kluizen Toekomststraat,8
-2026-02-17 15:04:27,269,Laarne Dorp,9
-2026-02-17 15:04:27,270,Merelbeke Kerk,8
-2026-02-17 15:04:27,271,Olsene Kerk,4
-2026-02-17 15:04:27,272,Zulte Centrum - Standbeeld,11
-2026-02-17 15:04:27,273,Eke Dorp,9
-2026-02-17 15:04:27,274,Evergem Brielken,9
-2026-02-17 15:04:27,275,Nazareth Dorp,15
-2026-02-17 15:04:27,276,Destelbergen Kerk,15
-2026-02-17 15:04:27,277,Eeklo Zeelaan,11
-2026-02-17 15:04:27,279,Aalter Centrum,10
-2026-02-17 15:04:27,280,Assenede Kasteelstraat,10
-2026-02-17 15:04:27,281,De Pinte Dorp,9
-2026-02-17 15:04:27,282,Drongen Baarledorpstraat,9
-2026-02-17 15:04:27,283,Ertvelde Puinenstraat,11
-2026-02-17 15:04:27,284,Evergem Gentweg,12
-2026-02-17 15:04:27,285,Kaprijke Dorp,3
-2026-02-17 15:04:27,286,Lochristi Kerk,8
-2026-02-17 15:04:27,287,Lochristi Stationsstraat,8
-2026-02-17 15:04:27,288,Lotenhulle Guldensporenplein,6
-2026-02-17 15:04:27,289,Lovendegem Binnenslag,7
-2026-02-17 15:04:27,290,Machelen Dorpsstraat,7
-2026-02-17 15:04:27,291,Oostakker Dorp,16
-2026-02-17 15:04:27,292,Sint-Denijs-Westrem Dorp,10
-2026-02-17 15:04:27,293,Sint-Martens-Latem De Vierschaar,11
-2026-02-17 15:04:27,294,Ursel Kerk,4
-2026-02-17 15:04:27,295,Wachtebeke Centrum,8
-2026-02-17 15:04:27,296,Zelzate Busstation,12
-2026-02-17 15:04:27,297,Zevergem Dorp,9
-2026-02-17 15:04:27,298,Zomergem Dorp,6
-2026-02-17 15:04:27,299,Zwijnaarde Molen,19
-2026-02-17 15:04:27,300,Wachtebeke Domein Puyenbroeck P1,6
-2026-02-17 15:04:27,304,Eke Landuit,5
-2026-02-17 15:04:27,305,Heusden Tramstraat,7
-2026-02-17 15:04:27,307,Sint-Laureins Dorp,4
-2026-02-17 15:04:27,309,Mechelen Telenet ,63
-2026-02-17 15:04:27,310,Zwijnaarde Eiland,11
-2026-02-17 15:04:27,311,Heverlee Philipssite,3
-2026-02-17 15:04:27,312,Heverlee Parking Bodart,9
-2026-02-17 15:04:27,313,Brussels Airport Terminal,9
-2026-02-17 15:04:27,314,Brussels Airport Passport,4
-2026-02-17 15:04:27,315,Brussels Airport P41,8
-2026-02-17 15:04:27,316,Brussels Airport P58,11
-2026-02-17 15:04:27,317,Brussels Airport Cargo 706,6
-2026-02-17 15:04:27,318,Veltem Station,4
-2026-02-17 15:04:27,319,Leefdaal Oud Station,4
-2026-02-17 15:04:27,320,Vertrijk Station,8
-2026-02-17 15:04:27,321,Geetbets Gemeentehuis,2
-2026-02-17 15:04:27,322,Wespelaar-Tildonk Station,9
-2026-02-17 15:04:27,323,Herent Station ,8
-2026-02-17 15:04:27,324,Hoeilaart Gemeenteplein,7
-2026-02-17 15:04:27,325,Holsbeek Sportschuur,3
-2026-02-17 15:04:27,326,Huldenberg Gemeenteplein,5
-2026-02-17 15:04:27,328,Kortenberg Station,12
-2026-02-17 15:04:27,329,Lubbeek Dorpskring,6
-2026-02-17 15:04:27,330,Oud-Heverlee Station,5
-2026-02-17 15:04:27,331,Sint-Joris-Weert Station,8
-2026-02-17 15:04:27,332,Overijse Stationsplein,9
-2026-02-17 15:04:27,333,Werchter Hoppin Rotonde,4
-2026-02-17 15:04:27,334,Testelt Station,4
-2026-02-17 15:04:27,335,Zichem Station,9
-2026-02-17 15:04:27,336,Tervuren Tramstation,7
-2026-02-17 15:04:27,337,Tremelo Parking Vinneweg,6
-2026-02-17 15:04:27,338,Zoutleeuw AC Aen den Hoorn,2
-2026-02-17 15:04:27,339,Langdorp Station,7
-2026-02-17 15:04:27,340,Begijnendijk Station,5
-2026-02-17 15:04:27,342,Bierbeek De Borre,4
-2026-02-17 15:04:27,343,Diest Domein Halve Maan,3
-2026-02-17 15:04:27,346,Hoegaarden Doelstraat,5
-2026-02-17 15:04:27,347,Groenendaal Station,5
-2026-02-17 15:04:27,348,Kortenaken Dorp,4
-2026-02-17 15:04:27,349,Erps-Kwerps Station,6
-2026-02-17 15:04:27,351,Linden Kerk,4
-2026-02-17 15:04:27,352,Lubbeek Kraaiwinkelstraat,4
-2026-02-17 15:04:27,353,Rotselaar Rotonde,5
-2026-02-17 15:04:27,354,Sint-Joris-Winge Dorp,4
-2026-02-17 15:04:27,356,Baal Sporthal,4
-2026-02-17 15:04:27,357,Zoutleeuw Domein Het Vinne,5
-2026-02-17 15:04:27,358,Aarschot Station Parking P2,19
-2026-02-17 15:04:27,359,Tienen Station  Parking P1,11
-2026-02-17 15:04:27,360,Brussels Airport b.house,5
-2026-02-17 15:04:27,361,Brussels Airport Cargo Noord,5
-2026-02-17 15:04:27,362,Brussels Airport Cargo West,2
-2026-02-17 15:04:27,363,Bentille Kerk,2
-2026-02-17 15:04:27,367,Wachtebeke Overslag,5
-2026-02-17 15:04:27,371,Zottegem Station P2,5
+timestamp          , station_id, station_name                          , bikes_available
+2026-02-17 15:04:27,         48, Antwerpen-Centraal Station            ,              44
+2026-02-17 15:04:27,         49, Brussel-Centraal/Bruxelles-Central    ,              14
+2026-02-17 15:04:27,         50, Leuven Station Tiensevest             ,              41
+2026-02-17 15:04:27,         51, Aarschot Station                      ,               8
+2026-02-17 15:04:27,         52, Sint-Truiden Station                  ,               9
+2026-02-17 15:04:27,         53, Hasselt Station                       ,              30
+2026-02-17 15:04:27,         54, Mol Station                           ,               7
+2026-02-17 15:04:27,         55, Brussel-Noord/Bruxelles-Nord          ,              14
+2026-02-17 15:04:27,         59, Gare de Namur                         ,              10
+2026-02-17 15:04:27,         60, Kortrijk Station                      ,              10
+2026-02-17 15:04:27,         61, Deinze Station                        ,             115
+2026-02-17 15:04:27,         62, Waregem Station                       ,               5
+2026-02-17 15:04:27,         63, Gare de Liège-Guillemins              ,               8
+2026-02-17 15:04:27,         64, Brugge Station                        ,              67
+2026-02-17 15:04:27,         65, Oostende Station                      ,              64
+2026-02-17 15:04:27,         66, Torhout Station                       ,               8
+2026-02-17 15:04:27,         68, Roeselare Station                     ,              18
+2026-02-17 15:04:27,         69, Sint-Niklaas Station                  ,              16
+2026-02-17 15:04:27,         70, Lokeren Station                       ,              16
+2026-02-17 15:04:27,         71, Gare de Mons                          ,               6
+2026-02-17 15:04:27,         72, Gent-Dampoort Station                 ,              29
+2026-02-17 15:04:27,         73, Gent-Sint-Pieters Station St-Denijs   ,              17
+2026-02-17 15:04:27,         74, Mechelen Station                      ,               1
+2026-02-17 15:04:27,         75, Vilvoorde Station                     ,              10
+2026-02-17 15:04:27,         76, Antwerpen-Berchem Station             ,              39
+2026-02-17 15:04:27,         77, Lier Station                          ,              10
+2026-02-17 15:04:27,         78, Mortsel-Oude-God Station              ,               5
+2026-02-17 15:04:27,         79, Herentals Station                     ,               8
+2026-02-17 15:04:27,         80, Turnhout Station                      ,              13
+2026-02-17 15:04:27,         81, Aalst Station                         ,              10
+2026-02-17 15:04:27,         89, Dendermonde Station                   ,              12
+2026-02-17 15:04:27,         90, Brussel-Luxemburg/Bruxelles-Luxembourg,               3
+2026-02-17 15:04:27,         91, Asse Station                          ,               7
+2026-02-17 15:04:27,         92, Diest Station                         ,              17
+2026-02-17 15:04:27,         93, Genk Station                          ,              15
+2026-02-17 15:04:27,        103, Geel Station                          ,              17
+2026-02-17 15:04:27,        104, Eeklo Station                         ,              12
+2026-02-17 15:04:27,        105, Ninove Station                        ,               7
+2026-02-17 15:04:27,        108, Lier Veemarkt                         ,               6
+2026-02-17 15:04:27,        109, Lier Parking De Mol                   ,               9
+2026-02-17 15:04:27,        111, Heist-op-den-Berg Station             ,              11
+2026-02-17 15:04:27,        112, Mechelen-Nekkerspoel Station          ,              19
+2026-02-17 15:04:27,        113, Oudenaarde Station                    ,              12
+2026-02-17 15:04:27,        114, Geraardsbergen Station                ,              11
+2026-02-17 15:04:27,        115, Tongeren Station                      ,               7
+2026-02-17 15:04:27,        117, Aalter Station                        ,              10
+2026-02-17 15:04:27,        118, Deinze Parking Leiespiegel            ,              19
+2026-02-17 15:04:27,        119, Waregem Parking Expo                  ,               4
+2026-02-17 15:04:27,        120, Tienen Station                        ,              13
+2026-02-17 15:04:27,        122, Poperinge Station                     ,              10
+2026-02-17 15:04:27,        123, Brecht Station Noorderkempen          ,               6
+2026-02-17 15:04:27,        124, Mechelen Veemarkt                     ,               9
+2026-02-17 15:04:27,        125, Heide Station                         ,               8
+2026-02-17 15:04:27,        127, Kontich-Lint Station                  ,               2
+2026-02-17 15:04:27,        128, Tielt Station                         ,               3
+2026-02-17 15:04:27,        129, Zaventem Station                      ,               6
+2026-02-17 15:04:27,        130, Antwerpen-Zuid Station                ,               2
+2026-02-17 15:04:27,        131, Leuven Station Kop van Kessel-Lo      ,              20
+2026-02-17 15:04:27,        132, Izegem Station                        ,               9
+2026-02-17 15:04:27,        133, Gent-Sint-Pieters Station Hendrika    ,              33
+2026-02-17 15:04:27,        135, Brugge Station Kamgebouw              ,               5
+2026-02-17 15:04:27,        136, Beveren-Waas Station                  ,               7
+2026-02-17 15:04:27,        137, Heverlee Station                      ,              13
+2026-02-17 15:04:27,        139, Gavere-Asper Station                  ,              11
+2026-02-17 15:04:27,        140, Gavere Brandweerstraat                ,               9
+2026-02-17 15:04:27,        141, Harelbeke Station                     ,              12
+2026-02-17 15:04:27,        142, Mol Parking De Nete                   ,              12
+2026-02-17 15:04:27,        144, Antwerpen-Luchtbal Station            ,               0
+2026-02-17 15:04:27,        145, Antwerpen-Noorderdokken Station       ,               3
+2026-02-17 15:04:27,        146, Ekeren Station Perron 1               ,              11
+2026-02-17 15:04:27,        148, Diegem Station                        ,               9
+2026-02-17 15:04:27,        151, Bouwel Station                        ,               5
+2026-02-17 15:04:27,        152, Haacht Station                        ,               8
+2026-02-17 15:04:27,        153, Heusden Station                       ,               8
+2026-02-17 15:04:27,        154, Lommel Station                        ,               9
+2026-02-17 15:04:27,        155, Zolder Station                        ,               6
+2026-02-17 15:04:27,        156, Essen Station                         ,              10
+2026-02-17 15:04:27,        157, Landegem Station                      ,               9
+2026-02-17 15:04:27,        158, Temse Station                         ,               4
+2026-02-17 15:04:27,        159, Wevelgem Station                      ,               8
+2026-02-17 15:04:27,        160, Zele Station                          ,              10
+2026-02-17 15:04:27,        161, Zottegem Station                      ,               5
+2026-02-17 15:04:27,        162, Hove Station                          ,               3
+2026-02-17 15:04:27,        163, Landen Station                        ,              15
+2026-02-17 15:04:27,        164, Vilvoorde  Kassei                     ,               6
+2026-02-17 15:04:27,        165, Sint-Genesius-Rode Station            ,               7
+2026-02-17 15:04:27,        166, Blankenberge Station                  ,               8
+2026-02-17 15:04:27,        167, De Panne Station                      ,               5
+2026-02-17 15:04:27,        168, Heist Station                         ,              11
+2026-02-17 15:04:27,        169, Knokke Station                        ,              17
+2026-02-17 15:04:27,        170, Zeebrugge-Dorp Station                ,              13
+2026-02-17 15:04:27,        173, Brussel-Zuid/Bruxelles-Midi           ,               2
+2026-02-17 15:04:27,        175, Merelbeke Station                     ,              19
+2026-02-17 15:04:27,        176, Drongen Station                       ,              10
+2026-02-17 15:04:27,        178, Wondelgem Station                     ,              11
+2026-02-17 15:04:27,        179, Wezemaal Station                      ,              11
+2026-02-17 15:04:27,        181, Zeebrugge-Strand Station              ,               6
+2026-02-17 15:04:27,        182, Kalmthout Station                     ,               6
+2026-02-17 15:04:27,        187, Landen Eénmeilaan                     ,               4
+2026-02-17 15:04:27,        190, Boechout Station                      ,               4
+2026-02-17 15:04:27,        194, Mechelen Station Arsenaal             ,               1
+2026-02-17 15:04:27,        195, Antwerpen-Berchem Stationsplein       ,               4
+2026-02-17 15:04:27,        197, Ieper Station                         ,               7
+2026-02-17 15:04:27,        200, Kortrijk Station Spoor 1              ,              11
+2026-02-17 15:04:27,        201, Halle Station                         ,               3
+2026-02-17 15:04:27,        202, Geel Ziekenhuis                       ,               6
+2026-02-17 15:04:27,        203, Geel Thomas More                      ,              11
+2026-02-17 15:04:27,        204, Geel IOK                              ,              11
+2026-02-17 15:04:27,        205, Geel Brukel                           ,               7
+2026-02-17 15:04:27,        206, Geel Muziekacademie                   ,               6
+2026-02-17 15:04:27,        207, Geel Nieuwstraat                      ,               7
+2026-02-17 15:04:27,        208, Geel cc de Werft                      ,               9
+2026-02-17 15:04:27,        209, Geel Markt                            ,              10
+2026-02-17 15:04:27,        210, Geel Zwembad                          ,               8
+2026-02-17 15:04:27,        211, Geel De Bogaard                       ,               8
+2026-02-17 15:04:27,        212, Geel OPZ                              ,               7
+2026-02-17 15:04:27,        213, Wetteren Station                      ,               2
+2026-02-17 15:04:27,        214, Aalst Station Denderzijde             ,               5
+2026-02-17 15:04:27,        215, Ronse Station                         ,              11
+2026-02-17 15:04:27,        220, Gare de Wavre                         ,               6
+2026-02-17 15:04:27,        221, Wijgmaal Station                      ,               9
+2026-02-17 15:04:27,        223, Tienen Albertvest                     ,               6
+2026-02-17 15:04:27,        224, Tienen Kabbeekvest                    ,              11
+2026-02-17 15:04:27,        225, Gentbrugge Station                    ,               8
+2026-02-17 15:04:27,        226, Melle Station                         ,               9
+2026-02-17 15:04:27,        227, Evergem Station                       ,               6
+2026-02-17 15:04:27,        228, De Pinte Station                      ,               8
+2026-02-17 15:04:27,        229, Eke-Nazareth Station                  ,               9
+2026-02-17 15:04:27,        230, Hansbeke Station                      ,              10
+2026-02-17 15:04:27,        232, Neerpelt Station                      ,               8
+2026-02-17 15:04:27,        233, Peer Pol Kip                          ,               6
+2026-02-17 15:04:27,        234, Dilsen Kruispunt                      ,               8
+2026-02-17 15:04:27,        235, Maaseik Van Eycklaan                  ,               8
+2026-02-17 15:04:27,        236, Lanaken Cultureel Centrum             ,               8
+2026-02-17 15:04:27,        237, Bilzen Station                        ,               7
+2026-02-17 15:04:27,        238, Beringen Station                      ,               8
+2026-02-17 15:04:27,        239, Kwaadmechelen Autosnelweg             ,               5
+2026-02-17 15:04:27,        241, Tessenderlo Hulst Kerk                ,               7
+2026-02-17 15:04:27,        242, Leopoldsburg Station                  ,               9
+2026-02-17 15:04:27,        243, Oudsbergen Industrieweg               ,               8
+2026-02-17 15:04:27,        244, Maasmechelen Gemeenteplein            ,               7
+2026-02-17 15:04:27,        245, Hasselt Dusartplein 1                 ,              13
+2026-02-17 15:04:27,        246, Hasselt Dusartplein 2                 ,               7
+2026-02-17 15:04:27,        248, Gare de Libramont                     ,               3
+2026-02-17 15:04:27,        249, Beervelde Station                     ,               7
+2026-02-17 15:04:27,        250, Bellem Station                        ,              15
+2026-02-17 15:04:27,        251, Gontrode Station                      ,              17
+2026-02-17 15:04:27,        252, Kwatrecht Station                     ,              11
+2026-02-17 15:04:27,        253, Sint-Maria-Aalter Station             ,              13
+2026-02-17 15:04:27,        254, Sleidinge Station                     ,               8
+2026-02-17 15:04:27,        255, Waarschoot Station                    ,               5
+2026-02-17 15:04:27,        256, Wetteren Station Spoor 2              ,              14
+2026-02-17 15:04:27,        257, Diest Den Amer                        ,               6
+2026-02-17 15:04:27,        258, Heverlee Researchpark Haasrode II     ,               5
+2026-02-17 15:04:27,        259, Heverlee Haasrode UCLL                ,               3
+2026-02-17 15:04:27,        260, Leuven Rector de Somerplein           ,               5
+2026-02-17 15:04:27,        261, Leuven Parking Vaartkom               ,               7
+2026-02-17 15:04:27,        262, Heverlee Kapeldreef                   ,               9
+2026-02-17 15:04:27,        263, Heverlee Wetenschapspark              ,               8
+2026-02-17 15:04:27,        264, Belzele Rabotstraat                   ,               8
+2026-02-17 15:04:27,        265, Destelbergen Carpool                  ,               7
+2026-02-17 15:04:27,        266, Ertvelde Marktplein                   ,               9
+2026-02-17 15:04:27,        267, Kalken Kerk                           ,              26
+2026-02-17 15:04:27,        268, Kluizen Toekomststraat                ,               8
+2026-02-17 15:04:27,        269, Laarne Dorp                           ,               9
+2026-02-17 15:04:27,        270, Merelbeke Kerk                        ,               8
+2026-02-17 15:04:27,        271, Olsene Kerk                           ,               4
+2026-02-17 15:04:27,        272, Zulte Centrum - Standbeeld            ,              11
+2026-02-17 15:04:27,        273, Eke Dorp                              ,               9
+2026-02-17 15:04:27,        274, Evergem Brielken                      ,               9
+2026-02-17 15:04:27,        275, Nazareth Dorp                         ,              15
+2026-02-17 15:04:27,        276, Destelbergen Kerk                     ,              15
+2026-02-17 15:04:27,        277, Eeklo Zeelaan                         ,              11
+2026-02-17 15:04:27,        279, Aalter Centrum                        ,              10
+2026-02-17 15:04:27,        280, Assenede Kasteelstraat                ,              10
+2026-02-17 15:04:27,        281, De Pinte Dorp                         ,               9
+2026-02-17 15:04:27,        282, Drongen Baarledorpstraat              ,               9
+2026-02-17 15:04:27,        283, Ertvelde Puinenstraat                 ,              11
+2026-02-17 15:04:27,        284, Evergem Gentweg                       ,              12
+2026-02-17 15:04:27,        285, Kaprijke Dorp                         ,               3
+2026-02-17 15:04:27,        286, Lochristi Kerk                        ,               8
+2026-02-17 15:04:27,        287, Lochristi Stationsstraat              ,               8
+2026-02-17 15:04:27,        288, Lotenhulle Guldensporenplein          ,               6
+2026-02-17 15:04:27,        289, Lovendegem Binnenslag                 ,               7
+2026-02-17 15:04:27,        290, Machelen Dorpsstraat                  ,               7
+2026-02-17 15:04:27,        291, Oostakker Dorp                        ,              16
+2026-02-17 15:04:27,        292, Sint-Denijs-Westrem Dorp              ,              10
+2026-02-17 15:04:27,        293, Sint-Martens-Latem De Vierschaar      ,              11
+2026-02-17 15:04:27,        294, Ursel Kerk                            ,               4
+2026-02-17 15:04:27,        295, Wachtebeke Centrum                    ,               8
+2026-02-17 15:04:27,        296, Zelzate Busstation                    ,              12
+2026-02-17 15:04:27,        297, Zevergem Dorp                         ,               9
+2026-02-17 15:04:27,        298, Zomergem Dorp                         ,               6
+2026-02-17 15:04:27,        299, Zwijnaarde Molen                      ,              19
+2026-02-17 15:04:27,        300, Wachtebeke Domein Puyenbroeck P1      ,               6
+2026-02-17 15:04:27,        304, Eke Landuit                           ,               5
+2026-02-17 15:04:27,        305, Heusden Tramstraat                    ,               7
+2026-02-17 15:04:27,        307, Sint-Laureins Dorp                    ,               4
+2026-02-17 15:04:27,        309, Mechelen Telenet                      ,              63
+2026-02-17 15:04:27,        310, Zwijnaarde Eiland                     ,              11
+2026-02-17 15:04:27,        311, Heverlee Philipssite                  ,               3
+2026-02-17 15:04:27,        312, Heverlee Parking Bodart               ,               9
+2026-02-17 15:04:27,        313, Brussels Airport Terminal             ,               9
+2026-02-17 15:04:27,        314, Brussels Airport Passport             ,               4
+2026-02-17 15:04:27,        315, Brussels Airport P41                  ,               8
+2026-02-17 15:04:27,        316, Brussels Airport P58                  ,              11
+2026-02-17 15:04:27,        317, Brussels Airport Cargo 706            ,               6
+2026-02-17 15:04:27,        318, Veltem Station                        ,               4
+2026-02-17 15:04:27,        319, Leefdaal Oud Station                  ,               4
+2026-02-17 15:04:27,        320, Vertrijk Station                      ,               8
+2026-02-17 15:04:27,        321, Geetbets Gemeentehuis                 ,               2
+2026-02-17 15:04:27,        322, Wespelaar-Tildonk Station             ,               9
+2026-02-17 15:04:27,        323, Herent Station                        ,               8
+2026-02-17 15:04:27,        324, Hoeilaart Gemeenteplein               ,               7
+2026-02-17 15:04:27,        325, Holsbeek Sportschuur                  ,               3
+2026-02-17 15:04:27,        326, Huldenberg Gemeenteplein              ,               5
+2026-02-17 15:04:27,        328, Kortenberg Station                    ,              12
+2026-02-17 15:04:27,        329, Lubbeek Dorpskring                    ,               6
+2026-02-17 15:04:27,        330, Oud-Heverlee Station                  ,               5
+2026-02-17 15:04:27,        331, Sint-Joris-Weert Station              ,               8
+2026-02-17 15:04:27,        332, Overijse Stationsplein                ,               9
+2026-02-17 15:04:27,        333, Werchter Hoppin Rotonde               ,               4
+2026-02-17 15:04:27,        334, Testelt Station                       ,               4
+2026-02-17 15:04:27,        335, Zichem Station                        ,               9
+2026-02-17 15:04:27,        336, Tervuren Tramstation                  ,               7
+2026-02-17 15:04:27,        337, Tremelo Parking Vinneweg              ,               6
+2026-02-17 15:04:27,        338, Zoutleeuw AC Aen den Hoorn            ,               2
+2026-02-17 15:04:27,        339, Langdorp Station                      ,               7
+2026-02-17 15:04:27,        340, Begijnendijk Station                  ,               5
+2026-02-17 15:04:27,        342, Bierbeek De Borre                     ,               4
+2026-02-17 15:04:27,        343, Diest Domein Halve Maan               ,               3
+2026-02-17 15:04:27,        346, Hoegaarden Doelstraat                 ,               5
+2026-02-17 15:04:27,        347, Groenendaal Station                   ,               5
+2026-02-17 15:04:27,        348, Kortenaken Dorp                       ,               4
+2026-02-17 15:04:27,        349, Erps-Kwerps Station                   ,               6
+2026-02-17 15:04:27,        351, Linden Kerk                           ,               4
+2026-02-17 15:04:27,        352, Lubbeek Kraaiwinkelstraat             ,               4
+2026-02-17 15:04:27,        353, Rotselaar Rotonde                     ,               5
+2026-02-17 15:04:27,        354, Sint-Joris-Winge Dorp                 ,               4
+2026-02-17 15:04:27,        356, Baal Sporthal                         ,               4
+2026-02-17 15:04:27,        357, Zoutleeuw Domein Het Vinne            ,               5
+2026-02-17 15:04:27,        358, Aarschot Station Parking P2           ,              19
+2026-02-17 15:04:27,        359, Tienen Station  Parking P1            ,              11
+2026-02-17 15:04:27,        360, Brussels Airport b.house              ,               5
+2026-02-17 15:04:27,        361, Brussels Airport Cargo Noord          ,               5
+2026-02-17 15:04:27,        362, Brussels Airport Cargo West           ,               2
+2026-02-17 15:04:27,        363, Bentille Kerk                         ,               2
+2026-02-17 15:04:27,        367, Wachtebeke Overslag                   ,               5
+2026-02-17 15:04:27,        371, Zottegem Station P2                   ,               5
