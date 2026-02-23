@@ -52,7 +52,10 @@ def setup_database():
                 timestamp TEXT,
                 station_id INTEGER,
                 station_name TEXT,
-                bikes_available INTEGER
+                station_lat TEXT,
+                station_lon TEXT,
+                bikes_available INTEGER,
+                bikes_in_use INTEGER
             )
         ''')
             
@@ -76,7 +79,9 @@ def fetch_bb_data():
         station_info = {
             station['station_id']: {
                 'naam': station['name'], 
-                'capaciteit': station.get('capacity', 0)
+                'capaciteit': station.get('capacity', 0),
+                'lat': station['lat'],
+                'lon': station['lon']
             } 
             for station in info_data
         }
@@ -90,9 +95,11 @@ def fetch_bb_data():
 
         for station in status_data:
             s_id = station.get('station_id')
-            info = station_info.get(s_id, {'naam': f"Onbekend (ID: {s_id})", 'capaciteit': 0})
+            info = station_info.get(s_id, {'naam': f"Onbekend (ID: {s_id})", 'capaciteit': 0, 'lat':0, 'lon':0})
             
             naam = info['naam']
+            lat = info['lat']
+            lon = info['lon']
             capaciteit = info['capaciteit']
             aantal = station.get('num_bikes_available', 0)
             
@@ -103,6 +110,8 @@ def fetch_bb_data():
                 'tijd': datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                 'id': s_id,
                 'naam': naam,
+                'lon': lon,
+                'lat': lat,
                 'aantal': aantal,
                 'in_gebruik': in_gebruik
             })
@@ -187,9 +196,9 @@ def schrijf_naar_csv(data_lijst):
         with open(CSV_BESTAND, mode='a', newline='', encoding='utf-8') as f:
             writer = csv.writer(f)
             if not bestand_bestaat:
-                writer.writerow(["timestamp", "station_id", "station_name", "bikes_available", "bikes_in_use"])
+                writer.writerow(["timestamp", "station_id", "station_name", "lat", "lon", "bikes_available", "bikes_in_use"])
             for item in data_lijst:
-                writer.writerow([item['tijd'], item['id'], item['naam'], item['aantal'], item['in_gebruik']])
+                writer.writerow([item['tijd'], item['id'], item['naam'], item['lat'], item['lon'], item['aantal'], item['in_gebruik']])
         
         print(f"{Kleur.GROEN}[SUCCES]{Kleur.RESET} CSV bijgewerkt.")
     except Exception as e:
@@ -200,8 +209,8 @@ def schrijf_naar_sqlite(data_lijst):
     try:
         connection = sqlite3.connect(DB_BESTAND)
         cursor = connection.cursor()
-        query = 'INSERT INTO bike_status (timestamp, station_id, station_name, bikes_available, bikes_in_use) VALUES (?, ?, ?, ?, ?)'
-        db_data = [(d['tijd'], d['id'], d['naam'], d['aantal'], d['in_gebruik']) for d in data_lijst]
+        query = 'INSERT INTO bike_status (timestamp, station_id, station_name, station_lat, station_lon, bikes_available, bikes_in_use) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        db_data = [(d['tijd'], d['id'], d['naam'], d['lat'], d['lon'], d['aantal'], d['in_gebruik']) for d in data_lijst]
         cursor.executemany(query, db_data)
         connection.commit()
         connection.close()
