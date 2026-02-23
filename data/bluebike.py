@@ -32,8 +32,8 @@ class Kleur:
 INFO_URL = "https://api.delijn.be/gbfs/station_information.json"
 STATUS_URL = "https://api.delijn.be/gbfs/station_status.json"
 
-CSV_BESTAND = "blue_bike_data.csv"
-DB_BESTAND  = "blue_bike_data.db"
+CSV_BESTAND = "bluebike.csv"
+DB_BESTAND  = "bluebike.db"
 
 # ··························
 # : ┌─┐┬ ┬┌┐┌┌─┐┌┬┐┬┌─┐┌─┐ :
@@ -52,8 +52,8 @@ def setup_database():
                 timestamp TEXT,
                 station_id INTEGER,
                 station_name TEXT,
-                station_lat TEXT,
-                station_lon TEXT,
+                station_lat REAL,
+                station_lon REAL,
                 bikes_available INTEGER,
                 bikes_in_use INTEGER
             )
@@ -254,20 +254,19 @@ if __name__ == "__main__":
         formatter_class=SorteerHelpFormatter
     )
     
+    # flags
     parser.add_argument("--csv", action="store_true", help="sla data op in CSV formaat.")
-    parser.add_argument("--db", action="store_true", help="sla data op in SQLite database formaat.")
+    parser.add_argument("--db", action="store_true", help="sla data op in SQLite Database formaat.")
     parser.add_argument("-v", "--verbose", action="store_true", help="toon verschillen met vorige meting.")
     parser.add_argument("-i","--interval", type=int, default=300, help="interval tussen updates, in seconden (default: 300).")
 
     args = parser.parse_args()
 
     # opslag formaten bepalen
+    gebruik_csv = args.csv
+    gebruik_db = args.db
     if not args.csv and not args.db:
-        gebruik_csv = True
-        gebruik_db = True
-    else:
-        gebruik_csv = args.csv
-        gebruik_db = args.db
+        gebruik_csv = gebruik_db = True
 
     # banner
     print(f"\n{Kleur.BLAUW}+========================+\n| ╔╗ ╦  ╦ ╦╔═╗╔╗ ╦╦╔═╔═╗ |\n| ╠╩╗║  ║ ║║╣ ╠╩╗║╠╩╗║╣  |\n| ╚═╝╩═╝╚═╝╚═╝╚═╝╩╩ ╩╚═╝ |\n+========================+{Kleur.RESET}\n")
@@ -317,7 +316,7 @@ if __name__ == "__main__":
                 # wachten
                 time.sleep(slaap_tijd)
             else:
-                print(f"{Kleur.GEEL}[WAARSCHUWING]{Kleur.RESET} Achterstand gedetecteerd. Direct verdergaan...")
+                print(f"{Kleur.GEEL}[WAARSCHUWING]{Kleur.RESET} Achterstand gedetecteerd. Verdergaan...")
                 print(f"{Kleur.BOLD}========================================================={Kleur.RESET}")
 
                 # output forceren, garandeert functionaliteit in elke terminal
