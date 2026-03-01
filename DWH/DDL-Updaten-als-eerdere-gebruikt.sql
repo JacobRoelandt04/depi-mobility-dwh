@@ -22,36 +22,50 @@ IF NOT EXISTS (SELECT * FROM sys.schemas WHERE name = 'DWH')
 GO
 
 -- ==========================================
--- 3. DE BULLDOZER: Oude tabellen weggooien
+-- 3. DE SUPER-BULLDOZER: Oude tabellen weggooien
+-- (Zowel oude als nieuwe namen weggooien om FK locks te voorkomen)
 -- ==========================================
--- 3A. Feitentabellen EERST droppen
+
+-- 3A. ALLE FEITENTABELLEN EERST DROPPEN (Oud én Nieuw)
+IF OBJECT_ID('DWH.FactStudentMobiliteit', 'U') IS NOT NULL DROP TABLE DWH.FactStudentMobiliteit;
 IF OBJECT_ID('DWH.FactStudentMobility', 'U') IS NOT NULL DROP TABLE DWH.FactStudentMobility;
+
+IF OBJECT_ID('DWH.FactPersoneelPendelen', 'U') IS NOT NULL DROP TABLE DWH.FactPersoneelPendelen;
+IF OBJECT_ID('DWH.FactBikeKilometersEmployee', 'U') IS NOT NULL DROP TABLE DWH.FactBikeKilometersEmployee;
 IF OBJECT_ID('DWH.FactEmployeeTravel', 'U') IS NOT NULL DROP TABLE DWH.FactEmployeeTravel;
-IF OBJECT_ID('DWH.FactBlueBikeAvailability', 'U') IS NOT NULL DROP TABLE DWH.FactBlueBikeAvailability; 
+
+IF OBJECT_ID('DWH.FactBlueBikeBeschikbaarheid', 'U') IS NOT NULL DROP TABLE DWH.FactBlueBikeBeschikbaarheid;
+IF OBJECT_ID('DWH.FactBlueBikeCounts', 'U') IS NOT NULL DROP TABLE DWH.FactBlueBikeCounts;
+IF OBJECT_ID('DWH.FactBlueBikeAvailability', 'U') IS NOT NULL DROP TABLE DWH.FactBlueBikeAvailability;
+
 IF OBJECT_ID('DWH.FactMeteo', 'U') IS NOT NULL DROP TABLE DWH.FactMeteo;
 IF OBJECT_ID('DWH.FactCountings', 'U') IS NOT NULL DROP TABLE DWH.FactCountings;
+
+IF OBJECT_ID('DWH.FactDepartmentHeadcount', 'U') IS NOT NULL DROP TABLE DWH.FactDepartmentHeadcount;
 IF OBJECT_ID('DWH.FactDepartment', 'U') IS NOT NULL DROP TABLE DWH.FactDepartment;
+
 IF OBJECT_ID('DWH.FactNMBSArrivals', 'U') IS NOT NULL DROP TABLE DWH.FactNMBSArrivals;
 
--- Oude NL namen voor de zekerheid ook droppen
-IF OBJECT_ID('DWH.FactBlueBikeBeschikbaarheid', 'U') IS NOT NULL DROP TABLE DWH.FactBlueBikeBeschikbaarheid; 
-
--- 3B. Dimensies droppen
+-- 3B. ALLE AFHANKELIJKE DIMENSIES DROPPEN (Oud én Nieuw)
 IF OBJECT_ID('DWH.DimStudent', 'U') IS NOT NULL DROP TABLE DWH.DimStudent;
+IF OBJECT_ID('DWH.DimPersoneel', 'U') IS NOT NULL DROP TABLE DWH.DimPersoneel;
 IF OBJECT_ID('DWH.DimEmployee', 'U') IS NOT NULL DROP TABLE DWH.DimEmployee;
 IF OBJECT_ID('DWH.DimCountingPoint', 'U') IS NOT NULL DROP TABLE DWH.DimCountingPoint;
 IF OBJECT_ID('DWH.DimBlueBikeStation', 'U') IS NOT NULL DROP TABLE DWH.DimBlueBikeStation;
 IF OBJECT_ID('DWH.DimNMBSStation', 'U') IS NOT NULL DROP TABLE DWH.DimNMBSStation;
-IF OBJECT_ID('DWH.DimLocation', 'U') IS NOT NULL DROP TABLE DWH.DimLocation; 
 IF OBJECT_ID('DWH.DimWeatherStation', 'U') IS NOT NULL DROP TABLE DWH.DimWeatherStation;
+IF OBJECT_ID('DWH.DimDepartment', 'U') IS NOT NULL DROP TABLE DWH.DimDepartment;
+IF OBJECT_ID('DWH.DimTransportMode', 'U') IS NOT NULL DROP TABLE DWH.DimTransportMode;
+IF OBJECT_ID('DWH.DimTransport', 'U') IS NOT NULL DROP TABLE DWH.DimTransport;
+
+-- 3C. BASIS DIMENSIES DROPPEN ALS ALLERLAATSTE
 IF OBJECT_ID('DWH.DimDate', 'U') IS NOT NULL DROP TABLE DWH.DimDate;
 IF OBJECT_ID('DWH.DimTime', 'U') IS NOT NULL DROP TABLE DWH.DimTime;
-IF OBJECT_ID('DWH.DimDepartment', 'U') IS NOT NULL DROP TABLE DWH.DimDepartment;
-IF OBJECT_ID('DWH.DimTransport', 'U') IS NOT NULL DROP TABLE DWH.DimTransport;
+IF OBJECT_ID('DWH.DimLocation', 'U') IS NOT NULL DROP TABLE DWH.DimLocation;
 GO
 
 -- ==========================================
--- 4. DIMENSIES
+-- 4. DIMENSIES AANMAKEN (Exact volgens je XML)
 -- ==========================================
 
 CREATE TABLE DWH.DimLocation (
@@ -170,7 +184,7 @@ CREATE TABLE DWH.DimNMBSStation (
 GO
 
 -- ==========================================
--- 5. FEITENTABELLEN 
+-- 5. FEITENTABELLEN AANMAKEN (Exact volgens je XML)
 -- ==========================================
 
 CREATE TABLE DWH.FactCountings (
