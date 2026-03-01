@@ -1,6 +1,6 @@
 -- ==========================================
 -- SCRIPT: INITIALISEER FIETSDWH VOOR SPRINT 1
--- Doel: Bouw de volledige structuur vanaf 0 op (Inclusief DimLocation).
+-- Volledig gebaseerd op het vernieuwde, 100% Engelse sterschema
 -- ==========================================
 
 -- 1. Maak Database aan (indien nodig)
@@ -23,45 +23,43 @@ GO
 
 -- ==========================================
 -- 3. DE BULLDOZER: Oude tabellen weggooien
--- (Eerst feiten, dan dimensies i.v.m. Foreign Keys)
 -- ==========================================
 -- 3A. Feitentabellen EERST droppen
-IF OBJECT_ID('DWH.FactStudentMobiliteit', 'U') IS NOT NULL DROP TABLE DWH.FactStudentMobiliteit;
-IF OBJECT_ID('DWH.FactPersoneelPendelen', 'U') IS NOT NULL DROP TABLE DWH.FactPersoneelPendelen;
-IF OBJECT_ID('DWH.FactBlueBikeBeschikbaarheid', 'U') IS NOT NULL DROP TABLE DWH.FactBlueBikeBeschikbaarheid; 
-IF OBJECT_ID('DWH.FactBlueBikeCounts', 'U') IS NOT NULL DROP TABLE DWH.FactBlueBikeCounts; 
+IF OBJECT_ID('DWH.FactStudentMobility', 'U') IS NOT NULL DROP TABLE DWH.FactStudentMobility;
+IF OBJECT_ID('DWH.FactEmployeeTravel', 'U') IS NOT NULL DROP TABLE DWH.FactEmployeeTravel;
+IF OBJECT_ID('DWH.FactBlueBikeAvailability', 'U') IS NOT NULL DROP TABLE DWH.FactBlueBikeAvailability; 
 IF OBJECT_ID('DWH.FactMeteo', 'U') IS NOT NULL DROP TABLE DWH.FactMeteo;
 IF OBJECT_ID('DWH.FactCountings', 'U') IS NOT NULL DROP TABLE DWH.FactCountings;
-IF OBJECT_ID('DWH.FactDepartmentHeadcount', 'U') IS NOT NULL DROP TABLE DWH.FactDepartmentHeadcount;
+IF OBJECT_ID('DWH.FactDepartment', 'U') IS NOT NULL DROP TABLE DWH.FactDepartment;
 IF OBJECT_ID('DWH.FactNMBSArrivals', 'U') IS NOT NULL DROP TABLE DWH.FactNMBSArrivals;
 
--- 3B. Dimensies die afhankelijk zijn van LocationKey droppen
+-- Oude NL namen voor de zekerheid ook droppen
+IF OBJECT_ID('DWH.FactBlueBikeBeschikbaarheid', 'U') IS NOT NULL DROP TABLE DWH.FactBlueBikeBeschikbaarheid; 
+
+-- 3B. Dimensies droppen
 IF OBJECT_ID('DWH.DimStudent', 'U') IS NOT NULL DROP TABLE DWH.DimStudent;
-IF OBJECT_ID('DWH.DimPersoneel', 'U') IS NOT NULL DROP TABLE DWH.DimPersoneel;
+IF OBJECT_ID('DWH.DimEmployee', 'U') IS NOT NULL DROP TABLE DWH.DimEmployee;
 IF OBJECT_ID('DWH.DimCountingPoint', 'U') IS NOT NULL DROP TABLE DWH.DimCountingPoint;
 IF OBJECT_ID('DWH.DimBlueBikeStation', 'U') IS NOT NULL DROP TABLE DWH.DimBlueBikeStation;
 IF OBJECT_ID('DWH.DimNMBSStation', 'U') IS NOT NULL DROP TABLE DWH.DimNMBSStation;
-
--- 3C. Basis Dimensies droppen
-IF OBJECT_ID('DWH.DimLocation', 'U') IS NOT NULL DROP TABLE DWH.DimLocation; -- Nieuwe tabel!
+IF OBJECT_ID('DWH.DimLocation', 'U') IS NOT NULL DROP TABLE DWH.DimLocation; 
 IF OBJECT_ID('DWH.DimWeatherStation', 'U') IS NOT NULL DROP TABLE DWH.DimWeatherStation;
 IF OBJECT_ID('DWH.DimDate', 'U') IS NOT NULL DROP TABLE DWH.DimDate;
 IF OBJECT_ID('DWH.DimTime', 'U') IS NOT NULL DROP TABLE DWH.DimTime;
 IF OBJECT_ID('DWH.DimDepartment', 'U') IS NOT NULL DROP TABLE DWH.DimDepartment;
-IF OBJECT_ID('DWH.DimTransportMode', 'U') IS NOT NULL DROP TABLE DWH.DimTransportMode;
+IF OBJECT_ID('DWH.DimTransport', 'U') IS NOT NULL DROP TABLE DWH.DimTransport;
 GO
 
 -- ==========================================
--- 4. Dimensies (Fundering)
+-- 4. DIMENSIES
 -- ==========================================
 
--- NIEUW: DimLocation (moet als één van de eerste, omdat andere dimensies hem nodig hebben)
 CREATE TABLE DWH.DimLocation (
     LocationKey INT IDENTITY(1,1) PRIMARY KEY,
     PostalCode VARCHAR(20),
-    Municipality VARCHAR(100),
-    MainMunicipality VARCHAR(100),
-    Province VARCHAR(100)
+    Province VARCHAR(100),
+    MainMunicipality VARCHAR(100), 
+    Municipality VARCHAR(100)      
 );
 
 CREATE TABLE DWH.DimTime (
@@ -99,27 +97,23 @@ CREATE TABLE DWH.DimDate (
     is_holiday BIT 
 );
 
--- Bij WeatherStation laten we Locatie staan zoals het was, tenzij die ook naar DimLocation moet van je docent.
 CREATE TABLE DWH.DimWeatherStation (
     WeatherStationKey INT IDENTITY(1,1) PRIMARY KEY,
     WeatherStationID VARCHAR(50),
     Name VARCHAR(100),
     Point VARCHAR(100),
     Latitude FLOAT,
-    Longtitude FLOAT,
-    Altitude FLOAT,
-    PostCode VARCHAR(20),
-    Gemeente VARCHAR(100),
-    Provincie VARCHAR(100)
+    Longitude FLOAT,
+    Altitude FLOAT
 );
 
 CREATE TABLE DWH.DimBlueBikeStation (
     BlueBikeStationKey INT IDENTITY(1,1) PRIMARY KEY,
-    Naam VARCHAR(150),
-    Addres VARCHAR(255),
+    Name VARCHAR(150),
+    Address VARCHAR(255), 
     Latitude FLOAT,
-    Longtitude FLOAT,
-    LocationKey INT FOREIGN KEY REFERENCES DWH.DimLocation(LocationKey) -- Aangepast
+    Longitude FLOAT,
+    LocationKey INT FOREIGN KEY REFERENCES DWH.DimLocation(LocationKey) 
 );
 
 CREATE TABLE DWH.DimCountingPoint (
@@ -128,7 +122,7 @@ CREATE TABLE DWH.DimCountingPoint (
     custom_id VARCHAR(50),
     counting_point_name VARCHAR(255),
     Latitude FLOAT,
-    Longtitude FLOAT,
+    Longitude FLOAT,
     First_data DATETIME,
     Granularity VARCHAR(20),
     Directional BIT,
@@ -137,55 +131,48 @@ CREATE TABLE DWH.DimCountingPoint (
     Domain_id VARCHAR(50),
     Domain_name VARCHAR(255),
     Description VARCHAR(MAX),
-    LocationKey INT FOREIGN KEY REFERENCES DWH.DimLocation(LocationKey) -- Aangepast
+    LocationKey INT FOREIGN KEY REFERENCES DWH.DimLocation(LocationKey) 
 );
 
-CREATE TABLE DWH.DimPersoneel (
-    personeelKey INT IDENTITY(1,1) PRIMARY KEY,
-    personeelID VARCHAR(50),
-    Entiteit VARCHAR(100),
-    Hoofd_Campus VARCHAR(100),
-    LocationKey INT FOREIGN KEY REFERENCES DWH.DimLocation(LocationKey), -- Aangepast
-    ValidFrom DATE, 
-    ValidTo DATE,   
-    IsCurrent BIT   
+CREATE TABLE DWH.DimEmployee (
+    EmployeeKey INT IDENTITY(1,1) PRIMARY KEY,
+    EmployeeID VARCHAR(50),
+    Faculty_Department VARCHAR(100),
+    Main_Campus VARCHAR(100),
+    LocationKey INT FOREIGN KEY REFERENCES DWH.DimLocation(LocationKey)
 );
 
 CREATE TABLE DWH.DimStudent (
     studentKey INT IDENTITY(1,1) PRIMARY KEY,
+    RecordDate DATE,
     ResponseID VARCHAR(50),
-    Longtitude FLOAT,
-    Latitude FLOAT,
-    WerkPlaats VARCHAR(100),
-    LocationKey INT FOREIGN KEY REFERENCES DWH.DimLocation(LocationKey) -- Aangepast
+    Workplace VARCHAR(100),
+    travelType VARCHAR(100),
+    LocationKey INT FOREIGN KEY REFERENCES DWH.DimLocation(LocationKey) 
 );
 
 CREATE TABLE DWH.DimDepartment (
-    DepartmentKey INT IDENTITY(1,1) PRIMARY KEY,
-    DepartmentName VARCHAR(150)
+    departmentKey INT IDENTITY(1,1) PRIMARY KEY,
+    departmentName VARCHAR(150)
 );
 
-CREATE TABLE DWH.DimTransportMode (
-    TransportKey INT IDENTITY(1,1) PRIMARY KEY,
-    Name VARCHAR(100),
-    CO2perKm FLOAT,
-    ValidFrom DATE, 
-    ValidTo DATE,   
-    IsCurrent BIT   
+CREATE TABLE DWH.DimTransport (
+    transportKey INT IDENTITY(1,1) PRIMARY KEY,
+    name VARCHAR(100),
+    CO2perKm FLOAT
 );
 
 CREATE TABLE DWH.DimNMBSStation (
     NMBSStationKey INT IDENTITY(1,1) PRIMARY KEY,
-    StationNaam VARCHAR(150),
-    Latitude FLOAT,
-    Longtitude FLOAT,
-    LocationKey INT FOREIGN KEY REFERENCES DWH.DimLocation(LocationKey) -- Aangepast
+    StationName VARCHAR(150),
+    LocationKey INT FOREIGN KEY REFERENCES DWH.DimLocation(LocationKey) 
 );
 GO
 
 -- ==========================================
--- 5. Feitentabellen
+-- 5. FEITENTABELLEN 
 -- ==========================================
+
 CREATE TABLE DWH.FactCountings (
     FactKey BIGINT IDENTITY(1,1) PRIMARY KEY,
     Counting_point_key INT FOREIGN KEY REFERENCES DWH.DimCountingPoint(Counting_point_key),
@@ -220,37 +207,38 @@ CREATE TABLE DWH.FactMeteo (
     SunIntAVG FLOAT
 );
 
-CREATE TABLE DWH.FactBlueBikeCounts (
+CREATE TABLE DWH.FactBlueBikeAvailability (
     BlueBikeFactKey BIGINT IDENTITY(1,1) PRIMARY KEY,
     BlueBikeStationKey INT FOREIGN KEY REFERENCES DWH.DimBlueBikeStation(BlueBikeStationKey),
     DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey),
     TimeKey INT FOREIGN KEY REFERENCES DWH.DimTime(time_key),
-    BeschikbareFietsen INT,
-    OntleendeFietsen INT 
+    AvailableBikes INT,
+    RentedBikes INT 
 );
 
-CREATE TABLE DWH.FactPersoneelPendelen (
-    PersoneelPendelKey BIGINT IDENTITY(1,1) PRIMARY KEY,
-    PersoneelKey INT FOREIGN KEY REFERENCES DWH.DimPersoneel(personeelKey),
+CREATE TABLE DWH.FactEmployeeTravel (
+    FactEmployeeTravelKey BIGINT IDENTITY(1,1) PRIMARY KEY,
+    EmployeeKey INT FOREIGN KEY REFERENCES DWH.DimEmployee(EmployeeKey),
     DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey),
-    FietsKilometers FLOAT 
+    transportKey INT FOREIGN KEY REFERENCES DWH.DimTransport(transportKey),
+    KmAmount FLOAT 
 );
 
-CREATE TABLE DWH.FactStudentMobiliteit (
-    StudentMobiliteitKey BIGINT IDENTITY(1,1) PRIMARY KEY,
+CREATE TABLE DWH.FactStudentMobility (
+    StudentMobilityKey BIGINT IDENTITY(1,1) PRIMARY KEY,
     StudentKey INT FOREIGN KEY REFERENCES DWH.DimStudent(studentKey),
+    transportKey INT FOREIGN KEY REFERENCES DWH.DimTransport(transportKey),
     DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey),
     TimeKey INT FOREIGN KEY REFERENCES DWH.DimTime(time_key),
-    TransportKey INT FOREIGN KEY REFERENCES DWH.DimTransportMode(TransportKey), 
-    reisafstand FLOAT,
-    reistijd INT
+    travelDistance FLOAT,
+    travelTime INT
 );
 
-CREATE TABLE DWH.FactDepartmentHeadcount (
-    HeadcountKey BIGINT IDENTITY(1,1) PRIMARY KEY,
-    DepartmentKey INT FOREIGN KEY REFERENCES DWH.DimDepartment(DepartmentKey),
+CREATE TABLE DWH.FactDepartment (
+    FactDepartmentKey BIGINT IDENTITY(1,1) PRIMARY KEY,
+    departmentKey INT FOREIGN KEY REFERENCES DWH.DimDepartment(departmentKey),
     DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey),
-    AantalWerknemers INT
+    NumberOfEmployees INT
 );
 
 CREATE TABLE DWH.FactNMBSArrivals (
@@ -258,6 +246,6 @@ CREATE TABLE DWH.FactNMBSArrivals (
     NMBSStationKey INT FOREIGN KEY REFERENCES DWH.DimNMBSStation(NMBSStationKey),
     DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey),
     TimeKey INT FOREIGN KEY REFERENCES DWH.DimTime(time_key),
-    AantalTreinen INT
+    TrainArrival INT
 );
 GO
