@@ -145,7 +145,7 @@ def fill_DimCountingPoint(engine, df_bron):
     #hernoem kolommen:
     df_palen = df_palen.rename(columns={
         'id': 'counting_point_id', 'customId': 'custom_id', 'name': 'counting_point_name',
-        'firstData': 'First_data', 'latitude': 'Latitude', 'longitude': 'Longtitude', 
+        'firstData': 'First_data', 'latitude': 'Latitude', 'longitude': 'Longitude', 
         'granularity': 'Granularity', 'directional': 'Directional', 'domain_id': 'Domain_id',
         'domain_name': 'Domain_name', 'description': 'Description'
     })
@@ -153,7 +153,7 @@ def fill_DimCountingPoint(engine, df_bron):
 
     #selecteer kolommen nodig voor sql , MET FK
     kolommen_voor_sql = [
-        'counting_point_id', 'custom_id', 'counting_point_name', 'Latitude', 'Longtitude', 
+        'counting_point_id', 'custom_id', 'counting_point_name', 'Latitude', 'Longitude', 
         'First_data', 'Granularity', 'Directional', 'Domain_id', 'Domain_name', 
         'Description', 'LocationKey'
     ]
