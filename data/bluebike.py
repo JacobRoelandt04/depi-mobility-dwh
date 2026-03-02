@@ -5,6 +5,7 @@ import sqlite3
 import os
 import argparse
 import sys
+import re
 from datetime import datetime
 
 # ···················
@@ -29,8 +30,7 @@ class Kleur:
 # : └─┘└─┘┘└┘└  ┴└─┘ :
 # ····················
 
-INFO_URL = "https://api.delijn.be/gbfs/station_information.json"
-STATUS_URL = "https://api.delijn.be/gbfs/station_status.json"
+API_URL = "https://api.blue-bike.be/v4/location/website"
 
 CSV_BESTAND = "bluebike.csv"
 DB_BESTAND  = "bluebike.db"
@@ -52,6 +52,7 @@ def setup_database():
                 timestamp TEXT,
                 station_id INTEGER,
                 station_name TEXT,
+                station_zipcode TEXT,
                 station_lat REAL,
                 station_lon REAL,
                 bikes_available INTEGER,
@@ -70,50 +71,65 @@ def fetch_bb_data():
     try:
         start_tijd = time.time()
         
-        # info nodig voor id cross reference te maken met status - status heeft geen naam
-        info_resp = requests.get(INFO_URL, timeout=10)
-        info_resp.raise_for_status()
-        info_data = info_resp.json().get('data', {}).get('stations', [])
+        # nieuwe v4 API met alle data in één request
+        resp = requests.get(API_URL, timeout=10)
+        resp.raise_for_status()
+        data = resp.json()
         
-        # capacity kon ook met num_docks_available van STATUS_URL bron - deze waardes zijn hetzelfde
-        station_info = {
-            station['station_id']: {
-                'naam': station['name'], 
-                'capaciteit': station.get('capacity', 0),
-                'lat': station['lat'],
-                'lon': station['lon']
-            } 
-            for station in info_data
-        }
-
-        # status bevat data over beschikbaarheid
-        status_resp = requests.get(STATUS_URL, timeout=10)
-        status_resp.raise_for_status()
-        status_data = status_resp.json().get('data', {}).get('stations', [])
+        # Fallback voor het geval de API een direct list object of een dict met 'data' teruggeeft
+        locaties = data.get('data', []) if isinstance(data, dict) else data
         
         verwerkte_data = []
 
-        for station in status_data:
-            s_id = station.get('station_id')
-            info = station_info.get(s_id, {'naam': f"Onbekend (ID: {s_id})", 'capaciteit': 0, 'lat':0, 'lon':0})
+        for station in locaties:
+            s_id = str(station.get('id', station.get('station_id', '')))
+            if not s_id:
+                continue
+                
+            naam = station.get('name', f"Onbekend (ID: {s_id})")
             
-            naam = info['naam']
-            lat = info['lat']
-            lon = info['lon']
-            capaciteit = info['capaciteit']
-            aantal = station.get('num_bikes_available', 0)
+            # Postcode ophalen via address veld
+            postcode = ""
+            adres = station.get('address', '')
+            if isinstance(adres, str):
+                match = re.search(r'\b[1-9][0-9]{3}\b', adres)
+                if match:
+                    postcode = match.group(0)
+                        
+            # Coördinaten kunnen rechtstreeks of in een 'geolocation' object zitten
+            lat = station.get('latitude', station.get('lat', ''))
+            lon = station.get('longitude', station.get('lon', ''))
             
-            # fietsen in gebruik afleiden van maximum capaciteit
-            in_gebruik = max(0, capaciteit - aantal)
+            if (lat == '' or lon == '') and 'geolocation' in station:
+                geo = station.get('geolocation')
+                if isinstance(geo, dict):
+                    lat = geo.get('latitude', geo.get('lat', 0.0))
+                    lon = geo.get('longitude', geo.get('lon', 0.0))
+            
+            try:
+                lat = float(lat)
+                lon = float(lon)
+            except (ValueError, TypeError):
+                lat, lon = 0.0, 0.0
+            
+            # De juiste velden voor de V4 API gebruiken
+            aantal = int(station.get('total_bikes_available', 0))
+            capaciteit = int(station.get('max_capacity', 0))
+            defect = int(station.get('bikes_defect', 0))
+            
+            # fietsen in gebruik afleiden van maximum capaciteit min defecten en beschikbare
+            in_gebruik = max(0, capaciteit - aantal - defect)
             
             verwerkte_data.append({
                 'tijd': datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                 'id': s_id,
                 'naam': naam,
+                'postcode': str(postcode).strip(),
                 'lon': lon,
                 'lat': lat,
                 'aantal': aantal,
-                'in_gebruik': in_gebruik
+                'in_gebruik': in_gebruik,
+                'defect': defect
             })
             
         eind_tijd = time.time()
@@ -179,15 +195,19 @@ def toon_diff(oude_list, nieuwe_list):
         else:
             print(f"{Kleur.CYAAN}Eerste meting: geen wijzigingen.{Kleur.RESET}")
             
-    # totalen
+    # totalen inclusief - rekening houdend met defecte fietsen
     totaal_beschikbaar = sum(item['aantal'] for item in nieuwe_list)
     totaal_in_gebruik = sum(item['in_gebruik'] for item in nieuwe_list)
-    totale_capaciteit = totaal_beschikbaar + totaal_in_gebruik
+    totaal_defect = sum(item.get('defect', 0) for item in nieuwe_list)
+    
+    totale_actieve_capaciteit = totaal_beschikbaar + totaal_in_gebruik
+    bruto_capaciteit = totale_actieve_capaciteit + totaal_defect
 
     print(f"{Kleur.BOLD}----------------------- TOTALEN -------------------------{Kleur.RESET}")
     print(f" {Kleur.GROEN}Beschikbaar:             {Kleur.RESET} {totaal_beschikbaar}")
     print(f" {Kleur.ROOD}Fietsen in gebruik:      {Kleur.RESET} {totaal_in_gebruik}")
-    print(f" {Kleur.BLAUW}Totale capaciteit:       {Kleur.RESET} {totale_capaciteit}")
+    print(f" {Kleur.GEEL}Defecte fietsen:         {Kleur.RESET} {totaal_defect}")
+    print(f" {Kleur.BLAUW}Totale inzetbare fietsen:{Kleur.RESET} {totale_actieve_capaciteit} (Bruto: {bruto_capaciteit})")
     print(f"{Kleur.BOLD}---------------------------------------------------------{Kleur.RESET}")
 
 def schrijf_naar_csv(data_lijst):
@@ -196,9 +216,9 @@ def schrijf_naar_csv(data_lijst):
         with open(CSV_BESTAND, mode='a', newline='', encoding='utf-8') as f:
             writer = csv.writer(f)
             if not bestand_bestaat:
-                writer.writerow(["timestamp", "station_id", "station_name", "lat", "lon", "bikes_available", "bikes_in_use"])
+                writer.writerow(["timestamp", "station_id", "station_name", "zipcode", "lat", "lon", "bikes_available", "bikes_in_use"])
             for item in data_lijst:
-                writer.writerow([item['tijd'], item['id'], item['naam'], item['lat'], item['lon'], item['aantal'], item['in_gebruik']])
+                writer.writerow([item['tijd'], item['id'], item['naam'], item['postcode'], item['lat'], item['lon'], item['aantal'], item['in_gebruik']])
         
         print(f"{Kleur.GROEN}[SUCCES]{Kleur.RESET} CSV bijgewerkt.")
     except Exception as e:
@@ -209,8 +229,8 @@ def schrijf_naar_sqlite(data_lijst):
     try:
         connection = sqlite3.connect(DB_BESTAND)
         cursor = connection.cursor()
-        query = 'INSERT INTO bike_status (timestamp, station_id, station_name, station_lat, station_lon, bikes_available, bikes_in_use) VALUES (?, ?, ?, ?, ?, ?, ?)'
-        db_data = [(d['tijd'], d['id'], d['naam'], d['lat'], d['lon'], d['aantal'], d['in_gebruik']) for d in data_lijst]
+        query = 'INSERT INTO bike_status (timestamp, station_id, station_name, station_zipcode, station_lat, station_lon, bikes_available, bikes_in_use) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        db_data = [(d['tijd'], d['id'], d['naam'], d['postcode'], d['lat'], d['lon'], d['aantal'], d['in_gebruik']) for d in data_lijst]
         cursor.executemany(query, db_data)
         connection.commit()
         connection.close()
@@ -288,8 +308,7 @@ if __name__ == "__main__":
             
             # ophalen
             print(f"\n{Kleur.BOLD}========================================================={Kleur.RESET}")
-            print(f"{Kleur.GEEL}[{tijdstip}]{Kleur.RESET} Data ophalen via bij Blue-bike...")
-            
+            print(f"{Kleur.GEEL}[{tijdstip}]{Kleur.RESET} Data ophalen bij Blue-bike...")
             huidige_resultaten = fetch_bb_data()
             
             if huidige_resultaten:
