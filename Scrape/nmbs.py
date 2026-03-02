@@ -35,12 +35,12 @@ IRAIL_STATIONS_URL = "https://api.irail.be/stations/?format=json"   # info trein
 IRAIL_LIVEBOARD_URL = "https://api.irail.be/liveboard/"             # info aankomsten en uren
 
 # dit zijn paden naar de data file - momenteel root dir
-DEFAULT_BB_CSV = "bluebike.csv"
-DEFAULT_BB_DB  = "bluebike.db"
+DEFAULT_BB_CSV = "../data/bluebike/bluebike.csv"
+DEFAULT_BB_DB  = "../data/bluebike/bluebike.db"
 
-# output komt in root
-CSV_BESTAND = "nmbs.csv"
-DB_BESTAND  = "nmbs.db"
+# output komt in data
+CSV_BESTAND = "../data/nmbs/nmbs.csv"
+DB_BESTAND  = "../data/nmbs/nmbs.db"
 
 # om selectie treinstations te maken 
 STRAAL_METER = 500

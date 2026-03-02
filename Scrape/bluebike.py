@@ -32,8 +32,8 @@ class Kleur:
 
 API_URL = "https://api.blue-bike.be/v4/location/website"
 
-CSV_BESTAND = "bluebike.csv"
-DB_BESTAND  = "bluebike.db"
+CSV_BESTAND = "../data/bluebike/bluebike.csv"
+DB_BESTAND  = "../data/bluebike/bluebike.db"
 
 # ··························
 # : ┌─┐┬ ┬┌┐┌┌─┐┌┬┐┬┌─┐┌─┐ :
