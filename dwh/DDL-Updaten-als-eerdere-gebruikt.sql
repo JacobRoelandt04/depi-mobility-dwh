@@ -1,6 +1,7 @@
 -- ==========================================
 -- SCRIPT: INITIALISEER FIETSDWH VOOR SPRINT 1
--- Volledig gebaseerd op het vernieuwde, 100% Engelse sterschema
+-- Aangepast naar Composite Primary Keys voor Feitentabellen
+-- + MinRate en MaxRate voor BlueBikes toegevoegd
 -- ==========================================
 
 -- 1. Maak Database aan (indien nodig)
@@ -23,10 +24,9 @@ GO
 
 -- ==========================================
 -- 3. DE SUPER-BULLDOZER: Oude tabellen weggooien
--- (Zowel oude als nieuwe namen weggooien om FK locks te voorkomen)
 -- ==========================================
 
--- 3A. ALLE FEITENTABELLEN EERST DROPPEN (Oud én Nieuw)
+-- 3A. ALLE FEITENTABELLEN EERST DROPPEN
 IF OBJECT_ID('DWH.FactStudentMobiliteit', 'U') IS NOT NULL DROP TABLE DWH.FactStudentMobiliteit;
 IF OBJECT_ID('DWH.FactStudentMobility', 'U') IS NOT NULL DROP TABLE DWH.FactStudentMobility;
 
@@ -46,7 +46,7 @@ IF OBJECT_ID('DWH.FactDepartment', 'U') IS NOT NULL DROP TABLE DWH.FactDepartmen
 
 IF OBJECT_ID('DWH.FactNMBSArrivals', 'U') IS NOT NULL DROP TABLE DWH.FactNMBSArrivals;
 
--- 3B. ALLE AFHANKELIJKE DIMENSIES DROPPEN (Oud én Nieuw)
+-- 3B. ALLE AFHANKELIJKE DIMENSIES DROPPEN
 IF OBJECT_ID('DWH.DimStudent', 'U') IS NOT NULL DROP TABLE DWH.DimStudent;
 IF OBJECT_ID('DWH.DimPersoneel', 'U') IS NOT NULL DROP TABLE DWH.DimPersoneel;
 IF OBJECT_ID('DWH.DimEmployee', 'U') IS NOT NULL DROP TABLE DWH.DimEmployee;
@@ -65,7 +65,7 @@ IF OBJECT_ID('DWH.DimLocation', 'U') IS NOT NULL DROP TABLE DWH.DimLocation;
 GO
 
 -- ==========================================
--- 4. DIMENSIES AANMAKEN (Exact volgens je XML)
+-- 4. DIMENSIES AANMAKEN
 -- ==========================================
 
 CREATE TABLE DWH.DimLocation (
@@ -127,6 +127,8 @@ CREATE TABLE DWH.DimBlueBikeStation (
     Address VARCHAR(255), 
     Latitude FLOAT,
     Longitude FLOAT,
+    MinRate FLOAT,  -- Nieuw toegevoegd
+    MaxRate FLOAT,  -- Nieuw toegevoegd
     LocationKey INT FOREIGN KEY REFERENCES DWH.DimLocation(LocationKey) 
 );
 
@@ -184,23 +186,23 @@ CREATE TABLE DWH.DimNMBSStation (
 GO
 
 -- ==========================================
--- 5. FEITENTABELLEN AANMAKEN (Exact volgens je XML)
+-- 5. FEITENTABELLEN AANMAKEN (Met Composite Primary Keys!)
 -- ==========================================
 
 CREATE TABLE DWH.FactCountings (
-    FactKey BIGINT IDENTITY(1,1) PRIMARY KEY,  --er uit
-    Counting_point_key INT FOREIGN KEY REFERENCES DWH.DimCountingPoint(Counting_point_key), --pk combo
-    DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey), -- pk combo
+    Counting_point_key INT FOREIGN KEY REFERENCES DWH.DimCountingPoint(Counting_point_key),
+    DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey),
     Direction_in_counts INT,
     Direction_out_counts INT,
-    Total_counts INT
+    Total_counts INT,
+    -- Samengestelde primary key
+    PRIMARY KEY (Counting_point_key, DateKey) 
 );
 
 CREATE TABLE DWH.FactMeteo (
-    MeteoKey BIGINT IDENTITY(1,1) PRIMARY KEY, --er uit
-    DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey), -- pk combo
-    TimeKey INT FOREIGN KEY REFERENCES DWH.DimTime(time_key), --er uit
-    WeatherStationKey INT FOREIGN KEY REFERENCES DWH.DimWeatherStation(WeatherStationKey), --pk combo
+    DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey),
+    WeatherStationKey INT FOREIGN KEY REFERENCES DWH.DimWeatherStation(WeatherStationKey),
+    -- TimeKey verwijderd zoals gevraagd, want het is daily data!
     PrecipQuantity FLOAT,
     TempAVG FLOAT,
     TempMax FLOAT,
@@ -218,50 +220,57 @@ CREATE TABLE DWH.FactMeteo (
     Pressure FLOAT,
     SunDuration FLOAT,
     ShortWaveFromSkyAVG FLOAT,
-    SunIntAVG FLOAT
+    SunIntAVG FLOAT,
+    -- Samengestelde primary key
+    PRIMARY KEY (DateKey, WeatherStationKey) 
 );
 
 CREATE TABLE DWH.FactBlueBikeAvailability (
-    BlueBikeFactKey BIGINT IDENTITY(1,1) PRIMARY KEY, --er uit
-    BlueBikeStationKey INT FOREIGN KEY REFERENCES DWH.DimBlueBikeStation(BlueBikeStationKey), --pk combo
-    DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey), --pk combo
-    TimeKey INT FOREIGN KEY REFERENCES DWH.DimTime(time_key), -- pk combo
+    BlueBikeStationKey INT FOREIGN KEY REFERENCES DWH.DimBlueBikeStation(BlueBikeStationKey),
+    DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey),
+    TimeKey INT FOREIGN KEY REFERENCES DWH.DimTime(time_key),
     AvailableBikes INT,
-    RentedBikes INT   
-    --nog available e bikes enzo
+    AvailableEBikes INT, -- Toegevoegd nav comment
+    RentedBikes INT,
+    -- Samengestelde primary key
+    PRIMARY KEY (BlueBikeStationKey, DateKey, TimeKey)
 );
 
 CREATE TABLE DWH.FactEmployeeTravel (
-    FactEmployeeTravelKey BIGINT IDENTITY(1,1) PRIMARY KEY, --er uit
     EmployeeKey INT FOREIGN KEY REFERENCES DWH.DimEmployee(EmployeeKey),
     DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey),
     transportKey INT FOREIGN KEY REFERENCES DWH.DimTransport(transportKey),
-    KmAmount FLOAT 
+    KmAmount FLOAT,
+    -- Samengestelde primary key
+    PRIMARY KEY (EmployeeKey, DateKey, transportKey)
 );
 
 CREATE TABLE DWH.FactStudentMobility (
-    StudentMobilityKey BIGINT IDENTITY(1,1) PRIMARY KEY,
     StudentKey INT FOREIGN KEY REFERENCES DWH.DimStudent(studentKey),
     transportKey INT FOREIGN KEY REFERENCES DWH.DimTransport(transportKey),
     DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey),
     TimeKey INT FOREIGN KEY REFERENCES DWH.DimTime(time_key),
     travelDistance FLOAT,
-    travelTime INT
+    travelTime INT,
+    -- Samengestelde primary key (ook voor de zekerheid TimeKey toegevoegd, voor als 1 student 2 ritten op 1 dag doet)
+    PRIMARY KEY (StudentKey, DateKey, TimeKey, transportKey)
 );
 
 CREATE TABLE DWH.FactDepartment (
-    FactDepartmentKey BIGINT IDENTITY(1,1) PRIMARY KEY, -- er uit
-    departmentKey INT FOREIGN KEY REFERENCES DWH.DimDepartment(departmentKey), --combo pk
-    DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey), -- combo pk
-    NumberOfEmployees INT
+    departmentKey INT FOREIGN KEY REFERENCES DWH.DimDepartment(departmentKey),
+    DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey),
+    NumberOfEmployees INT,
+    -- Samengestelde primary key
+    PRIMARY KEY (departmentKey, DateKey)
 );
 
 CREATE TABLE DWH.FactNMBSArrivals (
-    NMBSFactKey BIGINT IDENTITY(1,1) PRIMARY KEY, -- er uit
-    NMBSStationKey INT FOREIGN KEY REFERENCES DWH.DimNMBSStation(NMBSStationKey), --combo pk
-    DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey), -- combo pk
-    TimeKey INT FOREIGN KEY REFERENCES DWH.DimTime(time_key), -- combo pk
-    TrainArrival INT 
-    --bluebike station key
+    NMBSStationKey INT FOREIGN KEY REFERENCES DWH.DimNMBSStation(NMBSStationKey),
+    DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey),
+    TimeKey INT FOREIGN KEY REFERENCES DWH.DimTime(time_key),
+    BlueBikeStationKey INT FOREIGN KEY REFERENCES DWH.DimBlueBikeStation(BlueBikeStationKey), -- Toegevoegd nav comment
+    TrainArrival INT,
+    -- Samengestelde primary key
+    PRIMARY KEY (NMBSStationKey, DateKey, TimeKey)
 );
 GO
