@@ -3,7 +3,7 @@ import glob
 import pandas as pd
 
 def fill_DimCountingPoint(engine, df_bron, teldata_map=None):
-    print(' DimCountingPoint controleren en vullen...')
+    print(' 🚲 DimCountingPoint controleren en vullen...')
 
     # 1. Haal alle locaties (met nieuwe FK) uit DWH
     db_locaties = pd.read_sql("SELECT LocationKey, PostalCode, Municipality FROM DWH.DimLocation", engine)
@@ -21,12 +21,11 @@ def fill_DimCountingPoint(engine, df_bron, teldata_map=None):
     df_richtingen = pd.DataFrame()
 
     if teldata_map and os.path.exists(teldata_map):
-        print(f"    Scannen van {teldata_map} voor IN/OUT richtingen...")
+        print(f"    📂 Scannen van {teldata_map} voor IN/OUT richtingen...")
         alle_bestanden = glob.glob(os.path.join(teldata_map, "data_paal_*.csv"))
         
         richtingen_data = []
         for bestand in alle_bestanden:
-            # Haal ID uit de bestandsnaam
             paal_id = os.path.basename(bestand).replace("data_paal_", "").replace(".csv", "")
             try:
                 # Lees ENKEL de eerste rij (nrows=1). Super snel!
@@ -47,7 +46,6 @@ def fill_DimCountingPoint(engine, df_bron, teldata_map=None):
     # 3. MERGEN VAN DE RICHTINGEN AAN DE TELPALEN
     # ==========================================
     if not df_richtingen.empty:
-        # Zorg dat de ID's hetzelfde datatype zijn (string) voor de VLOOKUP
         df_palen['id_str'] = df_palen['id'].astype(str)
         df_palen = df_palen.merge(df_richtingen, left_on='id_str', right_on='counting_point_id_str', how='left')
         
@@ -85,33 +83,28 @@ def fill_DimCountingPoint(engine, df_bron, teldata_map=None):
         pass
 
     # ==========================================
-    # 6. KOGELVRIJE DATATYPE FIX VOOR SQL SERVER
+    # 6. DE MAGISCHE FLOAT TRUC
     # ==========================================
     
-    # Datum fixen
+    # Datums blijven pure Pandas Datetimes
     df_final['First_data'] = pd.to_datetime(df_final['First_data'], utc=True, errors='coerce').dt.tz_convert(None)
 
-    # Zorg dat LocationKey een zuivere Python integer is (geen numpy int64)
-    if 'LocationKey' in df_final.columns:
-        df_final['LocationKey'] = df_final['LocationKey'].apply(lambda x: int(x) if pd.notna(x) else None)
+    # PyODBC crasht op Numpy Integers. Oplossing: Stuur het als FLOAT! 
+    # SQL Server (INT type) snapt dit feilloos en snijdt de '.0' er direct af.
+    df_final['LocationKey'] = pd.to_numeric(df_final['LocationKey'], errors='coerce').astype(float)
+    
+    # SQL Server's BIT kolom accepteert perfect 1.0 (True) en 0.0 (False)
+    df_final['Directional'] = df_final['Directional'].apply(lambda x: 1.0 if str(x).lower() in ['true', '1'] else 0.0).astype(float)
         
-    # Domain_id is in jouw database een VARCHAR(50), dus we maken er keihard een string van
-    if 'Domain_id' in df_final.columns:
-        df_final['Domain_id'] = df_final['Domain_id'].apply(lambda x: str(int(x)) if pd.notna(x) else None)
-        
-    # ID is ook een VARCHAR(50)
-    if 'counting_point_id' in df_final.columns:
-        df_final['counting_point_id'] = df_final['counting_point_id'].astype(str)
-        
-    # Directional is een BIT (True/False of 1/0)
-    if 'Directional' in df_final.columns:
-        df_final['Directional'] = df_final['Directional'].apply(lambda x: True if str(x).lower() in ['true', '1'] else False)
+    # Varchars forceren als platte Strings
+    df_final['Domain_id'] = df_final['Domain_id'].astype(str)
+    df_final['counting_point_id'] = df_final['counting_point_id'].astype(str)
 
     # ==========================================
     # 7. OPSLAAN IN DATABASE
     # ==========================================
     if not df_final.empty:
         df_final.to_sql('DimCountingPoint', con=engine, schema='DWH', if_exists='append', index=False)
-        print(f"     {len(df_final)} nieuwe telpalen toegevoegd (met richting-namen)!")
+        print(f"    ✅ {len(df_final)} nieuwe telpalen toegevoegd (met richting-namen)!")
     else:
-        print("    Alle telpalen stonden al in de DWH.")
+        print("    ✅ Alle telpalen stonden al in de DWH.")
