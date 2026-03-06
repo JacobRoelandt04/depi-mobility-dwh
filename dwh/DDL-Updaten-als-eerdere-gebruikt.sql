@@ -227,7 +227,8 @@ CREATE TABLE DWH.FactBlueBikeAvailability (
     DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey), --pk combo
     TimeKey INT FOREIGN KEY REFERENCES DWH.DimTime(time_key), -- pk combo
     AvailableBikes INT,
-    RentedBikes INT   --nog available e bikes enzo
+    RentedBikes INT   
+    --nog available e bikes enzo
 );
 
 CREATE TABLE DWH.FactEmployeeTravel (
@@ -260,6 +261,7 @@ CREATE TABLE DWH.FactNMBSArrivals (
     NMBSStationKey INT FOREIGN KEY REFERENCES DWH.DimNMBSStation(NMBSStationKey), --combo pk
     DateKey INT FOREIGN KEY REFERENCES DWH.DimDate(DateKey), -- combo pk
     TimeKey INT FOREIGN KEY REFERENCES DWH.DimTime(time_key), -- combo pk
-    TrainArrival INT --bluebike station key
+    TrainArrival INT 
+    --bluebike station key
 );
 GO
