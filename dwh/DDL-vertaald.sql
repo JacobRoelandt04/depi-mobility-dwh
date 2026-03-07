@@ -6,8 +6,8 @@
 -- ==========================================
 
 -- 1. Maak Database aan (indien nodig)
-CREATE DATABASE IF NOT EXISTS fietsDWH;
-USE fietsDWH;
+CREATE DATABASE IF NOT EXISTS DWH;
+USE DWH;
 
 -- ==========================================
 -- 3. DE SUPER-BULLDOZER: Oude tabellen weggooien
