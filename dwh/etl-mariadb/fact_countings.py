@@ -13,6 +13,7 @@ def fill_FactCountings(engine, df_master_telpalen):
 
     #kunnen geen negatieve waarden
     df_fact = df_fact[df_fact['totalCounts'] >= 0]
+
     #data in de toekomst kan ook niet
     df_fact['date_registration'] = pd.to_datetime(df_fact['date_registration'])
     vandaag = pd.to_datetime(datetime.now().date())
@@ -37,7 +38,7 @@ def fill_FactCountings(engine, df_master_telpalen):
         'directionOUTCounts', 
         'totalCounts'
     ]]
-
+    #hernoem naar ddl namen hier
     df_fact.columns = [
         'Counting_point_key', 
         'DateKey', 

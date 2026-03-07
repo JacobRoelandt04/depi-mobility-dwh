@@ -3,7 +3,7 @@ import pandas as pd
 def fill_DimCountingPoint(engine, df_bron):
     print('  DimCountingPoint controleren en vullen...')
 
-    df_final = df_bron.copy()
+    df_final = df_bron.drop_duplicates(subset=['id']).copy()
 
     # 1. Koppel de nieuwe LocationKey aan onze data
     db_locaties = pd.read_sql("SELECT LocationKey, Zipcode, Municipality FROM DimLocation", engine)
@@ -25,7 +25,9 @@ def fill_DimCountingPoint(engine, df_bron):
         'directional': 'Directional', 
         'domain_id': 'Domain_id',
         'domain_name': 'Domain_name', 
-        'description': 'Description'
+        'description': 'Description',
+        'Direction_name_in': 'Direction_name_in',
+        'Direction_name_out': 'Direction_name_out'
     })
 
     # 3. Alleen de kolommen overhouden die in je DDL staan
