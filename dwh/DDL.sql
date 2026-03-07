@@ -102,7 +102,7 @@ CREATE TABLE DimWeatherStation (
 -- ==========================================
 
 CREATE TABLE DimNMBSStation (
-    NMBSStationKey INT PRIMARY KEY,
+    NMBSStationKey VARCHAR(50) PRIMARY KEY,
     StationName VARCHAR(255),
     LocationKey INT,
     FOREIGN KEY (LocationKey) REFERENCES DimLocation(LocationKey)
@@ -246,7 +246,7 @@ CREATE TABLE FactDepartment (
 );
 
 CREATE TABLE FactNMBSArrivals (
-    NMBSStationKey INT,
+    NMBSStationKey VARCHAR(50),
     DateKey INT,
     TimeKey INT,
     BlueBikeStationKey INT,
