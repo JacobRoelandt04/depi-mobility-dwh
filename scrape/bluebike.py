@@ -216,27 +216,27 @@ def write_to_dwh(stations):
         )
         cursor = connection.cursor()
 
-        query_location = "INSERT IGNORE INTO DWH_DimLocation (Zipcode) VALUES (%s)"
+        query_location = "INSERT IGNORE INTO DimLocation (Zipcode) VALUES (%s)"
         
         query_station = """
-            INSERT INTO DWH_DimBlueBikeStation (StationKey, Name, Zipcode, Latitude, Longitude, Capacity) 
-            VALUES (%s, %s, %s, %s, %s, %s)
+            INSERT INTO DimBlueBikeStation (BlueBikeStationKey, Name, Address, Latitude, Longitude, Capacity, MinRate, MinRateEbike) 
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
             ON DUPLICATE KEY UPDATE 
             Name=VALUES(Name), Capacity=VALUES(Capacity)
         """
 
         query_fact = """
-            INSERT IGNORE INTO DWH_FactBlueBikeCount (StationKey, Timestamp, BikesAvailable, BikesInUse)
-            VALUES (%s, %s, %s, %s)
+            INSERT IGNORE INTO FactBlueBikeAvailability (BlueBikeStationKey, DateKey, TimeKey, AvailableBikes, AvailableEBikes, RentedBikes)
+            VALUES (%s, %s, %s, %s, %s, %s)
         """
 
         for st in stations:
             if st['zipcode']:
                 cursor.execute(query_location, (st['zipcode'],))
             
-            cursor.execute(query_station, (st['id'], st['name'], st['zipcode'], st['latitude'], st['longitude'], st['capacity']))
+            cursor.execute(query_station, (st['id'], st['name'], st['zipcode'], st['latitude'], st['longitude'], st['capacity'], st['min_rate'], st['min_rate_ebike']))
             
-            cursor.execute(query_fact, (st['id'], st['timestamp'], st['bikes_available'], st['bikes_in_use']))
+            cursor.execute(query_fact, (st['id'], -1, -1 , st['bikes_available'], -1, st['bikes_in_use']))
 
         connection.commit()
         cursor.close()

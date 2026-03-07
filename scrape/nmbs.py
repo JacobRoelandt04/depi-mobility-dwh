@@ -180,7 +180,7 @@ def write_stations_to_dwh(stations):
         cursor = connection.cursor()
         
         query_station = """
-            INSERT IGNORE INTO DWH_DimNMBSStation (StationKey, Name) 
+            INSERT IGNORE INTO DimNMBSStation (NMBSStationKey, StationName) 
             VALUES (%s, %s)
         """
         for st in stations:
@@ -208,8 +208,8 @@ def write_to_dwh(data_list):
         cursor = connection.cursor()
         
         query_fact = """
-            INSERT IGNORE INTO DWH_FactNMBSArrivals (StationKey, Date, Time, ArrivalCount)
-            VALUES (%s, %s, %s, %s)
+            INSERT IGNORE INTO FactNMBSArrivals (NMBSStationKey, DateKey, TimeKey, BlueBikeStationKey, ArrivalCount)
+            VALUES (%s, %s, %s, %s, %s)
         """
         
         current_date_str = datetime.now().strftime("%Y%m%d")
@@ -220,7 +220,7 @@ def write_to_dwh(data_list):
             if d['date'] > current_date_str:
                 continue
                 
-            cursor.execute(query_fact, (d['station_id'], d['date'], d['time'], d['count']))
+            cursor.execute(query_fact, (d['station_id'], d['date'], d['time'], -1, d['count']))
 
         connection.commit()
         cursor.close()

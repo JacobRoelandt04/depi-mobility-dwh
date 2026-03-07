@@ -56,13 +56,15 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- ==========================================
 
 CREATE TABLE DWH_DimLocation (
-    Zipcode VARCHAR(10) PRIMARY KEY,
-    Municipality VARCHAR(100),
+    LocationKey INT IDENTITY(1,1) PRIMARY KEY,
+    Zipcode VARCHAR(10),
     Province VARCHAR(100)
+    MainMunicipality VARCHAR(100),
+    Municipality VARCHAR(100),
 );
 
 CREATE TABLE DWH_DimTime (
-    time_key INT AUTO_INCREMENT PRIMARY KEY,
+    time_key INT IDENTITY(1,1) PRIMARY KEY,
     fullTime TIME,
     hour INT,
     minute INT,
@@ -107,18 +109,19 @@ CREATE TABLE DWH_DimWeatherStation (
 );
 
 CREATE TABLE DWH_DimBlueBikeStation (
-    StationKey VARCHAR(50) PRIMARY KEY,
+    BlueBikeStationKey INT IDENTITY(1,1) PRIMARY KEY,
     Name VARCHAR(255) NOT NULL,
-    Zipcode VARCHAR(10),
-    Latitude DECIMAL(9,6),
-    Longitude DECIMAL(9,6),
+    Address VARCHAR(255),
+    Latitude FLOAT
+    Longitude FLOAT,
+    MinRate FLOAT,
+    MinRateEbike FLOAT,
     Capacity INT,
-    CONSTRAINT FK_BlueBike_Location FOREIGN KEY (Zipcode) REFERENCES DWH_DimLocation(Zipcode),
-    CONSTRAINT UQ_BlueBike_Location UNIQUE (Latitude, Longitude)
+    LocationKey INT FOREIGN KEY REFERENCES DWH_DimLocation(LocationKey),
 );
 
 CREATE TABLE DWH_DimCountingPoint (
-    Counting_point_key INT AUTO_INCREMENT PRIMARY KEY,
+    Counting_point_key INT IDENTITY(1,1) PRIMARY KEY,
     counting_point_id VARCHAR(50) NOT NULL,
     custom_id VARCHAR(50),
     counting_point_name VARCHAR(255),
@@ -132,44 +135,41 @@ CREATE TABLE DWH_DimCountingPoint (
     Domain_id VARCHAR(50),
     Domain_name VARCHAR(255),
     Description TEXT,
-    Zipcode VARCHAR(10),
-    FOREIGN KEY (Zipcode) REFERENCES DWH_DimLocation(Zipcode) 
+    LocationKey INT FOREIGN KEY REFERENCES DWH_DimLocation(LocationKey) 
 );
 
 CREATE TABLE DWH_DimEmployee (
-    EmployeeKey INT AUTO_INCREMENT PRIMARY KEY,
+    EmployeeKey INT IDENTITY(1,1) PRIMARY KEY,
     EmployeeID VARCHAR(50),
     Faculty_Department VARCHAR(100),
     Main_Campus VARCHAR(100),
-    Zipcode VARCHAR(10),
-    FOREIGN KEY (Zipcode) REFERENCES DWH_DimLocation(Zipcode)
+    LocationKey INT FOREIGN KEY REFERENCES DWH_DimLocation(LocationKey)
 );
 
 CREATE TABLE DWH_DimStudent (
-    studentKey INT AUTO_INCREMENT PRIMARY KEY,
+    studentKey INT IDENTITY(1,1) PRIMARY KEY,
     RecordDate DATE,
     ResponseID VARCHAR(50),
     Workplace VARCHAR(100),
     travelType VARCHAR(100),
-    Zipcode VARCHAR(10),
-    FOREIGN KEY (Zipcode) REFERENCES DWH_DimLocation(Zipcode) 
+    LocationKey INT FOREIGN KEY REFERENCES DWH_DimLocation(LocationKey)
 );
 
 CREATE TABLE DWH_DimDepartment (
-    departmentKey INT AUTO_INCREMENT PRIMARY KEY,
+    departmentKey INT IDENTITY(1,1) PRIMARY KEY,
     departmentName VARCHAR(150)
 );
 
 CREATE TABLE DWH_DimTransport (
-    transportKey INT AUTO_INCREMENT PRIMARY KEY,
+    transportKey INT IDENTITY(1,1) PRIMARY KEY,
     name VARCHAR(100),
     CO2perKm FLOAT
 );
 
 CREATE TABLE DWH_DimNMBSStation (
-    StationKey VARCHAR(50) PRIMARY KEY,
-    Name VARCHAR(255) NOT NULL,
-    CONSTRAINT UQ_NMBS_Name UNIQUE (Name)
+    NMBSStationKey INT IDENTITY(1,1) PRIMARY KEY,
+    StationName VARCHAR(150) NOT NULL,
+    LocationKey INT FOREIGN KEY REFERENCES DWH_DimLocation(LocationKey)
 );
 
 -- ==========================================
