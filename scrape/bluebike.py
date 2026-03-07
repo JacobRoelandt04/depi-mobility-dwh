@@ -7,8 +7,10 @@ import argparse
 import sys
 import re
 from datetime import datetime
+import mysql.connector
+from dotenv import load_dotenv
 
-class TerminalColor:
+class Color:
     GREEN = '\033[92m'
     RED = '\033[91m'
     YELLOW = '\033[93m'
@@ -44,9 +46,9 @@ def initialize_database():
                     min_rate_ebike REAL
                 )
             ''')
-        print(f"{TerminalColor.BLUE}[INFO]{TerminalColor.RESET} Database in orde.")
+        print(f"{Color.BLUE}[INFO]{Color.RESET} Database in orde.")
     except Exception as error:
-        print(f"{TerminalColor.RED}[FOUT]{TerminalColor.RESET} Database setup mislukt: {error}")
+        print(f"{Color.RED}[FOUT]{Color.RESET} Database setup mislukt: {error}")
 
 def fetch_json_data(url):
     response = requests.get(url, timeout=10)
@@ -111,6 +113,9 @@ def fetch_bluebike_stations():
             min_rate = extract_rate(wp_details.get('min_rate', '')) if isinstance(wp_details, dict) else 0.0
             min_rate_ebike = extract_rate(wp_details.get('min_rate_ebike', '')) if isinstance(wp_details, dict) else 0.0
             
+            if bikes_available < 0 or bikes_in_use < 0:
+                continue
+
             processed_stations.append({
                 'timestamp': current_timestamp,
                 'id': station_id,
@@ -126,15 +131,15 @@ def fetch_bluebike_stations():
             })
             
         elapsed_time = round(time.time() - start_time, 2)
-        print(f"{TerminalColor.PURPLE}[SNELHEID]{TerminalColor.RESET} {len(processed_stations)} stations opgehaald in {elapsed_time} seconden.")
+        print(f"{Color.PURPLE}[SNELHEID]{Color.RESET} {len(processed_stations)} stations opgehaald in {elapsed_time} seconden.")
         return processed_stations
 
     except requests.exceptions.HTTPError as error:
         error_msg = "Toegang geweigerd (401)" if error.response.status_code == 401 else "HTTP fout"
-        print(f"{TerminalColor.RED}[FOUT]{TerminalColor.RESET} {error_msg}: {error}")
+        print(f"{Color.RED}[FOUT]{Color.RESET} {error_msg}: {error}")
         return []
     except Exception as error:
-        print(f"{TerminalColor.RED}[FOUT]{TerminalColor.RESET} data ophalen mislukt: {error}")
+        print(f"{Color.RED}[FOUT]{Color.RESET} data ophalen mislukt: {error}")
         return []
 
 def print_station_differences(previous_stations, current_stations):
@@ -151,33 +156,33 @@ def print_station_differences(previous_stations, current_stations):
             old_count = previous_dict[station_id]['bikes_available']
             diff = new_count - old_count
             if diff > 0:
-                changes.append((name, f"{TerminalColor.GREEN}+ {name}: {old_count} -> {new_count} (Beschikbaar: +{diff} / {capacity}){TerminalColor.RESET}"))
+                changes.append((name, f"{Color.GREEN}+ {name}: {old_count} -> {new_count} (Beschikbaar: +{diff} / {capacity}){Color.RESET}"))
             elif diff < 0:
-                changes.append((name, f"{TerminalColor.RED}- {name}: {old_count} -> {new_count} (Beschikbaar: {diff} / {capacity}){TerminalColor.RESET}"))
+                changes.append((name, f"{Color.RED}- {name}: {old_count} -> {new_count} (Beschikbaar: {diff} / {capacity}){Color.RESET}"))
         else:
-            changes.append((name, f"{TerminalColor.CYAN}? Nieuw station: {name} ({new_count} fietsen / max {capacity}){TerminalColor.RESET}"))
+            changes.append((name, f"{Color.CYAN}? Nieuw station: {name} ({new_count} fietsen / max {capacity}){Color.RESET}"))
             
     changes.sort(key=lambda x: x[0].lower())
     
-    print(f"{TerminalColor.BOLD}---------------------- WIJZIGINGEN ----------------------{TerminalColor.RESET}")
+    print(f"{Color.BOLD}---------------------- WIJZIGINGEN ----------------------{Color.RESET}")
     if changes:
         for _, change_str in changes:
             print(change_str)
     else:
-        print(f"{TerminalColor.CYAN}{'Geen wijzigingen.' if previous_dict else 'Eerste meting: geen wijzigingen.'}{TerminalColor.RESET}")
+        print(f"{Color.CYAN}{'Geen wijzigingen.' if previous_dict else 'Eerste meting: geen wijzigingen.'}{Color.RESET}")
             
     total_available = sum(st['bikes_available'] for st in current_stations)
     total_in_use = sum(st['bikes_in_use'] for st in current_stations)
     total_capacity = sum(st['capacity'] for st in current_stations)
 
-    print(f"{TerminalColor.BOLD}----------------------- TOTALEN -------------------------{TerminalColor.RESET}")
-    print(f" {TerminalColor.GREEN}Beschikbaar:             {TerminalColor.RESET} {total_available}")
-    print(f" {TerminalColor.RED}Fietsen in gebruik:      {TerminalColor.RESET} {total_in_use}")
-    print(f" {TerminalColor.BLUE}Totale inzetbare fietsen:{TerminalColor.RESET} {total_available + total_in_use}")
-    print(f" {TerminalColor.PURPLE}Maximale capaciteit:     {TerminalColor.RESET} {total_capacity}")
-    print(f"{TerminalColor.BOLD}---------------------------------------------------------{TerminalColor.RESET}")
+    print(f"{Color.BOLD}----------------------- TOTALEN -------------------------{Color.RESET}")
+    print(f" {Color.GREEN}Beschikbaar:             {Color.RESET} {total_available}")
+    print(f" {Color.RED}Fietsen in gebruik:      {Color.RESET} {total_in_use}")
+    print(f" {Color.BLUE}Totale inzetbare fietsen:{Color.RESET} {total_available + total_in_use}")
+    print(f" {Color.PURPLE}Maximale capaciteit:     {Color.RESET} {total_capacity}")
+    print(f"{Color.BOLD}---------------------------------------------------------{Color.RESET}")
 
-def save_stations_to_csv(stations):
+def write_to_csv(stations):
     file_exists = os.path.isfile(FILE_CSV)
     try:
         with open(FILE_CSV, mode='a', newline='', encoding='utf-8') as file:
@@ -186,42 +191,90 @@ def save_stations_to_csv(stations):
                 writer.writerow(["timestamp", "station_id", "station_name", "zipcode", "lat", "lon", "capacity", "bikes_available", "bikes_in_use", "min_rate", "min_rate_ebike"])
             
             writer.writerows([[st['timestamp'], st['id'], st['name'], st['zipcode'], st['latitude'], st['longitude'], st['capacity'], st['bikes_available'], st['bikes_in_use'], st['min_rate'], st['min_rate_ebike']] for st in stations])
-        print(f"{TerminalColor.GREEN}[SUCCES]{TerminalColor.RESET} CSV bijgewerkt.")
+        print(f"{Color.GREEN}[SUCCES]{Color.RESET} CSV bijgewerkt.")
     except Exception as error:
-        print(f"{TerminalColor.RED}[FOUT]{TerminalColor.RESET} Schrijven CSV mislukt: {error}")
+        print(f"{Color.RED}[FOUT]{Color.RESET} Schrijven CSV mislukt: {error}")
 
-def save_stations_to_database(stations):
+def write_to_database(stations):
     try:
         with sqlite3.connect(FILE_DB) as connection:
             query = 'INSERT INTO bike_status (timestamp, station_id, station_name, zipcode, lat, lon, capacity, bikes_available, bikes_in_use, min_rate, min_rate_ebike) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             data_tuples = [(st['timestamp'], st['id'], st['name'], st['zipcode'], st['latitude'], st['longitude'], st['capacity'], st['bikes_available'], st['bikes_in_use'], st['min_rate'], st['min_rate_ebike']) for st in stations]
             connection.executemany(query, data_tuples)
-        print(f"{TerminalColor.GREEN}[SUCCES]{TerminalColor.RESET} Database bijgewerkt.")
+        print(f"{Color.GREEN}[SUCCES]{Color.RESET} SQLite Database bijgewerkt.")
     except Exception as error:
-        print(f"{TerminalColor.RED}[FOUT]{TerminalColor.RESET} Schrijven Database mislukt: {error}")
+        print(f"{Color.RED}[FOUT]{Color.RESET} Schrijven Database mislukt: {error}")
+
+def write_to_dwh(stations):
+    load_dotenv()
+    try:
+        connection = mysql.connector.connect(
+            host=os.getenv("DB_HOST", "localhost"),
+            user=os.getenv("DB_USER"),
+            password=os.getenv("DB_PASS"),
+            database=os.getenv("DB_NAME")
+        )
+        cursor = connection.cursor()
+
+        query_location = "INSERT IGNORE INTO DWH_DimLocation (Zipcode) VALUES (%s)"
+        
+        query_station = """
+            INSERT INTO DWH_DimBlueBikeStation (StationKey, Name, Zipcode, Latitude, Longitude, Capacity) 
+            VALUES (%s, %s, %s, %s, %s, %s)
+            ON DUPLICATE KEY UPDATE 
+            Name=VALUES(Name), Capacity=VALUES(Capacity)
+        """
+
+        query_fact = """
+            INSERT IGNORE INTO DWH_FactBlueBikeCount (StationKey, Timestamp, BikesAvailable, BikesInUse)
+            VALUES (%s, %s, %s, %s)
+        """
+
+        for st in stations:
+            if st['zipcode']:
+                cursor.execute(query_location, (st['zipcode'],))
+            
+            cursor.execute(query_station, (st['id'], st['name'], st['zipcode'], st['latitude'], st['longitude'], st['capacity']))
+            
+            cursor.execute(query_fact, (st['id'], st['timestamp'], st['bikes_available'], st['bikes_in_use']))
+
+        connection.commit()
+        cursor.close()
+        connection.close()
+        print(f"{Color.GREEN}[SUCCES]{Color.RESET} Data Warehouse (MariaDB) bijgewerkt.")
+
+    except mysql.connector.Error as error:
+        print(f"{Color.RED}[FOUT]{Color.RESET} Schrijven naar Data Warehouse mislukt: {error}")
+    except Exception as error:
+        print(f"{Color.RED}[FOUT]{Color.RESET} Onverwachte fout bij DWH connectie: {error}")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        usage=f"python bluebike.py {TerminalColor.RESET}[{TerminalColor.CYAN}Options{TerminalColor.RESET}]",
-        description=f"{TerminalColor.BLUE}Blue-bike Scraper{TerminalColor.RESET}: Haal station-data op en sla op in CSV en/of DB.",
+        usage=f"python bluebike.py {Color.RESET}[{Color.CYAN}Options{Color.RESET}]",
+        description=f"{Color.BLUE}Blue-bike Scraper{Color.RESET}: Haal station-data op en sla op in CSV, SQLite en/of DWH.",
     )
     
     parser.add_argument("--csv", action="store_true", help="sla data op in CSV formaat.")
     parser.add_argument("--db", action="store_true", help="sla data op in SQLite Database formaat.")
+    parser.add_argument("--dwh", action="store_true", help="sla data op in het Data Warehouse (MariaDB).")
     parser.add_argument("-v", "--verbose", action="store_true", help="toon verschillen met vorige meting.")
     parser.add_argument("-i", "--interval", type=int, default=300, help="interval tussen updates, in seconden (default: 300).")
     parser.add_argument("-q", "--quiet", action="store_true", help="onderdruk alle output naar de console.")
+    parser.add_argument("-s", "--single-run", action="store_true", help="voer het script slechts één keer uit en stop daarna.")
 
     args = parser.parse_args()
 
     if args.quiet:
         sys.stdout = open(os.devnull, 'w')
 
-    use_csv = args.csv or not (args.csv or args.db)
-    use_db = args.db or not (args.csv or args.db)
+    use_csv = args.csv or not (args.csv or args.db or args.dwh)
+    use_db = args.db or not (args.csv or args.db or args.dwh)
+    use_dwh = args.dwh
 
-    print(f"\n{TerminalColor.BLUE}+========================+\n| ╔╗ ╦  ╦ ╦╔═╗╔╗ ╦╦╔═╔═╗ |\n| ╠╩╗║  ║ ║║╣ ╠╩╗║╠╩╗║╣  |\n| ╚═╝╩═╝╚═╝╚═╝╚═╝╩╩ ╩╚═╝ |\n+========================+{TerminalColor.RESET}\n")
-    print(f"{TerminalColor.BLUE}[INFO]{TerminalColor.RESET} Script gestart met interval van {args.interval} seconden.")
+    print(f"\n{Color.BLUE}+========================+\n| ╔╗ ╦  ╦ ╦╔═╗╔╗ ╦╦╔═╔═╗ |\n| ╠╩╗║  ║ ║║╣ ╠╩╗║╠╩╗║╣  |\n| ╚═╝╩═╝╚═╝╚═╝╚═╝╩╩ ╩╚═╝ |\n+========================+{Color.RESET}\n")
+    if args.single_run:
+        print(f"{Color.BLUE}[INFO]{Color.RESET} Single-run geactiveerd.\n")
+    print(f"{Color.BLUE}[INFO]{Color.RESET} Script gestart met interval van {args.interval} seconden.")
     
     if use_db:
         initialize_database()
@@ -230,11 +283,11 @@ if __name__ == "__main__":
     next_run_time = time.time()
 
     try:
-        while True:
+        while True: 
             current_time_str = datetime.now().strftime('%H:%M:%S')
             
-            print(f"\n{TerminalColor.BOLD}========================================================={TerminalColor.RESET}")
-            print(f"{TerminalColor.YELLOW}[{current_time_str}]{TerminalColor.RESET} Data ophalen bij Blue-bike...")
+            print(f"\n{Color.BOLD}========================================================={Color.RESET}")
+            print(f"{Color.YELLOW}[{current_time_str}]{Color.RESET} Data ophalen bij Blue-bike...")
             
             current_results = fetch_bluebike_stations()
             
@@ -243,27 +296,33 @@ if __name__ == "__main__":
                     print_station_differences(previous_results, current_results)
 
                 if use_csv:
-                    save_stations_to_csv(current_results)
+                    write_to_csv(current_results)
                 if use_db:
-                    save_stations_to_database(current_results)
+                    write_to_database(current_results)
+                if use_dwh:
+                    write_to_dwh(current_results)
                 
                 previous_results = current_results
             else:
-                print(f"{TerminalColor.RED}[FOUT]{TerminalColor.RESET} Geen resultaten ontvangen.")
+                print(f"{Color.RED}[FOUT]{Color.RESET} Geen resultaten ontvangen.")
 
-            next_run_time += args.interval
-            sleep_duration = next_run_time - time.time()
-            
-            if sleep_duration > 0:
-                print(f"{TerminalColor.BLUE}[INFO]{TerminalColor.RESET} Wachten voor {round(sleep_duration, 2)} seconden...")
-                print(f"{TerminalColor.BOLD}========================================================={TerminalColor.RESET}")
-                sys.stdout.flush()
-                time.sleep(sleep_duration)
+            if not args.single_run:
+                next_run_time += args.interval
+                sleep_duration = next_run_time - time.time()
+                
+                if sleep_duration > 0:
+                    print(f"{Color.BLUE}[INFO]{Color.RESET} Wachten voor {round(sleep_duration, 2)} seconden...")
+                    print(f"{Color.BOLD}========================================================={Color.RESET}")
+                    sys.stdout.flush()
+                    time.sleep(sleep_duration)
+                else:
+                    print(f"{Color.YELLOW}[WAARSCHUWING]{Color.RESET} Achterstand gedetecteerd. Verdergaan...")
+                    print(f"{Color.BOLD}========================================================={Color.RESET}")
+                    sys.stdout.flush()
+                    next_run_time = time.time()
             else:
-                print(f"{TerminalColor.YELLOW}[WAARSCHUWING]{TerminalColor.RESET} Achterstand gedetecteerd. Verdergaan...")
-                print(f"{TerminalColor.BOLD}========================================================={TerminalColor.RESET}")
-                sys.stdout.flush()
-                next_run_time = time.time() 
+                print(f"{Color.BLUE}[INFO]{Color.RESET} Single-run: script beëindigd.")
+                break
             
     except KeyboardInterrupt:
-        print(f"\n{TerminalColor.YELLOW}[INFO]{TerminalColor.RESET} Script gestopt door gebruiker.")
+        print(f"\n{Color.YELLOW}[INFO]{Color.RESET} Script gestopt door gebruiker.")

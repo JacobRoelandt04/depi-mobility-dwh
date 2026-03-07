@@ -8,6 +8,8 @@ import math
 import time
 from datetime import datetime
 from collections import defaultdict
+import mysql.connector
+from dotenv import load_dotenv
 
 class Color:
     GREEN = '\033[92m'
@@ -161,18 +163,83 @@ def write_to_sqlite(data_list):
                 'INSERT INTO train_arrivals (date, time, station_name, count) VALUES (?, ?, ?, ?)',
                 [(d['date'], d['time'], d['station_name'], d['count']) for d in data_list]
             )
-        log_message("Database bijgewerkt.", "SUCCES")
+        log_message("SQLite Database bijgewerkt.", "SUCCES")
     except Exception as e:
         log_message(f"Schrijven Database mislukt: {e}", "FOUT")
 
+# DWH initieel opvullen met stations (eenmalig, of bij detectie nieuwe stations)
+def write_stations_to_dwh(stations):
+    load_dotenv()
+    try:
+        connection = mysql.connector.connect(
+            host=os.getenv("DB_HOST", "localhost"),
+            user=os.getenv("DB_USER"),
+            password=os.getenv("DB_PASS"),
+            database=os.getenv("DB_NAME")
+        )
+        cursor = connection.cursor()
+        
+        query_station = """
+            INSERT IGNORE INTO DWH_DimNMBSStation (StationKey, Name) 
+            VALUES (%s, %s)
+        """
+        for st in stations:
+            cursor.execute(query_station, (st['id'], st['name']))
+            
+        connection.commit()
+        cursor.close()
+        connection.close()
+        log_message("DWH: NMBS stations bijgewerkt.", "SUCCES")
+    except mysql.connector.Error as e:
+        log_message(f"DWH station update mislukt: {e}", "FOUT")
+    except Exception as e:
+        log_message(f"Onverwachte fout bij DWH connectie: {e}", "FOUT")
+
+# DWH met meest recente data aanvullen (aankomsten per station per tijdseenheid)
+def write_to_dwh(data_list):
+    load_dotenv()
+    try:
+        connection = mysql.connector.connect(
+            host=os.getenv("DB_HOST", "localhost"),
+            user=os.getenv("DB_USER"),
+            password=os.getenv("DB_PASS"),
+            database=os.getenv("DB_NAME")
+        )
+        cursor = connection.cursor()
+        
+        query_fact = """
+            INSERT IGNORE INTO DWH_FactNMBSArrivals (StationKey, Date, Time, ArrivalCount)
+            VALUES (%s, %s, %s, %s)
+        """
+        
+        current_date_str = datetime.now().strftime("%Y%m%d")
+        
+        for d in data_list:
+            if d['count'] < 0:
+                continue
+            if d['date'] > current_date_str:
+                continue
+                
+            cursor.execute(query_fact, (d['station_id'], d['date'], d['time'], d['count']))
+
+        connection.commit()
+        cursor.close()
+        connection.close()
+        log_message("DWH: Aankomsten bijgewerkt.", "SUCCES")
+    except mysql.connector.Error as e:
+        log_message(f"DWH aankomsten update mislukt: {e}", "FOUT")
+    except Exception as e:
+        log_message(f"Onverwachte fout bij DWH connectie: {e}", "FOUT")
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        usage=f"python trein_aankomsten.py {Color.RESET}[{Color.CYAN}Options{Color.RESET}]",
+        usage=f"python nmbs.py {Color.RESET}[{Color.CYAN}Options{Color.RESET}]",
         description=f"{Color.BLUE}Train Arrival Scraper{Color.RESET}: Haalt trein aankomsten op met ingestelde cycli.",
     )
     
     parser.add_argument("--csv", action="store_true", help="sla data op in CSV formaat.")
     parser.add_argument("--db", action="store_true", help="sla data op in SQLite Database formaat.")
+    parser.add_argument("--dwh", action="store_true", help="sla data op in het Data Warehouse (MariaDB).")
     parser.add_argument("-q", "--quiet", action="store_true", help="onderdruk alle terminal output.")
     parser.add_argument("-bc", "--bluebike-csv", type=str, default=None, help="pad naar de input bluebike CSV.")
     parser.add_argument("-bd", "--bluebike-db", type=str, default=None, help="pad naar de input bluebike DB.")
@@ -180,16 +247,20 @@ if __name__ == "__main__":
     parser.add_argument("-w", "--window", type=int, default=3600, help="zoekvenster in de toekomst, in sec (default: 3600).")
     parser.add_argument("-sd", "--start-date", type=str, help="startdatum 1e cyclus (YYYYMMDD).")
     parser.add_argument("-st", "--start-time", type=str, help="starttijd 1e cyclus (HH:MM).")
+    parser.add_argument("-s", "--single-run", action="store_true", help="voer het script slechts één keer uit en stop daarna.")
 
     args = parser.parse_args()
 
     if args.quiet:
         sys.stdout = open(os.devnull, 'w')
 
-    use_csv = args.csv or not (args.csv or args.db)
-    use_db = args.db or not (args.csv or args.db)
+    use_csv = args.csv or not (args.csv or args.db or args.dwh)
+    use_db = args.db or not (args.csv or args.db or args.dwh)
+    use_dwh = args.dwh
 
     print(f"\n{Color.BLUE}+==============+\n| ╔╗╔╔╦╗╔╗ ╔═╗ |\n| ║║║║║║╠╩╗╚═╗ |\n| ╝╚╝╩ ╩╚═╝╚═╝ |\n+==============+{Color.RESET}\n")
+    if args.single_run:
+        print(f"{Color.BLUE}[INFO]{Color.RESET} Single-run.\n")
 
     if use_db: 
         setup_database()
@@ -206,6 +277,9 @@ if __name__ == "__main__":
     filtered_stations = filter_stations_by_radius(train_stations, bike_stations, RADIUS_M)
     
     log_message(f"{len(filtered_stations)} treinstations gevonden met een Blue-bike station op minder dan {RADIUS_M}m.", "RESULTAAT")
+
+    if use_dwh and filtered_stations:
+        write_stations_to_dwh(filtered_stations)
 
     if args.start_date or args.start_time:
         date_str = args.start_date or datetime.now().strftime("%Y%m%d")
@@ -245,7 +319,7 @@ if __name__ == "__main__":
                 arrival_times = fetch_arrivals(station['id'], current_time, end_time, processed_trains)
                 for timestamp in arrival_times:
                     dt = datetime.fromtimestamp(timestamp)
-                    key = (dt.strftime("%Y%m%d"), dt.strftime("%H:%M:%S"), station['name'])
+                    key = (dt.strftime("%Y%m%d"), dt.strftime("%H:%M:%S"), station['id'], station['name'])
                     new_grouping[key] += 1
                     new_train_count += 1
                 
@@ -255,24 +329,25 @@ if __name__ == "__main__":
             print()
             log_message(f"Data ophalen afgerond. {new_train_count} nieuwe aankomsten.", "INFO")
 
-            processed_data = [{'date': d, 'time': t, 'station_name': st, 'count': c} 
-                              for (d, t, st), c in new_grouping.items()]
+            processed_data = [{'date': d, 'time': t, 'station_id': sid, 'station_name': st, 'count': c} 
+                              for (d, t, sid, st), c in new_grouping.items()]
 
             if processed_data:
                 if use_csv: write_to_csv(processed_data)
                 if use_db:  write_to_sqlite(processed_data)
+                if use_dwh: write_to_dwh(processed_data)
             else:
                 log_message("Geen nieuwe treinen binnen tijdsvenster.", "INFO")
 
-            next_run += args.interval
-            sleep_duration = next_run - time.time()
-            
-            if sleep_duration > 0:
-                log_message(f"Wachten voor {round(sleep_duration, 2)} seconden...", "INFO")
-                time.sleep(sleep_duration)
+            if not args.single_run:
+                next_run += args.interval
+                sleep_duration = next_run - time.time()
+                
+                if sleep_duration > 0:
+                    log_message(f"Wachten voor {round(sleep_duration, 2)} seconden...", "INFO")
+                    time.sleep(sleep_duration)
+                else:
+                    log_message("Achterstand gedetecteerd. Verdergaan...", "WAARSCHUWING")
+                    next_run = time.time()
             else:
-                log_message("Achterstand gedetecteerd. Verdergaan...", "WAARSCHUWING")
-                next_run = time.time()
-
-    except KeyboardInterrupt:
-            print(f"\n{Color.YELLOW}[INFO]{Color.RESET} Script gestopt door gebruiker.")
+                print
