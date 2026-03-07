@@ -9,6 +9,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from dim_location import fill_DimLocation
 from dim_counting_point import fill_DimCountingPoint
 from dim_date_time import fill_DimDate, fill_DimTime 
+from fact_countings import fill_FactCountings
 
 def get_engine():
     # Dit haalt de veilige wachtwoorden uit de VM 'venv'
@@ -38,6 +39,7 @@ def run_pipeline():
     fill_DimTime(engine)
     fill_DimLocation(engine, df_verrijkte_telpalen)
     fill_DimCountingPoint(engine, df_verrijkte_telpalen)
+    fill_FactCountings(engine, df_verrijkte_telpalen)
     
     print(" ETL PIPELINE SUCCESVOL AFGEROND!")
 
