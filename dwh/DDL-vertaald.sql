@@ -113,7 +113,7 @@ CREATE TABLE DWH_DimBlueBikeStation (
     Latitude DECIMAL(9,6),
     Longitude DECIMAL(9,6),
     Capacity INT,
-    CONSTRAINT FK_BlueBike_Location FOREIGN KEY (Zipcode) REFERENCES DimLocation(Zipcode),
+    CONSTRAINT FK_BlueBike_Location FOREIGN KEY (Zipcode) REFERENCES DWH_DimLocation(Zipcode),
     CONSTRAINT UQ_BlueBike_Location UNIQUE (Latitude, Longitude)
 );
 
@@ -133,7 +133,7 @@ CREATE TABLE DWH_DimCountingPoint (
     Domain_name VARCHAR(255),
     Description TEXT,
     Zipcode VARCHAR(10),
-    FOREIGN KEY (Zipcode) REFERENCES DimLocation(Zipcode) 
+    FOREIGN KEY (Zipcode) REFERENCES DWH_DimLocation(Zipcode) 
 );
 
 CREATE TABLE DWH_DimEmployee (
@@ -142,7 +142,7 @@ CREATE TABLE DWH_DimEmployee (
     Faculty_Department VARCHAR(100),
     Main_Campus VARCHAR(100),
     Zipcode VARCHAR(10),
-    FOREIGN KEY (Zipcode) REFERENCES DimLocation(Zipcode)
+    FOREIGN KEY (Zipcode) REFERENCES DWH_DimLocation(Zipcode)
 );
 
 CREATE TABLE DWH_DimStudent (
@@ -152,7 +152,7 @@ CREATE TABLE DWH_DimStudent (
     Workplace VARCHAR(100),
     travelType VARCHAR(100),
     Zipcode VARCHAR(10),
-    FOREIGN KEY (Zipcode) REFERENCES DimLocation(Zipcode) 
+    FOREIGN KEY (Zipcode) REFERENCES DWH_DimLocation(Zipcode) 
 );
 
 CREATE TABLE DWH_DimDepartment (
@@ -219,7 +219,7 @@ CREATE TABLE DWH_FactBlueBikeCount (
     Timestamp DATETIME NOT NULL,
     BikesAvailable INT NOT NULL,
     BikesInUse INT NOT NULL,
-    CONSTRAINT FK_FactBlueBike_Station FOREIGN KEY (StationKey) REFERENCES DimBlueBikeStation(StationKey),
+    CONSTRAINT FK_FactBlueBike_Station FOREIGN KEY (StationKey) REFERENCES DWH_DimBlueBikeStation(StationKey),
     CONSTRAINT UQ_FactBlueBike_Record UNIQUE (StationKey, Timestamp)
 );
 
@@ -263,6 +263,6 @@ CREATE TABLE DWH_FactNMBSArrivals (
     Date VARCHAR(8) NOT NULL,
     Time VARCHAR(8) NOT NULL,
     ArrivalCount INT NOT NULL,
-    CONSTRAINT FK_FactNMBS_Station FOREIGN KEY (StationKey) REFERENCES DimNMBSStation(StationKey),
+    CONSTRAINT FK_FactNMBS_Station FOREIGN KEY (StationKey) REFERENCES DWH_DimNMBSStation(StationKey),
     CONSTRAINT UQ_FactNMBS_Record UNIQUE (StationKey, Date, Time)
 );
