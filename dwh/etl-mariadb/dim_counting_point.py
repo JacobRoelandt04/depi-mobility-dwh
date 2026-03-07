@@ -50,7 +50,7 @@ def fill_DimCountingPoint(engine, df_bron):
 
     # 5. Fix datatypes
     # In je DDL is First_data nu een pure 'DATE' (zonder tijd erbij)
-    df_final['First_data'] = pd.to_datetime(df_final['First_data'], errors='coerce').dt.date
+    df_final['First_data'] = pd.to_datetime(df_final['First_data'], errors='coerce', utc=True).dt.date    
     df_final['Directional'] = df_final['Directional'].apply(lambda x: 1 if str(x).lower() in ['true', '1', '1.0'] else 0)
     df_final['counting_point_id'] = df_final['counting_point_id'].astype(str)
 
