@@ -267,8 +267,8 @@ if __name__ == "__main__":
     if args.quiet:
         sys.stdout = open(os.devnull, 'w')
 
-    use_csv = args.csv or not (args.csv or args.db or args.dwh)
-    use_db = args.db or not (args.csv or args.db or args.dwh)
+    use_csv = args.csv or not (args.csv or args.db)
+    use_db = args.db or not (args.csv or args.db)
     use_dwh = args.dwh
 
     print(f"\n{Color.BLUE}+========================+\n| ╔╗ ╦  ╦ ╦╔═╗╔╗ ╦╦╔═╔═╗ |\n| ╠╩╗║  ║ ║║╣ ╠╩╗║╠╩╗║╣  |\n| ╚═╝╩═╝╚═╝╚═╝╚═╝╩╩ ╩╚═╝ |\n+========================+{Color.RESET}\n")
