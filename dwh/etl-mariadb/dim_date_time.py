@@ -3,44 +3,45 @@ import requests
 
 def fill_DimTime(engine):
     try:
-        # MariaDB tabel check: DWH_DimTime in plaats van DWH.DimTime
-        aantal = pd.read_sql("SELECT COUNT(*) as count FROM DWH_DimTime", engine).iloc[0]['count']
+        # Check de nieuwe tabelnaam 'DimTime'
+        aantal = pd.read_sql("SELECT COUNT(*) as count FROM DimTime", engine).iloc[0]['count']
         if aantal >= 1440:
-            print("  DimTime was al perfect gevuld met 1440 rijen. Overslaan!")
-            return # Stop de functie hier, ga niet verder!
-    except Exception:
-        pass
-
-    print(' imTime maken')
-
-    tijden = pd.date_range("00:00", "23:59", freq="min")
-
-    df_time = pd.DataFrame({
-        'fullTime': tijden.time,
-        'hour': tijden.hour,
-        'minute': tijden.minute,
-        'AM_PM': tijden.strftime('%p'), # geeft AM of PM
-        'hour12' : tijden.strftime('%I').astype(int) # 12u formaat
-    })
-
-    # MariaDB: we verwijderen schema='DWH' en slaan op in DWH_DimTime
-    df_time.to_sql('DWH_DimTime', con=engine, if_exists='append', index=False)
-    print("    dimTime succesvol opgevuld!")
-
-
-def fill_DimDate(engine):
-    try:
-        # MariaDB tabel check: DWH_DimDate
-        aantal = pd.read_sql("SELECT COUNT(*) as count FROM DWH_DimDate", engine).iloc[0]['count']
-        if aantal > 1000: 
-            print("  DimDate was al netjes gevuld. Overslaan!")
+            print("   DimTime was al perfect gevuld met 1440 rijen. Overslaan!")
             return 
     except Exception:
         pass
 
-    print('  DimDate maken (inclusief Feestdagen API)...')
+    print('   DimTime maken...')
+
+    tijden = pd.date_range("00:00", "23:59", freq="min")
+
+    df_time = pd.DataFrame({
+        # Je DDL vraagt om een expliciete time_key (INT, HHMMSS formaat)
+        'time_key': tijden.strftime('%H%M%S').astype(int), 
+        'fullTime': tijden.time,
+        'hour': tijden.hour,
+        'minute': tijden.minute,
+        'AM_PM': tijden.strftime('%p'),
+        'hour12' : tijden.strftime('%I').astype(int)
+    })
+
+    # Opslaan in de nieuwe tabel 'DimTime'
+    df_time.to_sql('DimTime', con=engine, if_exists='append', index=False)
+    print("     DimTime succesvol opgevuld!")
+
+
+def fill_DimDate(engine):
+    try:
+        # Check de nieuwe tabelnaam 'DimDate'
+        aantal = pd.read_sql("SELECT COUNT(*) as count FROM DimDate", engine).iloc[0]['count']
+        if aantal > 1000: 
+            print("   DimDate was al netjes gevuld. Overslaan!")
+            return 
+    except Exception:
+        pass
+
+    print('   DimDate maken (inclusief Feestdagen API)...')
     
-    # 1. Feestdagen ophalen via API voor alle jaren (2016-2030)
     belgische_feestdagen = set()
     for jaar in range(2016, 2031):
         try:
@@ -50,9 +51,8 @@ def fill_DimDate(engine):
                 for holiday in res.json():
                     belgische_feestdagen.add(holiday['date'])
         except Exception as e:
-            print(f"    Kon feestdagen voor {jaar} niet ophalen: {e}")
+            print(f"     Kon feestdagen voor {jaar} niet ophalen: {e}")
 
-    # 2. Kalender genereren
     datums = pd.date_range(start="2016-01-01", end="2030-12-31")  
     df_date = pd.DataFrame({'fullDate_alternate_key' : datums})  
 
@@ -87,11 +87,10 @@ def fill_DimDate(engine):
     df_date['month_year'] = df_date['fullDate_alternate_key'].dt.strftime('%B %Y')
     df_date['MMYYYY'] = df_date['fullDate_alternate_key'].dt.strftime('%m%Y')
 
-    # 3. Checken of het weekend is OF in onze API lijst zit
     df_date['is_holiday'] = df_date['fullDate_alternate_key'].apply(
         lambda x: 1 if (x.strftime('%Y-%m-%d') in belgische_feestdagen) or (x.dayofweek >= 5) else 0
     )
 
-    # MariaDB: we verwijderen schema='DWH' en slaan op in DWH_DimDate
-    df_date.to_sql('DWH_DimDate', con=engine, if_exists='append', index=False)
-    print("    DimDate succesvol opgevuld!")
+    # Opslaan in de nieuwe tabel 'DimDate'
+    df_date.to_sql('DimDate', con=engine, if_exists='append', index=False)
+    print("     DimDate succesvol opgevuld!")

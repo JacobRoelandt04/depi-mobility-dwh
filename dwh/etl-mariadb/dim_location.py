@@ -1,25 +1,28 @@
 import pandas as pd
 
 def fill_DimLocation(engine, df_bron):
-    print(' DWH_DimLocation controleren en vullen...')
+    print('  DimLocation controleren en vullen...')
 
-    # Haal unieke locaties uit je data
     df_locaties = df_bron[['PostalCode', 'Municipality', 'Province']].drop_duplicates().copy()
-    
-    # Hernoem naar de MariaDB DDL standaard
     df_locaties = df_locaties.rename(columns={'PostalCode': 'Zipcode'})
     df_locaties['Zipcode'] = df_locaties['Zipcode'].astype(str)
 
-    # Anti-join om dubbels te voorkomen op Zipcode
+    # Voeg MainMunicipality toe (leeg, of vul later aan als je dat in je CSV hebt)
+    if 'MainMunicipality' not in df_locaties.columns:
+        df_locaties['MainMunicipality'] = None
+
+    # Anti-join om dubbels te voorkomen op basis van Zipcode EN Municipality
     try:
-        bestaande_locaties = pd.read_sql("SELECT Zipcode FROM DWH_DimLocation", engine)
-        df_locaties = df_locaties[~df_locaties['Zipcode'].astype(str).isin(bestaande_locaties['Zipcode'].astype(str))]
+        bestaande_locaties = pd.read_sql("SELECT Zipcode, Municipality FROM DimLocation", engine)
+        bestaande_locaties['is_bestaand'] = True
+        
+        df_merged = df_locaties.merge(bestaande_locaties, on=['Zipcode', 'Municipality'], how='left')
+        df_locaties = df_merged[df_merged['is_bestaand'].isnull()].drop(columns=['is_bestaand'])
     except Exception:
         pass
 
-    # Opslaan zonder 'schema' parameter (want dat kent MariaDB niet op de manier van SQL Server)
     if not df_locaties.empty:
-        df_locaties.to_sql('DWH_DimLocation', con=engine, if_exists='append', index=False)
+        df_locaties.to_sql('DimLocation', con=engine, if_exists='append', index=False)
         print(f"    {len(df_locaties)} nieuwe locaties toegevoegd!")
     else:
         print("    Alle locaties stonden al in de DWH.")
