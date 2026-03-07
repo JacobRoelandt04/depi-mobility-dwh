@@ -15,27 +15,25 @@ def get_engine():
     return create_engine(connectionString)
 
 def run_pipeline():
-    print("START ETL PIPELINE SPRINT 1")
+    print("START ETL PIPELINE")
     engine = get_engine()
 
+    # Mappen instellen
     PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     
-    pad_telpalen = os.path.join(PROJECT_DIR, 'data', 'telpalen', 'verrijkte_telpalen_v3.csv')
-    map_datas = os.path.join(PROJECT_DIR, 'data', 'telpalen', 'telpalendatas')
+    # Let op: we gebruiken nu je nieuwe V4 CSV "wasstraat" bestand!
+    pad_telpalen = os.path.join(PROJECT_DIR, 'data', 'telpalen', 'telpalen_compleet_v4.csv')
 
-    try:
-        df_verrijkte_telpalen = pd.read_csv(pad_telpalen, sep=';')
-    except FileNotFoundError:
-        print(f" Kan het bestand niet vinden op pad: {pad_telpalen}")
-        return
+    # Data direct inlezen
+    df_verrijkte_telpalen = pd.read_csv(pad_telpalen, sep=';')
 
-    # Voer ETL uit
+    # Voer ETL stappen uit in de juiste volgorde
     fill_DimDate(engine)
     fill_DimTime(engine)
     fill_DimLocation(engine, df_verrijkte_telpalen)
     
-    # Geef de map mee aan je functie!
-    fill_DimCountingPoint(engine, df_verrijkte_telpalen, map_datas)
+    # FIX: we geven alleen nog maar de engine en de verrijkte data mee!
+    fill_DimCountingPoint(engine, df_verrijkte_telpalen)
     
     print("ETL PIPELINE SUCCESVOL AFGEROND!")
 
