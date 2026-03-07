@@ -350,4 +350,8 @@ if __name__ == "__main__":
                     log_message("Achterstand gedetecteerd. Verdergaan...", "WAARSCHUWING")
                     next_run = time.time()
             else:
-                print
+                print(f"{Color.BLUE}[INFO]{Color.RESET} Single-run: script beëindigd.")
+                break
+
+    except KeyboardInterrupt:
+            print(f"\n{Color.YELLOW}[INFO]{Color.RESET} Script gestopt door gebruiker.")
