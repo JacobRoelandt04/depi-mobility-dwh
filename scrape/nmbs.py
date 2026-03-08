@@ -339,6 +339,9 @@ def write_to_dwh(data_list):
         log_message(f"DWH aankomsten update mislukt: {e}", "FOUT")
 
 if __name__ == "__main__":
+    # 1. Leg de tijd onmiddellijk vast bij het opstarten van het script
+    script_start_tijd = time.time()
+
     parser = argparse.ArgumentParser(
         usage=f"python nmbs.py {Color.RESET}[{Color.CYAN}Options{Color.RESET}]",
         description=f"{Color.BLUE}Train Arrival Scraper{Color.RESET}: Haalt trein aankomsten op met ingestelde cycli.",
@@ -388,6 +391,7 @@ if __name__ == "__main__":
     if use_dwh and filtered_stations:
         write_stations_to_dwh(filtered_stations)
 
+    # Behandel handmatige starttijden via argumenten
     if args.start_date or args.start_time:
         date_str = args.start_date or datetime.now().strftime("%Y%m%d")
         time_str = args.start_time or datetime.now().strftime("%H:%M")
@@ -400,18 +404,23 @@ if __name__ == "__main__":
                 log_message(f"Wachten tot opgegeven starttijd: {target_time.strftime('%Y-%m-%d %H:%M:%S')}", "INFO")
                 print(f"Dit duurt nog {int(wait_time)} seconden...")
                 time.sleep(wait_time)
+                script_start_tijd = time.time() # Update de starttijd na het wachten
             else:
                 log_message(f"Opgegeven starttijd ({target_time.strftime('%Y-%m-%d %H:%M')}) ligt in het verleden. Script start.", "WAARSCHUWING")
+                script_start_tijd = target_time.timestamp() # Gebruik de tijd in het verleden als basis
         except ValueError:
             log_message("Ongeldig formaat voor --start-date of --start-time. Gebruik respectievelijk YYYYMMDD en HH:MM.", "FOUT")
             sys.exit(1)
 
     processed_trains = set()
-    next_run = time.time()
+    
+    # 2. Zet de volgende run (en het eerste tijdsvenster) gelijk aan de logische opstarttijd
+    next_run = script_start_tijd
 
     try:
         while True:
-            current_time = time.time()
+            # 3. Gebruik next_run in plaats van de huidige kloktijd, zo vermijd je gaten (time drift)
+            current_time = next_run
             end_time = current_time + args.window
             start_str = datetime.fromtimestamp(current_time).strftime('%H:%M:%S')
             end_str = datetime.fromtimestamp(end_time).strftime('%H:%M:%S')
@@ -427,12 +436,9 @@ if __name__ == "__main__":
                 
                 for timestamp in arrival_times:
                     dt = datetime.fromtimestamp(timestamp)
-                    # MULTIPLE KEYS: Maak een aparte rij per gerelateerd Blue-bike station!
                     for bb_id in station['bluebike_ids']:
                         key = (dt.strftime("%Y%m%d"), dt.strftime("%H:%M:%S"), station['id'], station['name'], bb_id)
                         new_grouping[key] += 1
-                    
-                    # We tellen de unieke treinaankomst maar 1 keer voor de display in de terminal
                     new_train_count += 1
                 
                 sys.stdout.write(f"\r{Color.CYAN}[{index}/{len(filtered_stations)}]{Color.RESET} Voortgang... ")
@@ -441,7 +447,6 @@ if __name__ == "__main__":
             print()
             log_message(f"Data ophalen afgerond. {new_train_count} nieuwe treinen verwerkt.", "INFO")
 
-            # bb_id toegevoegd aan de dictionary structuur
             processed_data = [{'date': d, 'time': t, 'station_id': sid, 'station_name': st, 'bluebike_id': bb_id, 'count': c} 
                               for (d, t, sid, st, bb_id), c in new_grouping.items()]
 
@@ -454,14 +459,15 @@ if __name__ == "__main__":
 
             if not args.single_run:
                 next_run += args.interval
+                
+                # Bereken hoelang we moeten wachten ten opzichte van de ECHTE huidige tijd
                 sleep_duration = next_run - time.time()
                 
                 if sleep_duration > 0:
                     log_message(f"Wachten voor {round(sleep_duration, 2)} seconden...", "INFO")
                     time.sleep(sleep_duration)
                 else:
-                    log_message("Achterstand gedetecteerd. Verdergaan...", "WAARSCHUWING")
-                    next_run = time.time()
+                    log_message("Achterstand gedetecteerd. Direct verdergaan met het volgende aaneengesloten zoekvenster...", "WAARSCHUWING")
             else:
                 print(f"{Color.BLUE}[INFO]{Color.RESET} Single-run: script beëindigd.")
                 break
