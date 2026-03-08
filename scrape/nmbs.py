@@ -6,10 +6,19 @@ import argparse
 import sys
 import math
 import time
+import re
 from datetime import datetime
 from collections import defaultdict
 import mysql.connector
 from dotenv import load_dotenv
+from geopy.geocoders import Nominatim
+
+huidige_map = os.path.dirname(os.path.abspath(__file__))
+project_root = os.path.dirname(huidige_map)
+etl_map = os.path.join(project_root, 'dwh', 'etl-mariadb')
+sys.path.insert(0, etl_map)
+
+from location_helper import get_location_keys
 
 class Color:
     GREEN = '\033[92m'
@@ -118,11 +127,16 @@ def fetch_train_stations():
         return []
 
 def filter_stations_by_radius(train_stations, bike_stations, radius):
-    return [
-        {'id': ts['id'], 'name': ts['name']}
-        for ts in train_stations
-        if any(calculate_distance(float(ts['locationY']), float(ts['locationX']), bs['lat'], bs['lon']) <= radius for bs in bike_stations)
-    ]
+    filtered = []
+    for ts in train_stations:
+        if any(calculate_distance(float(ts['locationY']), float(ts['locationX']), bs['lat'], bs['lon']) <= radius for bs in bike_stations):
+            filtered.append({
+                'id': ts['id'], 
+                'name': ts['name'],
+                'lat': float(ts['locationY']),
+                'lon': float(ts['locationX'])
+            })
+    return filtered
 
 def fetch_arrivals(station_id, start_timestamp, end_timestamp, processed_trains):
     valid_arrivals = []
@@ -143,6 +157,51 @@ def fetch_arrivals(station_id, start_timestamp, end_timestamp, processed_trains)
         return valid_arrivals
     except Exception:
         return []
+
+def find_nmbs_location_key(station_name, lat, lon, cursor):
+    """
+    Zoekt de LocationKey voor een NMBS station via string parsing.
+    Gebruikt geocoding + location_helper als fallback.
+    """
+    # 1. Haal alle huidige locaties op uit DimLocation voor de string match
+    cursor.execute("SELECT LocationKey, Zipcode, Municipality, MainMunicipality FROM DimLocation")
+    dim_cache = cursor.fetchall()
+    
+    # 2. STRING PARSING: Splits naam op '-' of spatie en maak lowercase
+    parts = [p.strip().lower() for p in re.split(r'[-/]', station_name)]
+    matched_keys = set()
+    
+    for loc_key, zipc, mun, main_mun in dim_cache:
+        mun_clean = str(mun).lower() if mun else ""
+        main_mun_clean = str(main_mun).lower() if main_mun else ""
+        
+        for part in parts:
+            # We zoeken naar een exacte match van het woorddeel met de gemeente of hoofdgemeente
+            if part and (part == mun_clean or part == main_mun_clean):
+                matched_keys.add(loc_key)
+                
+    # Als we exact 1 unieke match hebben, is de string parsing geslaagd!
+    if len(matched_keys) == 1:
+        return list(matched_keys)[0]
+        
+    # 3. FALLBACK: Coordinaten -> Postcode -> location_helper -> DimLocation
+    # Getriggerd bij 0 matches of meerdere matches
+    log_message(f"Fallback getriggerd voor station: {station_name} (Matches: {len(matched_keys)})", "WAARSCHUWING")
+    try:
+        geolocator = Nominatim(user_agent="depi_nmbs_scraper_g07")
+        location = geolocator.reverse(f"{lat}, {lon}", exactly_one=True, timeout=5)
+        
+        if location and 'address' in location.raw:
+            postcode = location.raw['address'].get('postcode')
+            if postcode:
+                # We sturen de gevonden postcode door ONZE helper. 
+                # Zo behouden we de schone data-structuur van het Excel bestand!
+                loc_map = get_location_keys([postcode], cursor)
+                return loc_map.get(postcode)
+    except Exception as e:
+        log_message(f"Geopy fallback mislukt voor {station_name}: {e}", "FOUT")
+        
+    return None
 
 def write_to_csv(data_list):
     file_exists = os.path.isfile(CSV_FILE)
@@ -167,7 +226,6 @@ def write_to_sqlite(data_list):
     except Exception as e:
         log_message(f"Schrijven Database mislukt: {e}", "FOUT")
 
-# DWH initieel opvullen met stations (eenmalig, of bij detectie nieuwe stations)
 def write_stations_to_dwh(stations):
     load_dotenv()
     try:
@@ -180,22 +238,22 @@ def write_stations_to_dwh(stations):
         cursor = connection.cursor()
         
         query_station = """
-            INSERT IGNORE INTO DimNMBSStation (NMBSStationKey, StationName) 
-            VALUES (%s, %s)
+            INSERT INTO DimNMBSStation (NMBSStationKey, StationName, LocationKey) 
+            VALUES (%s, %s, %s)
+            ON DUPLICATE KEY UPDATE StationName=VALUES(StationName), LocationKey=VALUES(LocationKey)
         """
         for st in stations:
-            cursor.execute(query_station, (st['id'], st['name']))
+            # Gebruik onze nieuwe match/fallback logica!
+            loc_key = find_nmbs_location_key(st['name'], st['lat'], st['lon'], cursor)
+            cursor.execute(query_station, (st['id'], st['name'], loc_key))
             
         connection.commit()
         cursor.close()
         connection.close()
-        log_message("DWH: NMBS stations bijgewerkt.", "SUCCES")
-    except mysql.connector.Error as e:
-        log_message(f"DWH station update mislukt: {e}", "FOUT")
+        log_message("DWH: NMBS stations bijgewerkt inclusief locaties.", "SUCCES")
     except Exception as e:
-        log_message(f"Onverwachte fout bij DWH connectie: {e}", "FOUT")
+        log_message(f"DWH station update mislukt: {e}", "FOUT")
 
-# DWH met meest recente data aanvullen (aankomsten per station per tijdseenheid)
 def write_to_dwh(data_list):
     load_dotenv()
     try:
@@ -215,21 +273,24 @@ def write_to_dwh(data_list):
         current_date_str = datetime.now().strftime("%Y%m%d")
         
         for d in data_list:
-            if d['count'] < 0:
+            if d['count'] < 0 or d['date'] > current_date_str:
                 continue
-            if d['date'] > current_date_str:
-                continue
+            
+            # Formatteer time string (bijv "11:36:00") naar INT (113600)
+            time_key_int = int(str(d['time']).replace(':', ''))
+            # Date is al "YYYYMMDD", we maken er een INT van
+            date_key_int = int(d['date'])
                 
-            cursor.execute(query_fact, (d['station_id'], d['date'], d['time'], -1, d['count']))
+            # BlueBikeStationKey zetten we op NULL (None) omdat deze fact tabel aankomsten 
+            # op het treinstation telt, niet specifiek gelinkt aan 1 bluebike station id per trein
+            cursor.execute(query_fact, (d['station_id'], date_key_int, time_key_int, None, d['count']))
 
         connection.commit()
         cursor.close()
         connection.close()
         log_message("DWH: Aankomsten bijgewerkt.", "SUCCES")
-    except mysql.connector.Error as e:
-        log_message(f"DWH aankomsten update mislukt: {e}", "FOUT")
     except Exception as e:
-        log_message(f"Onverwachte fout bij DWH connectie: {e}", "FOUT")
+        log_message(f"DWH aankomsten update mislukt: {e}", "FOUT")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
