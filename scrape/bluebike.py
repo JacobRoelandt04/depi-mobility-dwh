@@ -93,9 +93,11 @@ def fetch_bluebike_stations():
             zipcode = ""
             address = station.get('address', '')
             if isinstance(address, str):
-                match_zipcode = re.search(r'\b[1-9][0-9]{3}\b', address)
-                if match_zipcode:
-                    zipcode = match_zipcode.group(0)
+                # re.findall geeft een lijst van álle matches
+                matches = re.findall(r'\b[1-9][0-9]{3}\b', address)
+                if matches:
+                    # Neem altijd het laatste 4-cijferige getal in de lijst (-1)
+                    zipcode = matches[-1]
                         
             latitude = station.get('latitude', station.get('lat', ''))
             longitude = station.get('longitude', station.get('lon', ''))
@@ -109,6 +111,7 @@ def fetch_bluebike_stations():
             
             capacity = int(station.get('max_capacity', 0))
             bikes_available = int(station.get('total_bikes_available', 0))
+            e_bikes_available = int(station.get('e_bikes_available', 0))
             bikes_in_use = int(public_data.get(station_id, {}).get('bikes_in_use', 0))
             
             wp_station = wp_data.get(station_id, {})
@@ -132,6 +135,7 @@ def fetch_bluebike_stations():
                 'latitude': latitude,
                 'capacity': capacity,
                 'bikes_available': bikes_available,
+                'e_bikes_available': e_bikes_available,
                 'bikes_in_use': bikes_in_use,
                 'min_rate': min_rate,
                 'min_rate_ebike': min_rate_ebike
@@ -275,7 +279,7 @@ def write_to_dwh(stations):
                 date_key, 
                 time_key, 
                 st['bikes_available'], 
-                -1, # We behouden -1 voor AvailableEBikes zoals origineel
+                st['e_bikes_available'], 
                 st['bikes_in_use']
             ))
 
