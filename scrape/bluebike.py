@@ -10,6 +10,12 @@ from datetime import datetime
 import mysql.connector
 from dotenv import load_dotenv
 
+huidige_map = os.path.dirname(os.path.abspath(__file__))
+project_root = os.path.dirname(huidige_map)
+etl_map = os.path.join(project_root, 'dwh', 'etl-mariadb')
+sys.path.insert(0, etl_map)
+from location_helper import get_location_keys
+
 class Color:
     GREEN = '\033[92m'
     RED = '\033[91m'
@@ -120,6 +126,7 @@ def fetch_bluebike_stations():
                 'timestamp': current_timestamp,
                 'id': station_id,
                 'name': station_name,
+                'address': str(address).strip(),
                 'zipcode': str(zipcode).strip(),
                 'longitude': longitude,
                 'latitude': latitude,
@@ -216,27 +223,61 @@ def write_to_dwh(stations):
         )
         cursor = connection.cursor()
 
-        query_location = "INSERT IGNORE INTO DimLocation (Zipcode) VALUES (%s)"
+        # 1. Verzamel alle postcodes uit de huidige batch
+        alle_postcodes = [st['zipcode'] for st in stations if st['zipcode']]
         
+        # 2. Roep de JIT helper functie aan. Deze vult DimLocation aan waar nodig
+        # en geeft een dictionary terug: { 'postcode': LocationKey }
+        location_map = get_location_keys(alle_postcodes, cursor)
+
+        # 3. DimBlueBikeStation query (nu inclusief LocationKey en correct Adres!)
         query_station = """
-            INSERT INTO DimBlueBikeStation (BlueBikeStationKey, Name, Address, Latitude, Longitude, Capacity, MinRate, MinRateEbike) 
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            INSERT INTO DimBlueBikeStation (BlueBikeStationKey, Name, Address, Latitude, Longitude, Capacity, MinRate, MinRateEbike, LocationKey) 
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
             ON DUPLICATE KEY UPDATE 
-            Name=VALUES(Name), Capacity=VALUES(Capacity)
+            Name=VALUES(Name), Capacity=VALUES(Capacity), Address=VALUES(Address), LocationKey=VALUES(LocationKey)
         """
 
+        # 4. FactBlueBikeAvailability query
         query_fact = """
             INSERT IGNORE INTO FactBlueBikeAvailability (BlueBikeStationKey, DateKey, TimeKey, AvailableBikes, AvailableEBikes, RentedBikes)
             VALUES (%s, %s, %s, %s, %s, %s)
         """
 
         for st in stations:
-            if st['zipcode']:
-                cursor.execute(query_location, (st['zipcode'],))
+            # Haal de juiste LocationKey op uit onze map
+            loc_key = location_map.get(st['zipcode'])
+
+            # Zet "YYYY-MM-DD HH:MM:SS" om naar DWH DateKey (INT) en TimeKey (INT)
+            dt = datetime.strptime(st['timestamp'], "%Y-%m-%d %H:%M:%S")
+            date_key = int(dt.strftime("%Y%m%d"))
+            time_key = int(dt.strftime("%H%M%S"))
+
+            # Haal adres op (indien weggeschreven in fetch_bluebike_stations)
+            address_val = st.get('address', '') 
+
+            # Voeg toe aan DimBlueBikeStation
+            cursor.execute(query_station, (
+                st['id'], 
+                st['name'], 
+                address_val, 
+                st['latitude'], 
+                st['longitude'], 
+                st['capacity'], 
+                st['min_rate'], 
+                st['min_rate_ebike'], 
+                loc_key
+            ))
             
-            cursor.execute(query_station, (st['id'], st['name'], st['zipcode'], st['latitude'], st['longitude'], st['capacity'], st['min_rate'], st['min_rate_ebike']))
-            
-            cursor.execute(query_fact, (st['id'], -1, -1 , st['bikes_available'], -1, st['bikes_in_use']))
+            # Voeg toe aan FactBlueBikeAvailability
+            cursor.execute(query_fact, (
+                st['id'], 
+                date_key, 
+                time_key, 
+                st['bikes_available'], 
+                -1, # We behouden -1 voor AvailableEBikes zoals origineel
+                st['bikes_in_use']
+            ))
 
         connection.commit()
         cursor.close()
