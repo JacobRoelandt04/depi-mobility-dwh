@@ -102,7 +102,7 @@ CREATE TABLE DimWeatherStation (
 -- ==========================================
 
 CREATE TABLE DimNMBSStation (
-    NMBSStationKey VARCHAR(50) PRIMARY KEY,
+    NMBSStationKey INT PRIMARY KEY,
     StationName VARCHAR(255),
     LocationKey INT,
     FOREIGN KEY (LocationKey) REFERENCES DimLocation(LocationKey)
@@ -246,7 +246,7 @@ CREATE TABLE FactDepartment (
 );
 
 CREATE TABLE FactNMBSArrivals (
-    NMBSStationKey VARCHAR(50),
+    NMBSStationKey INT,
     DateKey INT,
     TimeKey INT,
     BlueBikeStationKey INT,
@@ -254,5 +254,6 @@ CREATE TABLE FactNMBSArrivals (
     FOREIGN KEY (NMBSStationKey) REFERENCES DimNMBSStation(NMBSStationKey),
     FOREIGN KEY (DateKey) REFERENCES DimDate(DateKey),
     FOREIGN KEY (TimeKey) REFERENCES DimTime(time_key),
-    FOREIGN KEY (BlueBikeStationKey) REFERENCES DimBlueBikeStation(BlueBikeStationKey)
+    FOREIGN KEY (BlueBikeStationKey) REFERENCES DimBlueBikeStation(BlueBikeStationKey),
+    CONSTRAINT UNIQUE_Arrival UNIQUE (NMBSStationKey, DateKey, TimeKey, BlueBikeStationKey)
 );
