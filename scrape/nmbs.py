@@ -243,9 +243,11 @@ def write_stations_to_dwh(stations):
             ON DUPLICATE KEY UPDATE StationName=VALUES(StationName), LocationKey=VALUES(LocationKey)
         """
         for st in stations:
-            # Gebruik onze nieuwe match/fallback logica!
             loc_key = find_nmbs_location_key(st['name'], st['lat'], st['lon'], cursor)
-            cursor.execute(query_station, (st['id'], st['name'], loc_key))
+            
+            clean_station_id = int(str(st['id']).replace('BE.NMBS.', ''))
+            
+            cursor.execute(query_station, (clean_station_id, st['name'], loc_key))
             
         connection.commit()
         cursor.close()
@@ -276,14 +278,13 @@ def write_to_dwh(data_list):
             if d['count'] < 0 or d['date'] > current_date_str:
                 continue
             
-            # Formatteer time string (bijv "11:36:00") naar INT (113600)
+            # Formatteer time string naar INT (bijv "11:36:00" -> 113600)
             time_key_int = int(str(d['time']).replace(':', ''))
-            # Date is al "YYYYMMDD", we maken er een INT van
             date_key_int = int(d['date'])
+            
+            clean_station_id = int(str(d['station_id']).replace('BE.NMBS.', ''))
                 
-            # BlueBikeStationKey zetten we op NULL (None) omdat deze fact tabel aankomsten 
-            # op het treinstation telt, niet specifiek gelinkt aan 1 bluebike station id per trein
-            cursor.execute(query_fact, (d['station_id'], date_key_int, time_key_int, None, d['count']))
+            cursor.execute(query_fact, (clean_station_id, date_key_int, time_key_int, None, d['count']))
 
         connection.commit()
         cursor.close()
