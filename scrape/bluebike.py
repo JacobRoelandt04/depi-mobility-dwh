@@ -240,7 +240,7 @@ def write_to_dwh(stations):
 
         # 4. FactBlueBikeAvailability query
         query_fact = """
-            INSERT IGNORE INTO FactBlueBikeAvailability (BlueBikeStationKey, DateKey, TimeKey, AvailableBikes, AvailableEBikes, RentedBikes)
+            INSERT INTO FactBlueBikeAvailability (BlueBikeStationKey, DateKey, TimeKey, AvailableBikes, AvailableEBikes, RentedBikes)
             VALUES (%s, %s, %s, %s, %s, %s)
         """
 
@@ -251,7 +251,7 @@ def write_to_dwh(stations):
             # Zet "YYYY-MM-DD HH:MM:SS" om naar DWH DateKey (INT) en TimeKey (INT)
             dt = datetime.strptime(st['timestamp'], "%Y-%m-%d %H:%M:%S")
             date_key = int(dt.strftime("%Y%m%d"))
-            time_key = int(dt.strftime("%H%M%S"))
+            time_key = int(dt.strftime("%H%M00"))
 
             # Haal adres op (indien weggeschreven in fetch_bluebike_stations)
             address_val = st.get('address', '') 
