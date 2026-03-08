@@ -3,7 +3,7 @@ import pandas as pd
 def fill_DimCountingPoint(engine, df_bron):
     print('  DimCountingPoint controleren en vullen...')
 
-    df_final = df_bron.copy()
+    df_final = df_bron.drop_duplicates(subset=['id']).copy()
 
     # 1. Koppel de nieuwe LocationKey aan onze data
     db_locaties = pd.read_sql("SELECT LocationKey, Zipcode, Municipality FROM DimLocation", engine)
@@ -25,7 +25,9 @@ def fill_DimCountingPoint(engine, df_bron):
         'directional': 'Directional', 
         'domain_id': 'Domain_id',
         'domain_name': 'Domain_name', 
-        'description': 'Description'
+        'description': 'Description',
+        'Direction_name_in': 'Direction_name_in',
+        'Direction_name_out': 'Direction_name_out'
     })
 
     # 3. Alleen de kolommen overhouden die in je DDL staan
@@ -50,7 +52,7 @@ def fill_DimCountingPoint(engine, df_bron):
 
     # 5. Fix datatypes
     # In je DDL is First_data nu een pure 'DATE' (zonder tijd erbij)
-    df_final['First_data'] = pd.to_datetime(df_final['First_data'], errors='coerce').dt.date
+    df_final['First_data'] = pd.to_datetime(df_final['First_data'], errors='coerce', utc=True).dt.date    
     df_final['Directional'] = df_final['Directional'].apply(lambda x: 1 if str(x).lower() in ['true', '1', '1.0'] else 0)
     df_final['counting_point_id'] = df_final['counting_point_id'].astype(str)
 
