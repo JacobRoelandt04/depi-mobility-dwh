@@ -417,16 +417,18 @@ if __name__ == "__main__":
     # 2. Zet de volgende run (en het eerste tijdsvenster) gelijk aan de logische opstarttijd
     next_run = script_start_tijd
 
-    try:
+try:
         while True:
-            # 3. Gebruik next_run in plaats van de huidige kloktijd, zo vermijd je gaten (time drift)
+            # 1. Logische tijd (het zoekvenster voor de API en database)
             current_time = next_run
             end_time = current_time + args.window
             start_str = datetime.fromtimestamp(current_time).strftime('%H:%M:%S')
             end_str = datetime.fromtimestamp(end_time).strftime('%H:%M:%S')
             
+            huidige_kloktijd_str = datetime.now().strftime('%H:%M:%S')
+            
             print(f"\n{Color.BOLD}========================================================={Color.RESET}")
-            print(f"{Color.YELLOW}[{start_str}]{Color.RESET} Aankomsten zoeken tussen {start_str} en {end_str}...")
+            print(f"{Color.YELLOW}[{huidige_kloktijd_str}]{Color.RESET} Aankomsten zoeken tussen {start_str} en {end_str}...")
             
             new_grouping = defaultdict(int)
             new_train_count = 0
