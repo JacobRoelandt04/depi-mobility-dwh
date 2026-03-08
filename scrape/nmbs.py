@@ -129,12 +129,19 @@ def fetch_train_stations():
 def filter_stations_by_radius(train_stations, bike_stations, radius):
     filtered = []
     for ts in train_stations:
-        if any(calculate_distance(float(ts['locationY']), float(ts['locationX']), bs['lat'], bs['lon']) <= radius for bs in bike_stations):
+        # Zoek alle blue-bike stations binnen 500m
+        nearby_bikes = [
+            bs['id'] for bs in bike_stations 
+            if calculate_distance(float(ts['locationY']), float(ts['locationX']), bs['lat'], bs['lon']) <= radius
+        ]
+        
+        if nearby_bikes:
             filtered.append({
                 'id': ts['id'], 
                 'name': ts['name'],
                 'lat': float(ts['locationY']),
-                'lon': float(ts['locationX'])
+                'lon': float(ts['locationX']),
+                'bluebike_id': nearby_bikes[0]
             })
     return filtered
 
@@ -262,22 +269,35 @@ def write_stations_to_dwh(stations):
         )
         cursor = connection.cursor()
         
+        # CACHING: Haal alle bestaande treinstations op
+        cursor.execute("SELECT NMBSStationKey FROM DimNMBSStation")
+        bestaande_stations = set(str(row[0]) for row in cursor.fetchall())
+        
         query_station = """
             INSERT INTO DimNMBSStation (NMBSStationKey, StationName, LocationKey) 
             VALUES (%s, %s, %s)
             ON DUPLICATE KEY UPDATE StationName=VALUES(StationName), LocationKey=VALUES(LocationKey)
         """
+        
+        nieuwe_stations_toegevoegd = 0
         for st in stations:
-            loc_key = find_nmbs_location_key(st['name'], st['lat'], st['lon'], cursor)
+            clean_station_id = str(st['id']).replace('BE.NMBS.', '')
             
-            clean_station_id = int(str(st['id']).replace('BE.NMBS.', ''))
-            
-            cursor.execute(query_station, (clean_station_id, st['name'], loc_key))
+            # caching
+            if clean_station_id not in bestaande_stations:
+                loc_key = find_nmbs_location_key(st['name'], st['lat'], st['lon'], cursor)
+                cursor.execute(query_station, (int(clean_station_id), st['name'], loc_key))
+                nieuwe_stations_toegevoegd += 1
             
         connection.commit()
         cursor.close()
         connection.close()
-        log_message("DWH: NMBS stations bijgewerkt inclusief locaties.", "SUCCES")
+        
+        if nieuwe_stations_toegevoegd > 0:
+            log_message(f"DWH: {nieuwe_stations_toegevoegd} nieuwe NMBS stations bijgewerkt inclusief locaties.", "SUCCES")
+        else:
+            log_message("DWH: Alle NMBS stations waren al gekend. Opstart gecached.", "INFO")
+            
     except Exception as e:
         log_message(f"DWH station update mislukt: {e}", "FOUT")
 
@@ -303,18 +323,16 @@ def write_to_dwh(data_list):
             if d['count'] < 0 or d['date'] > current_date_str:
                 continue
             
-            # Formatteer time string naar INT (bijv "11:36:00" -> 113600)
             time_key_int = int(str(d['time']).replace(':', ''))
             date_key_int = int(d['date'])
-            
             clean_station_id = int(str(d['station_id']).replace('BE.NMBS.', ''))
-                
-            cursor.execute(query_fact, (clean_station_id, date_key_int, time_key_int, None, d['count']))
+            
+            cursor.execute(query_fact, (clean_station_id, date_key_int, time_key_int, d['bluebike_id'], d['count']))
 
         connection.commit()
         cursor.close()
         connection.close()
-        log_message("DWH: Aankomsten bijgewerkt.", "SUCCES")
+        log_message("DWH: Aankomsten bijgewerkt (inclusief BlueBikeStationKey).", "SUCCES")
     except Exception as e:
         log_message(f"DWH aankomsten update mislukt: {e}", "FOUT")
 
@@ -406,7 +424,7 @@ if __name__ == "__main__":
                 arrival_times = fetch_arrivals(station['id'], current_time, end_time, processed_trains)
                 for timestamp in arrival_times:
                     dt = datetime.fromtimestamp(timestamp)
-                    key = (dt.strftime("%Y%m%d"), dt.strftime("%H:%M:%S"), station['id'], station['name'])
+                    key = (dt.strftime("%Y%m%d"), dt.strftime("%H:%M:%S"), station['id'], station['name'], station['bluebike_id'])
                     new_grouping[key] += 1
                     new_train_count += 1
                 
@@ -416,8 +434,8 @@ if __name__ == "__main__":
             print()
             log_message(f"Data ophalen afgerond. {new_train_count} nieuwe aankomsten.", "INFO")
 
-            processed_data = [{'date': d, 'time': t, 'station_id': sid, 'station_name': st, 'count': c} 
-                              for (d, t, sid, st), c in new_grouping.items()]
+            processed_data = [{'date': d, 'time': t, 'station_id': sid, 'station_name': st, 'bluebike_id': bb_id, 'count': c} 
+                              for (d, t, sid, st, bb_id), c in new_grouping.items()]
 
             if processed_data:
                 if use_csv: write_to_csv(processed_data)

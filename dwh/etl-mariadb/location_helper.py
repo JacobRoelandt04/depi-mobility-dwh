@@ -38,7 +38,7 @@ def get_location_keys(zipcodes, cursor, csv_path=CSV_LOCATION_FILE):
     if not missing_zipcodes:
         return existing_locations
 
-    print(f"{Color.YELLOW}[INFO]{Color.RESET} {len(missing_zipcodes)} nieuwe postcodes gevonden. CSV raadplegen...")
+    print(f"{Color.BLUE}[INFO]{Color.RESET} {len(missing_zipcodes)} nieuwe postcodes gevonden. CSV raadplegen...")
 
     # 4. Zoek de ontbrekende postcodes op in de CSV
     new_locations_data = {}
