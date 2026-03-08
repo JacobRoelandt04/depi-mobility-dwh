@@ -71,21 +71,15 @@ def calculate_distance(lat1, lon1, lat2, lon2):
 def parse_csv_locations(path, locations_dict):
     with open(path, mode='r', encoding='utf-8') as f:
         for row in csv.DictReader(f):
-            locations_dict[str(row['station_id'])] = {
-                'id': str(row['station_id']),
-                'lat': float(row['lat']), 
-                'lon': float(row['lon'])
-            }
+            # Let op: we slaan nu ook de 'id' op om KeyError te voorkomen
+            locations_dict[str(row['station_id'])] = {'id': str(row['station_id']), 'lat': float(row['lat']), 'lon': float(row['lon'])}
     log_message(f"Blue-bike locaties uitgelezen via CSV ({path}).", "INFO")
 
 def parse_db_locations(path, locations_dict):
     with sqlite3.connect(path) as connection:
-        for row in connection.execute('SELECT DISTINCT station_id, lat, lon FROM bike_status').fetchall():
-            locations_dict[str(row[0])] = {
-                'id': str(row[0]),
-                'lat': float(row[1]), 
-                'lon': float(row[2])
-            }
+        for row in connection.execute('SELECT DISTINCT station_id, station_lat, station_lon FROM bike_status').fetchall():
+            # Let op: we slaan nu ook de 'id' op om KeyError te voorkomen
+            locations_dict[str(row[0])] = {'id': str(row[0]), 'lat': float(row[1]), 'lon': float(row[2])}
     log_message(f"Blue-bike locaties uitgelezen via SQlite Database ({path}).", "INFO")
 
 def read_bike_data(csv_path, db_path, strict_csv, strict_db):
@@ -137,7 +131,7 @@ def fetch_train_stations():
 def filter_stations_by_radius(train_stations, bike_stations, radius):
     filtered = []
     for ts in train_stations:
-        # Zoek alle blue-bike stations binnen 500m
+        # Zoek ALLE blue-bike stations binnen de radius
         nearby_bikes = [
             bs['id'] for bs in bike_stations 
             if calculate_distance(float(ts['locationY']), float(ts['locationX']), bs['lat'], bs['lon']) <= radius
@@ -149,7 +143,7 @@ def filter_stations_by_radius(train_stations, bike_stations, radius):
                 'name': ts['name'],
                 'lat': float(ts['locationY']),
                 'lon': float(ts['locationX']),
-                'bluebike_id': nearby_bikes[0]
+                'bluebike_ids': nearby_bikes # Bewaar de lijst van gekoppelde stations
             })
     return filtered
 
@@ -187,13 +181,11 @@ def find_nmbs_location_key(station_name, lat, lon, cursor):
     dim_cache = cursor.fetchall()
     
     stat_clean = station_name.strip().lower()
-    # Maak alvast de geparseerde set voor de stationsnaam (voor stap 3 en 4)
     stat_parts = set([p.strip() for p in re.split(r'[-/ ]', stat_clean) if p.strip()])
 
     def trigger_fallback(reason):
         log_message(f"Fallback getriggerd voor station: {station_name} ({reason})", "WAARSCHUWING")
         try:
-            # Slaap 1.5 seconden om de 429 Too Many Requests error van Nominatim te voorkomen!
             time.sleep(1.5) 
             geolocator = Nominatim(user_agent="depi_nmbs_scraper_g07")
             location = geolocator.reverse(f"{lat}, {lon}", exactly_one=True, timeout=10)
@@ -207,18 +199,14 @@ def find_nmbs_location_key(station_name, lat, lon, cursor):
             log_message(f"Geopy fallback mislukt voor {station_name}: {e}", "FOUT")
         return None
 
-    # --- NIVEAU 1: Exacte match op Plaatsnaam ---
     matches = set([row[0] for row in dim_cache if row[2] and stat_clean == str(row[2]).lower()])
     if len(matches) == 1: return list(matches)[0]
     if len(matches) > 1: return trigger_fallback(f"Niveau 1: Meerdere matches ({len(matches)})")
 
-    # --- NIVEAU 2: Exacte match op Hoofdgemeente ---
     matches = set([row[0] for row in dim_cache if row[3] and stat_clean == str(row[3]).lower()])
     if len(matches) == 1: return list(matches)[0]
     if len(matches) > 1: return trigger_fallback(f"Niveau 2: Meerdere matches ({len(matches)})")
 
-    # --- NIVEAU 3: Match op geparseerde Plaatsnaam ---
-    # Hier splitsen we OOK de database-string. Dus 'Zichem' vindt een intersectie met 'Scherpenheuvel-Zichem'
     matches = set()
     for row in dim_cache:
         if row[2]:
@@ -229,7 +217,6 @@ def find_nmbs_location_key(station_name, lat, lon, cursor):
     if len(matches) == 1: return list(matches)[0]
     if len(matches) > 1: return trigger_fallback(f"Niveau 3: Meerdere matches ({len(matches)})")
 
-    # --- NIVEAU 4: Match op geparseerde Hoofdgemeente ---
     matches = set()
     for row in dim_cache:
         if row[3]:
@@ -240,27 +227,36 @@ def find_nmbs_location_key(station_name, lat, lon, cursor):
     if len(matches) == 1: return list(matches)[0]
     if len(matches) > 1: return trigger_fallback(f"Niveau 4: Meerdere matches ({len(matches)})")
 
-    # --- NIVEAU 5: Niets gevonden ---
     return trigger_fallback("0 matches gevonden in DimLocation")
 
 def write_to_csv(data_list):
     file_exists = os.path.isfile(CSV_FILE)
     try:
+        # Bescherming: unieke treinen eruit filteren zodat we geen dubbele rijen maken per bluebike station
+        unique_data = {}
+        for d in data_list:
+            unique_data[(d['date'], d['time'], d['station_name'])] = d['count']
+
         with open(CSV_FILE, mode='a', newline='', encoding='utf-8') as f:
             writer = csv.writer(f)
             if not file_exists:
                 writer.writerow(["date", "time", "station_name", "count"])
-            writer.writerows([[d['date'], d['time'], d['station_name'], d['count']] for d in data_list])
+            writer.writerows([[k[0], k[1], k[2], v] for k, v in unique_data.items()])
         log_message("CSV bijgewerkt.", "SUCCES")
     except Exception as e:
         log_message(f"Schrijven CSV mislukt: {e}", "FOUT")
 
 def write_to_sqlite(data_list):
     try:
+        # Bescherming: unieke treinen eruit filteren
+        unique_data = {}
+        for d in data_list:
+            unique_data[(d['date'], d['time'], d['station_name'])] = d['count']
+
         with sqlite3.connect(DB_FILE) as connection:
             connection.executemany(
                 'INSERT INTO train_arrivals (date, time, station_name, count) VALUES (?, ?, ?, ?)',
-                [(d['date'], d['time'], d['station_name'], d['count']) for d in data_list]
+                [(k[0], k[1], k[2], v) for k, v in unique_data.items()]
             )
         log_message("SQLite Database bijgewerkt.", "SUCCES")
     except Exception as e:
@@ -277,10 +273,10 @@ def write_stations_to_dwh(stations):
         )
         cursor = connection.cursor()
         
-        # CACHING: Haal alle bestaande treinstations op
+        # CACHING: Haal bestaande stations op om onnodige geocoding te vermijden
         cursor.execute("SELECT NMBSStationKey FROM DimNMBSStation")
         bestaande_stations = set(str(row[0]) for row in cursor.fetchall())
-        
+
         query_station = """
             INSERT INTO DimNMBSStation (NMBSStationKey, StationName, LocationKey) 
             VALUES (%s, %s, %s)
@@ -291,7 +287,7 @@ def write_stations_to_dwh(stations):
         for st in stations:
             clean_station_id = str(st['id']).replace('BE.NMBS.', '')
             
-            # caching
+            # Enkel als het station nog niet in de DB zit, zoeken we de locatie op
             if clean_station_id not in bestaande_stations:
                 loc_key = find_nmbs_location_key(st['name'], st['lat'], st['lon'], cursor)
                 cursor.execute(query_station, (int(clean_station_id), st['name'], loc_key))
@@ -305,7 +301,6 @@ def write_stations_to_dwh(stations):
             log_message(f"DWH: {nieuwe_stations_toegevoegd} nieuwe NMBS stations bijgewerkt inclusief locaties.", "SUCCES")
         else:
             log_message("DWH: Alle NMBS stations waren al gekend. Opstart gecached.", "INFO")
-            
     except Exception as e:
         log_message(f"DWH station update mislukt: {e}", "FOUT")
 
@@ -334,8 +329,9 @@ def write_to_dwh(data_list):
             time_key_int = int(str(d['time']).replace(':', ''))
             date_key_int = int(d['date'])
             clean_station_id = int(str(d['station_id']).replace('BE.NMBS.', ''))
-            
-            cursor.execute(query_fact, (clean_station_id, date_key_int, time_key_int, d['bluebike_id'], d['count']))
+                
+            # Schrijf weg INCLUSIEF de BlueBikeStationKey
+            cursor.execute(query_fact, (clean_station_id, date_key_int, time_key_int, int(d['bluebike_id']), d['count']))
 
         connection.commit()
         cursor.close()
@@ -430,18 +426,24 @@ if __name__ == "__main__":
             
             for index, station in enumerate(filtered_stations, 1):
                 arrival_times = fetch_arrivals(station['id'], current_time, end_time, processed_trains)
+                
                 for timestamp in arrival_times:
                     dt = datetime.fromtimestamp(timestamp)
-                    key = (dt.strftime("%Y%m%d"), dt.strftime("%H:%M:%S"), station['id'], station['name'], station['bluebike_id'])
-                    new_grouping[key] += 1
+                    # MULTIPLE KEYS: Maak een aparte rij per gerelateerd Blue-bike station!
+                    for bb_id in station['bluebike_ids']:
+                        key = (dt.strftime("%Y%m%d"), dt.strftime("%H:%M:%S"), station['id'], station['name'], bb_id)
+                        new_grouping[key] += 1
+                    
+                    # We tellen de unieke treinaankomst maar 1 keer voor de display in de terminal
                     new_train_count += 1
                 
                 sys.stdout.write(f"\r{Color.CYAN}[{index}/{len(filtered_stations)}]{Color.RESET} Voortgang... ")
                 sys.stdout.flush()
                 
             print()
-            log_message(f"Data ophalen afgerond. {new_train_count} nieuwe aankomsten.", "INFO")
+            log_message(f"Data ophalen afgerond. {new_train_count} nieuwe treinen verwerkt.", "INFO")
 
+            # bb_id toegevoegd aan de dictionary structuur
             processed_data = [{'date': d, 'time': t, 'station_id': sid, 'station_name': st, 'bluebike_id': bb_id, 'count': c} 
                               for (d, t, sid, st, bb_id), c in new_grouping.items()]
 
