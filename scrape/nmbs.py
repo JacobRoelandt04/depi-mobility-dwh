@@ -186,7 +186,7 @@ def find_nmbs_location_key(station_name, lat, lon, cursor):
     def trigger_fallback(reason):
         log_message(f"Fallback getriggerd voor station: {station_name} ({reason})", "WAARSCHUWING")
         try:
-            time.sleep(1.5) 
+            time.sleep(3) 
             geolocator = Nominatim(user_agent="depi_nmbs_scraper_g07")
             location = geolocator.reverse(f"{lat}, {lon}", exactly_one=True, timeout=10)
             
@@ -273,9 +273,8 @@ def write_stations_to_dwh(stations):
         )
         cursor = connection.cursor()
         
-        # CACHING: Haal bestaande stations op om onnodige geocoding te vermijden
         cursor.execute("SELECT NMBSStationKey FROM DimNMBSStation")
-        bestaande_stations = set(str(row[0]) for row in cursor.fetchall())
+        bestaande_stations = set(int(row[0]) for row in cursor.fetchall())
 
         query_station = """
             INSERT INTO DimNMBSStation (NMBSStationKey, StationName, LocationKey) 
@@ -285,12 +284,11 @@ def write_stations_to_dwh(stations):
         
         nieuwe_stations_toegevoegd = 0
         for st in stations:
-            clean_station_id = str(st['id']).replace('BE.NMBS.', '')
+            clean_station_id = int(str(st['id']).replace('BE.NMBS.', ''))
             
-            # Enkel als het station nog niet in de DB zit, zoeken we de locatie op
             if clean_station_id not in bestaande_stations:
                 loc_key = find_nmbs_location_key(st['name'], st['lat'], st['lon'], cursor)
-                cursor.execute(query_station, (int(clean_station_id), st['name'], loc_key))
+                cursor.execute(query_station, (clean_station_id, st['name'], loc_key))
                 nieuwe_stations_toegevoegd += 1
             
         connection.commit()
