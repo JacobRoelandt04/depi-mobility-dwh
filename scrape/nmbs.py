@@ -417,7 +417,7 @@ if __name__ == "__main__":
     # 2. Zet de volgende run (en het eerste tijdsvenster) gelijk aan de logische opstarttijd
     next_run = script_start_tijd
 
-try:
+    try:
         while True:
             # 1. Logische tijd (het zoekvenster voor de API en database)
             current_time = next_run
