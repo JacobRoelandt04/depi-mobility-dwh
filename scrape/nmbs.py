@@ -71,13 +71,21 @@ def calculate_distance(lat1, lon1, lat2, lon2):
 def parse_csv_locations(path, locations_dict):
     with open(path, mode='r', encoding='utf-8') as f:
         for row in csv.DictReader(f):
-            locations_dict[str(row['station_id'])] = {'lat': float(row['lat']), 'lon': float(row['lon'])}
+            locations_dict[str(row['station_id'])] = {
+                'id': str(row['station_id']),
+                'lat': float(row['lat']), 
+                'lon': float(row['lon'])
+            }
     log_message(f"Blue-bike locaties uitgelezen via CSV ({path}).", "INFO")
 
 def parse_db_locations(path, locations_dict):
     with sqlite3.connect(path) as connection:
-        for row in connection.execute('SELECT DISTINCT station_id, station_lat, station_lon FROM bike_status').fetchall():
-            locations_dict[str(row[0])] = {'lat': float(row[1]), 'lon': float(row[2])}
+        for row in connection.execute('SELECT DISTINCT station_id, lat, lon FROM bike_status').fetchall():
+            locations_dict[str(row[0])] = {
+                'id': str(row[0]),
+                'lat': float(row[1]), 
+                'lon': float(row[2])
+            }
     log_message(f"Blue-bike locaties uitgelezen via SQlite Database ({path}).", "INFO")
 
 def read_bike_data(csv_path, db_path, strict_csv, strict_db):
