@@ -160,48 +160,73 @@ def fetch_arrivals(station_id, start_timestamp, end_timestamp, processed_trains)
 
 def find_nmbs_location_key(station_name, lat, lon, cursor):
     """
-    Zoekt de LocationKey voor een NMBS station via string parsing.
-    Gebruikt geocoding + location_helper als fallback.
+    Zoekt de LocationKey voor een NMBS station via een geprioriteerde string-matching logica.
+    Prioriteit:
+    1. Exacte match op Plaatsnaam (Municipality)
+    2. Exacte match op Hoofdgemeente (MainMunicipality)
+    3. Match op geparseerde delen van Plaatsnaam (splitsing op '-')
+    4. Match op geparseerde delen van Hoofdgemeente (splitsing op '-')
+    Fallback naar geocoding bij 0 of >1 matches.
     """
-    # 1. Haal alle huidige locaties op uit DimLocation voor de string match
     cursor.execute("SELECT LocationKey, Zipcode, Municipality, MainMunicipality FROM DimLocation")
     dim_cache = cursor.fetchall()
     
-    # 2. STRING PARSING: Splits naam op '-' of spatie en maak lowercase
-    parts = [p.strip().lower() for p in re.split(r'[-/]', station_name)]
-    matched_keys = set()
-    
-    for loc_key, zipc, mun, main_mun in dim_cache:
-        mun_clean = str(mun).lower() if mun else ""
-        main_mun_clean = str(main_mun).lower() if main_mun else ""
-        
-        for part in parts:
-            # We zoeken naar een exacte match van het woorddeel met de gemeente of hoofdgemeente
-            if part and (part == mun_clean or part == main_mun_clean):
-                matched_keys.add(loc_key)
+    stat_clean = station_name.strip().lower()
+    # Maak alvast de geparseerde set voor de stationsnaam (voor stap 3 en 4)
+    stat_parts = set([p.strip() for p in re.split(r'[-/ ]', stat_clean) if p.strip()])
+
+    def trigger_fallback(reason):
+        log_message(f"Fallback getriggerd voor station: {station_name} ({reason})", "WAARSCHUWING")
+        try:
+            # Slaap 1.5 seconden om de 429 Too Many Requests error van Nominatim te voorkomen!
+            time.sleep(1.5) 
+            geolocator = Nominatim(user_agent="depi_nmbs_scraper_g07")
+            location = geolocator.reverse(f"{lat}, {lon}", exactly_one=True, timeout=10)
+            
+            if location and 'address' in location.raw:
+                postcode = location.raw['address'].get('postcode')
+                if postcode:
+                    loc_map = get_location_keys([postcode], cursor)
+                    return loc_map.get(postcode)
+        except Exception as e:
+            log_message(f"Geopy fallback mislukt voor {station_name}: {e}", "FOUT")
+        return None
+
+    # --- NIVEAU 1: Exacte match op Plaatsnaam ---
+    matches = set([row[0] for row in dim_cache if row[2] and stat_clean == str(row[2]).lower()])
+    if len(matches) == 1: return list(matches)[0]
+    if len(matches) > 1: return trigger_fallback(f"Niveau 1: Meerdere matches ({len(matches)})")
+
+    # --- NIVEAU 2: Exacte match op Hoofdgemeente ---
+    matches = set([row[0] for row in dim_cache if row[3] and stat_clean == str(row[3]).lower()])
+    if len(matches) == 1: return list(matches)[0]
+    if len(matches) > 1: return trigger_fallback(f"Niveau 2: Meerdere matches ({len(matches)})")
+
+    # --- NIVEAU 3: Match op geparseerde Plaatsnaam ---
+    # Hier splitsen we OOK de database-string. Dus 'Zichem' vindt een intersectie met 'Scherpenheuvel-Zichem'
+    matches = set()
+    for row in dim_cache:
+        if row[2]:
+            mun_parts = set([p.strip() for p in re.split(r'[-/ ]', str(row[2]).lower()) if p.strip()])
+            if stat_parts.intersection(mun_parts):
+                matches.add(row[0])
                 
-    # Als we exact 1 unieke match hebben, is de string parsing geslaagd!
-    if len(matched_keys) == 1:
-        return list(matched_keys)[0]
-        
-    # 3. FALLBACK: Coordinaten -> Postcode -> location_helper -> DimLocation
-    # Getriggerd bij 0 matches of meerdere matches
-    log_message(f"Fallback getriggerd voor station: {station_name} (Matches: {len(matched_keys)})", "WAARSCHUWING")
-    try:
-        geolocator = Nominatim(user_agent="depi_nmbs_scraper_g07")
-        location = geolocator.reverse(f"{lat}, {lon}", exactly_one=True, timeout=5)
-        
-        if location and 'address' in location.raw:
-            postcode = location.raw['address'].get('postcode')
-            if postcode:
-                # We sturen de gevonden postcode door ONZE helper. 
-                # Zo behouden we de schone data-structuur van het Excel bestand!
-                loc_map = get_location_keys([postcode], cursor)
-                return loc_map.get(postcode)
-    except Exception as e:
-        log_message(f"Geopy fallback mislukt voor {station_name}: {e}", "FOUT")
-        
-    return None
+    if len(matches) == 1: return list(matches)[0]
+    if len(matches) > 1: return trigger_fallback(f"Niveau 3: Meerdere matches ({len(matches)})")
+
+    # --- NIVEAU 4: Match op geparseerde Hoofdgemeente ---
+    matches = set()
+    for row in dim_cache:
+        if row[3]:
+            main_mun_parts = set([p.strip() for p in re.split(r'[-/ ]', str(row[3]).lower()) if p.strip()])
+            if stat_parts.intersection(main_mun_parts):
+                matches.add(row[0])
+                
+    if len(matches) == 1: return list(matches)[0]
+    if len(matches) > 1: return trigger_fallback(f"Niveau 4: Meerdere matches ({len(matches)})")
+
+    # --- NIVEAU 5: Niets gevonden ---
+    return trigger_fallback("0 matches gevonden in DimLocation")
 
 def write_to_csv(data_list):
     file_exists = os.path.isfile(CSV_FILE)
