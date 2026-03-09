@@ -181,11 +181,12 @@ def write_to_DimBlueBikeStation_CSV(stations):
 
             dwh_interface = DimLocationInterface(
                 host=os.getenv("DB_HOST", "localhost"),
+                port=3306,
                 user=os.getenv("DB_USER"),
                 password=os.getenv("DB_PASS"),
                 database=os.getenv("DB_NAME")
             )
-            
+
             LocationKeys = DimLocationInterface.get_location_keys_by_zipcodes(alle_postcodes)
             print(LocationKeys)
             writer.writerows([[st['id'], st['name'], st['address'], st['latitude'], st['longitude'], st['capacity'], st['min_rate'], st['min_rate_ebike'], LocationKeys['Zipcode']] for st in stations])
