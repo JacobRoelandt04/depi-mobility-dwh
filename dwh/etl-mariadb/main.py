@@ -40,6 +40,8 @@ def run_pipeline():
     fill_DimLocation(engine, df_verrijkte_telpalen)
     fill_DimCountingPoint(engine, df_verrijkte_telpalen)
     fill_FactCountings(engine, df_verrijkte_telpalen)
+
+    
     
     print(" ETL PIPELINE SUCCESVOL AFGEROND!")
 
