@@ -14,8 +14,8 @@ huidige_map = os.path.dirname(os.path.abspath(__file__))
 project_root = os.path.dirname(huidige_map)
 etl_map = os.path.join(project_root, 'dwh', 'etl-mariadb')
 sys.path.insert(0, etl_map)
-from location_helper import get_location_keys
 from DimLocation_interface import DimLocationInterface
+from location_helper import get_location_keys
 
 class Color:
     GREEN = '\033[92m'
@@ -187,7 +187,7 @@ def write_to_DimBlueBikeStation_CSV(stations):
                 database=os.getenv("DB_NAME")
             )
 
-            LocationKeys = DimLocationInterface.get_location_keys_by_zipcodes(alle_postcodes)
+            LocationKeys = dwh_interface.get_location_keys_by_zipcodes(alle_postcodes)
             print(LocationKeys)
             writer.writerows([[st['id'], st['name'], st['address'], st['latitude'], st['longitude'], st['capacity'], st['min_rate'], st['min_rate_ebike'], LocationKeys['Zipcode']] for st in stations])
         print(f"{Color.GREEN}[SUCCES]{Color.RESET} Dimension CSV bijgewerkt.")
