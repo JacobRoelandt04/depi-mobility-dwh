@@ -31,8 +31,10 @@ URL_WEBSITE_LOCATIONS = "https://api.blue-bike.be/v4/location/website"
 URL_PUBLIC_LOCATIONS = "https://api.blue-bike.be/pub/location"
 URL_WP_LOCATIONS = "https://blue-bike.be/wp-json/v1/location"
 
-FILE_CSV_DIMBLUEBIKESTATION = "../data/bluebike/DimBlueBikeStation.csv"
-FILE_CSV_FACTBLUEBIKEAVAILABILITY = "../data/bluebike/FactBlueBikeAvailability.csv"
+FILE_CSV_DIMBLUEBIKESTATION = os.path.join(project_root, "data", "bluebike", "DimBlueBikeStation.csv")
+FILE_CSV_FACTBLUEBIKEAVAILABILITY = os.path.join(project_root, "data", "bluebike", "FactBlueBikeAvailability.csv")
+
+
 
 def fetch_json_data(url):
     response = requests.get(url, timeout=10)
