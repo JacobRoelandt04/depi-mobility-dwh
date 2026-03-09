@@ -26,8 +26,8 @@ def fill_DimCountingPoint(engine, df_bron):
         'domain_id': 'Domain_id',
         'domain_name': 'Domain_name', 
         'description': 'Description',
-        'Direction_name_in': 'Direction_name_in',
-        'Direction_name_out': 'Direction_name_out'
+        'directionNameIN': 'Direction_name_in',
+        'directionNameOUT': 'Direction_name_out'
     })
 
     # 3. Alleen de kolommen overhouden die in je DDL staan
