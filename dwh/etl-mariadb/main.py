@@ -8,16 +8,17 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from dim_location import fill_DimLocation
 from dim_counting_point import fill_DimCountingPoint
-from dim_date_time import fill_DimDate, fill_DimTime 
+from dim_date_time import fill_DimDate, fill_DimTime
 from fact_countings import fill_FactCountings
-from fact_meteo import main
+from fact_meteo import fill_meteo
+
 
 def get_engine():
     # Dit haalt de veilige wachtwoorden uit de VM 'venv'
-    user = os.getenv("DB_USER", "dwh")           
-    password = os.getenv("DB_PASS", "pwd")       
+    user = os.getenv("DB_USER", "dwh")
+    password = os.getenv("DB_PASS", "pwd")
     host = os.getenv("DB_HOST", "localhost")     # Op de VM zelf klopt localhost perfect!
-    database = os.getenv("DB_NAME", "DWH")  
+    database = os.getenv("DB_NAME", "DWH")
 
     connectionString = f"mysql+pymysql://{user}:{password}@{host}:3306/{database}"
     return create_engine(connectionString)
@@ -41,10 +42,10 @@ def run_pipeline():
     fill_DimLocation(engine, df_verrijkte_telpalen)
     fill_DimCountingPoint(engine, df_verrijkte_telpalen)
     fill_FactCountings(engine, df_verrijkte_telpalen)
+    fill_meteo()
 
-    
-    
     print(" ETL PIPELINE SUCCESVOL AFGEROND!")
 
 if __name__ == "__main__":
     run_pipeline()
+

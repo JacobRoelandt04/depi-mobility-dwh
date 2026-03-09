@@ -107,7 +107,7 @@ def insert_data(conn, data):
         print(f"Fout bij invoegen van data: {e}")
 
 # Hoofdprogramma
-def main():
+def fill_meteo():
     conn = connect_to_db()
     if conn:
         try:
@@ -118,5 +118,3 @@ def main():
         finally:
             conn.close()
 
-if __name__ == "__main__":
-    main()
