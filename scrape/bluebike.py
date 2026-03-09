@@ -148,12 +148,10 @@ def print_station_differences(current_stations):
             
     changes.sort(key=lambda x: x[0].lower())
     
-    print(f"{Color.BOLD}---------------------- WIJZIGINGEN ----------------------{Color.RESET}")
     if changes:
+        print(f"{Color.BOLD}---------------------- WIJZIGINGEN ----------------------{Color.RESET}")
         for _, change_str in changes:
             print(change_str)
-    else:
-        print(f"{Color.CYAN}{'Geen wijzigingen.' if previous_dict else 'Eerste meting of CSV ontbreekt: geen wijzigingen.'}{Color.RESET}")
             
     total_available = sum(st['bikes_available'] for st in current_stations)
     total_in_use = sum(st['bikes_in_use'] for st in current_stations)
@@ -235,7 +233,7 @@ if __name__ == "__main__":
     print(f"\n{Color.BLUE}+========================+\n| ╔╗ ╦  ╦ ╦╔═╗╔╗ ╦╦╔═╔═╗ |\n| ╠╩╗║  ║ ║║╣ ╠╩╗║╠╩╗║╣  |\n| ╚═╝╩═╝╚═╝╚═╝╚═╝╩╩ ╩╚═╝ |\n+========================+{Color.RESET}\n")
     
     try:
-        print(f"\n{Color.BOLD}========================================================={Color.RESET}")
+        print(f"{Color.BOLD}========================================================={Color.RESET}")
         print(f"{Color.YELLOW}[{datetime.now().strftime('%H:%M:%S')}]{Color.RESET} Data ophalen bij Blue-bike...")
         
         current_results = fetch_bluebike_stations()
@@ -249,6 +247,7 @@ if __name__ == "__main__":
         else:
             print(f"{Color.RED}[FOUT]{Color.RESET} Geen resultaten ontvangen.")
             
+        print(f"{Color.BOLD}========================================================={Color.RESET}")
         sys.stdout.flush()
             
     except KeyboardInterrupt:
