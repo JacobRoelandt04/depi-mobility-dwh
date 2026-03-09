@@ -7,7 +7,7 @@ import argparse
 import sys
 import re
 from datetime import datetime
-import mysql.connector
+# import mysql.connector
 from dotenv import load_dotenv
 
 huidige_map = os.path.dirname(os.path.abspath(__file__))
@@ -33,8 +33,7 @@ URL_WP_LOCATIONS = "https://blue-bike.be/wp-json/v1/location"
 
 FILE_CSV_DIMBLUEBIKESTATION = os.path.join(project_root, "data", "bluebike", "DimBlueBikeStation.csv")
 FILE_CSV_FACTBLUEBIKEAVAILABILITY = os.path.join(project_root, "data", "bluebike", "FactBlueBikeAvailability.csv")
-
-
+FILE_CSV_LATESTBLUEBIKE_DATA = os.path.join(project_root, "data", "bluebike", "LatestBlueBikeData.csv")
 
 def fetch_json_data(url):
     response = requests.get(url, timeout=10)
@@ -131,8 +130,23 @@ def fetch_bluebike_stations():
         print(f"{Color.RED}[FOUT]{Color.RESET} data ophalen mislukt: {error}")
         return []
 
-def print_station_differences(previous_stations, current_stations):
-    previous_dict = {st['id']: st for st in previous_stations}
+def print_station_differences(current_stations):
+    previous_dict = {}
+    
+    if os.path.isfile(FILE_CSV_LATESTBLUEBIKE_DATA):
+        try:
+            with open(FILE_CSV_LATESTBLUEBIKE_DATA, mode='r', encoding='utf-8') as file:
+                reader = csv.DictReader(file)
+                for row in reader:
+                    station_id = row.get("StationID")
+                    if station_id:
+                        previous_dict[station_id] = {
+                            'bikes_available': int(row.get("AvailableBikes", 0)),
+                            'capacity': int(row.get("Capacity", 0))
+                        }
+        except Exception as error:
+            print(f"{Color.RED}[FOUT]{Color.RESET} Fout bij het inlezen van de vorige data: {error}")
+
     changes = []
     
     for current in current_stations:
@@ -144,12 +158,13 @@ def print_station_differences(previous_stations, current_stations):
         if station_id in previous_dict:
             old_count = previous_dict[station_id]['bikes_available']
             diff = new_count - old_count
+            
             if diff > 0:
                 changes.append((name, f"{Color.GREEN}+ {name}: {old_count} -> {new_count} (Beschikbaar: +{diff} / {capacity}){Color.RESET}"))
             elif diff < 0:
                 changes.append((name, f"{Color.RED}- {name}: {old_count} -> {new_count} (Beschikbaar: {diff} / {capacity}){Color.RESET}"))
         else:
-            changes.append((name, f"{Color.CYAN}? Nieuw station: {name} ({new_count} fietsen / max {capacity}){Color.RESET}"))
+            changes.append((name, f"{Color.CYAN}? Nieuw station of geen historiek: {name} ({new_count} fietsen / max {capacity}){Color.RESET}"))
             
     changes.sort(key=lambda x: x[0].lower())
     
@@ -158,23 +173,23 @@ def print_station_differences(previous_stations, current_stations):
         for _, change_str in changes:
             print(change_str)
     else:
-        print(f"{Color.CYAN}{'Geen wijzigingen.' if previous_dict else 'Eerste meting: geen wijzigingen.'}{Color.RESET}")
+        print(f"{Color.CYAN}{'Geen wijzigingen.' if previous_dict else 'Eerste meting of CSV ontbreekt: geen wijzigingen.'}{Color.RESET}")
             
     total_available = sum(st['bikes_available'] for st in current_stations)
     total_in_use = sum(st['bikes_in_use'] for st in current_stations)
     total_capacity = sum(st['capacity'] for st in current_stations)
 
     print(f"{Color.BOLD}----------------------- TOTALEN -------------------------{Color.RESET}")
-    print(f" {Color.GREEN}Beschikbaar:             {Color.RESET} {total_available}")
-    print(f" {Color.RED}Fietsen in gebruik:      {Color.RESET} {total_in_use}")
-    print(f" {Color.BLUE}Totale inzetbare fietsen:{Color.RESET} {total_available + total_in_use}")
-    print(f" {Color.PURPLE}Maximale capaciteit:     {Color.RESET} {total_capacity}")
+    print(f" {Color.GREEN}Beschikbare fietsen:     {Color.RESET} {total_available}")
+    print(f" {Color.RED}Gebruikte fietsen:       {Color.RESET} {total_in_use}")
+    print(f" {Color.BLUE}Inzetbare fietsen:       {Color.RESET} {total_available + total_in_use}")
+    print(f" {Color.PURPLE}Totale capaciteit:       {Color.RESET} {total_capacity}")
     print(f"{Color.BOLD}---------------------------------------------------------{Color.RESET}")
 
 def write_to_DimBlueBikeStation_CSV(stations):
     file_exists = os.path.isfile(FILE_CSV_DIMBLUEBIKESTATION)
     try:
-        with open(FILE_CSV_DIMBLUEBIKESTATION, mode='a', newline='', encoding='utf-8') as file:
+        with open(FILE_CSV_DIMBLUEBIKESTATION, mode='w', newline='', encoding='utf-8') as file:
             writer = csv.writer(file)
             if not file_exists:
                 writer.writerow(["BlueBikeStationKey", "Name", "Address", "Latitude", "Longitude", "Capacity", "MinRate", "MinRateEbike", "LocationKey"])
@@ -194,7 +209,7 @@ def write_to_DimBlueBikeStation_CSV(stations):
             writer.writerows([[st['id'], st['name'], st['address'], st['latitude'], st['longitude'], st['capacity'], st['min_rate'], st['min_rate_ebike'], LocationKeys.get(st['zipcode'])] for st in stations])
         print(f"{Color.GREEN}[SUCCES]{Color.RESET} Dimension CSV bijgewerkt.")
     except Exception as error:
-        print(f"{Color.RED}[FOUT]{Color.RESET} Schrijven CSV mislukt: {error}")
+        print(f"{Color.RED}[FOUT]{Color.RESET} Schrijven dimension CSV mislukt: {error}")
 
 def write_to_FactBlueBikeAvailability_CSV(stations):
     file_exists = os.path.isfile(FILE_CSV_FACTBLUEBIKEAVAILABILITY)
@@ -210,74 +225,18 @@ def write_to_FactBlueBikeAvailability_CSV(stations):
                 writer.writerow([st['id'], date_key, time_key, st['bikes_available'], st['e_bikes_available'], st['bikes_in_use']])
         print(f"{Color.GREEN}[SUCCES]{Color.RESET} Fact CSV bijgewerkt.")
     except Exception as error:
-        print(f"{Color.RED}[FOUT]{Color.RESET} Schrijven CSV mislukt: {error}")
+        print(f"{Color.RED}[FOUT]{Color.RESET} Schrijven fact CSV mislukt: {error}")
 
-# Verplaatsen naar etl
-def write_to_dwh(stations):
-    load_dotenv()
+def write_to_LatestBlueBikeData_CSV(stations):
     try:
-        connection = mysql.connector.connect(
-            host=os.getenv("DB_HOST", "localhost"),
-            user=os.getenv("DB_USER"),
-            password=os.getenv("DB_PASS"),
-            database=os.getenv("DB_NAME")
-        )
-        cursor = connection.cursor()
-
-        alle_postcodes = [st['zipcode'] for st in stations if st['zipcode']]
-        
-        location_map = get_location_keys(alle_postcodes, cursor)
-
-        query_station = """
-            INSERT INTO DimBlueBikeStation (BlueBikeStationKey, Name, Address, Latitude, Longitude, Capacity, MinRate, MinRateEbike, LocationKey) 
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-            ON DUPLICATE KEY UPDATE 
-            Name=VALUES(Name), Capacity=VALUES(Capacity), Address=VALUES(Address), LocationKey=VALUES(LocationKey)
-        """
-
-        query_fact = """
-            INSERT INTO FactBlueBikeAvailability (BlueBikeStationKey, DateKey, TimeKey, AvailableBikes, AvailableEBikes, RentedBikes)
-            VALUES (%s, %s, %s, %s, %s, %s)
-        """
-
-        for st in stations:
-            loc_key = location_map.get(st['zipcode'])
-
-            dt = datetime.strptime(st['timestamp'], "%Y-%m-%d %H:%M:%S")
-            date_key = int(dt.strftime("%Y%m%d"))
-            time_key = int(dt.strftime("%H%M00"))
-            address_val = st.get('address', '') 
-
-            cursor.execute(query_station, (
-                st['id'], 
-                st['name'], 
-                address_val, 
-                st['latitude'], 
-                st['longitude'], 
-                st['capacity'], 
-                st['min_rate'], 
-                st['min_rate_ebike'], 
-                loc_key
-            ))
-            
-            cursor.execute(query_fact, (
-                st['id'], 
-                date_key, 
-                time_key, 
-                st['bikes_available'], 
-                st['e_bikes_available'], 
-                st['bikes_in_use']
-            ))
-
-        connection.commit()
-        cursor.close()
-        connection.close()
-        print(f"{Color.GREEN}[SUCCES]{Color.RESET} Data Warehouse (MariaDB) bijgewerkt.")
-
-    except mysql.connector.Error as error:
-        print(f"{Color.RED}[FOUT]{Color.RESET} Schrijven naar Data Warehouse mislukt: {error}")
+        with open(FILE_CSV_LATESTBLUEBIKE_DATA, mode='w', newline='', encoding='utf-8') as file:
+            writer = csv.writer(file)
+            writer.writerow(["StationID", "Name", "Capacity", "AvailableBikes", "AvailableEBikes", "RentedBikes"])
+            for st in stations:
+                writer.writerow([st['id'], st['name'], st['capacity'], st['bikes_available'], st['e_bikes_available'], st['bikes_in_use']])
+        print(f"{Color.GREEN}[SUCCES]{Color.RESET} Latest data cache CSV bijgewerkt.")
     except Exception as error:
-        print(f"{Color.RED}[FOUT]{Color.RESET} Onverwachte fout bij DWH connectie: {error}")
+        print(f"{Color.RED}[FOUT]{Color.RESET} Schrijven cache CSV mislukt: {error}")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
@@ -286,9 +245,9 @@ if __name__ == "__main__":
     )
     
     parser.add_argument("-v", "--verbose", action="store_true", help="toon verschillen met vorige meting.")
-    parser.add_argument("-i", "--interval", type=int, default=300, help="interval tussen updates, in seconden (default: 300).")
+    # parser.add_argument("-i", "--interval", type=int, default=300, help="interval tussen updates, in seconden (default: 300).")
     parser.add_argument("-q", "--quiet", action="store_true", help="onderdruk alle output naar de console.")
-    parser.add_argument("-s", "--single-run", action="store_true", help="voer het script slechts één keer uit en stop daarna.")
+    # parser.add_argument("-s", "--single-run", action="store_true", help="voer het script slechts één keer uit en stop daarna.")
 
     args = parser.parse_args()
 
@@ -296,49 +255,23 @@ if __name__ == "__main__":
         sys.stdout = open(os.devnull, 'w')
 
     print(f"\n{Color.BLUE}+========================+\n| ╔╗ ╦  ╦ ╦╔═╗╔╗ ╦╦╔═╔═╗ |\n| ╠╩╗║  ║ ║║╣ ╠╩╗║╠╩╗║╣  |\n| ╚═╝╩═╝╚═╝╚═╝╚═╝╩╩ ╩╚═╝ |\n+========================+{Color.RESET}\n")
-    if args.single_run:
-        print(f"{Color.BLUE}[INFO]{Color.RESET} Single-run actief.\n")
-    print(f"{Color.BLUE}[INFO]{Color.RESET} Script gestart met interval van {args.interval} seconden.")
     
-    previous_results = []
-    next_run_time = time.time()
-
-    # Main Loop
     try:
-        while True: 
-            current_time_str = datetime.now().strftime('%H:%M:%S')
+        print(f"\n{Color.BOLD}========================================================={Color.RESET}")
+        print(f"{Color.YELLOW}[{datetime.now().strftime('%H:%M:%S')}]{Color.RESET} Data ophalen bij Blue-bike...")
+        
+        current_results = fetch_bluebike_stations()
+        
+        if current_results:
+            if args.verbose:
+                print_station_differences(current_results)
+                write_to_LatestBlueBikeData_CSV(current_results)
+            write_to_DimBlueBikeStation_CSV(current_results)
+            write_to_FactBlueBikeAvailability_CSV(current_results)
+        else:
+            print(f"{Color.RED}[FOUT]{Color.RESET} Geen resultaten ontvangen.")
             
-            print(f"\n{Color.BOLD}========================================================={Color.RESET}")
-            print(f"{Color.YELLOW}[{current_time_str}]{Color.RESET} Data ophalen bij Blue-bike...")
-            
-            current_results = fetch_bluebike_stations()
-            
-            if current_results:
-                if args.verbose and not args.single_run:
-                    print_station_differences(previous_results, current_results)
-                    previous_results = current_results
-                write_to_DimBlueBikeStation_CSV(current_results)
-                write_to_FactBlueBikeAvailability_CSV(current_results)
-            else:
-                print(f"{Color.RED}[FOUT]{Color.RESET} Geen resultaten ontvangen.")
-
-            if not args.single_run:
-                next_run_time += args.interval
-                sleep_duration = next_run_time - time.time()
-                
-                if sleep_duration > 0:
-                    print(f"{Color.BLUE}[INFO]{Color.RESET} Wachten voor {round(sleep_duration, 2)} seconden...")
-                    print(f"{Color.BOLD}========================================================={Color.RESET}")
-                    sys.stdout.flush()
-                    time.sleep(sleep_duration)
-                else:
-                    print(f"{Color.YELLOW}[WAARSCHUWING]{Color.RESET} Achterstand gedetecteerd. Verdergaan...")
-                    print(f"{Color.BOLD}========================================================={Color.RESET}")
-                    sys.stdout.flush()
-                    next_run_time = time.time()
-            else:
-                print(f"{Color.BLUE}[INFO]{Color.RESET} Single-run: script beëindigd.")
-                break
+        sys.stdout.flush()
             
     except KeyboardInterrupt:
         print(f"\n{Color.YELLOW}[INFO]{Color.RESET} Script gestopt door gebruiker.")
