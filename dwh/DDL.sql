@@ -94,6 +94,7 @@ CREATE TABLE DimWeatherStation (
     Latitude DECIMAL(9, 6),
     Longitude DECIMAL(9, 6),
     Altitude DECIMAL(8, 2),
+    LocationKey INT,
     FOREIGN KEY (LocationKey) REFERENCES DimLocation(LocationKey)
 );
 
