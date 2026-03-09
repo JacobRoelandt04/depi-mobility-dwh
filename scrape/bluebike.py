@@ -7,7 +7,6 @@ import argparse
 import sys
 import re
 from datetime import datetime
-# import mysql.connector
 from dotenv import load_dotenv
 
 huidige_map = os.path.dirname(os.path.abspath(__file__))
@@ -15,7 +14,6 @@ project_root = os.path.dirname(huidige_map)
 etl_map = os.path.join(project_root, 'dwh', 'etl-mariadb')
 sys.path.insert(0, etl_map)
 from DimLocation_interface import DimLocationInterface
-from location_helper import get_location_keys
 
 class Color:
     GREEN = '\033[92m'
@@ -41,12 +39,6 @@ def fetch_json_data(url):
     payload = response.json()
     return payload.get('data', []) if isinstance(payload, dict) else payload
 
-def parse_float(value, default=0.0):
-    try:
-        return float(value)
-    except (ValueError, TypeError):
-        return default
-
 def extract_rate(rate_string):
     match = re.search(r'([\d,.]+)', str(rate_string))
     return float(match.group(1).replace(',', '.')) if match else 0.0
@@ -69,22 +61,18 @@ def fetch_bluebike_stations():
                 
             station_name = station.get('name', f"Onbekend (ID: {station_id})")
             
-            zipcode = ""
             address = station.get('address', '')
             if isinstance(address, str):
                 matches = re.findall(r'\b[1-9][0-9]{3}\b', address)
-                if matches:
-                    zipcode = matches[-1]
+                zipcode = matches[-1] if matches else ""
                         
             latitude = station.get('latitude', station.get('lat', ''))
             longitude = station.get('longitude', station.get('lon', ''))
             
             if (latitude == '' or longitude == '') and isinstance(station.get('geolocation'), dict):
+                print("niet redundant")
                 latitude = station['geolocation'].get('latitude', station['geolocation'].get('lat', 0.0))
                 longitude = station['geolocation'].get('longitude', station['geolocation'].get('lon', 0.0))
-            
-            latitude = parse_float(latitude)
-            longitude = parse_float(longitude)
             
             capacity = int(station.get('max_capacity', 0))
             bikes_available = int(station.get('total_bikes_available', 0))
@@ -245,9 +233,7 @@ if __name__ == "__main__":
     )
     
     parser.add_argument("-v", "--verbose", action="store_true", help="toon verschillen met vorige meting.")
-    # parser.add_argument("-i", "--interval", type=int, default=300, help="interval tussen updates, in seconden (default: 300).")
     parser.add_argument("-q", "--quiet", action="store_true", help="onderdruk alle output naar de console.")
-    # parser.add_argument("-s", "--single-run", action="store_true", help="voer het script slechts één keer uit en stop daarna.")
 
     args = parser.parse_args()
 
