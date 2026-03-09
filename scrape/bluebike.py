@@ -15,6 +15,7 @@ project_root = os.path.dirname(huidige_map)
 etl_map = os.path.join(project_root, 'dwh', 'etl-mariadb')
 sys.path.insert(0, etl_map)
 from location_helper import get_location_keys
+from DimLocation_interface import DimLocationInterface
 
 class Color:
     GREEN = '\033[92m'
@@ -30,31 +31,8 @@ URL_WEBSITE_LOCATIONS = "https://api.blue-bike.be/v4/location/website"
 URL_PUBLIC_LOCATIONS = "https://api.blue-bike.be/pub/location"
 URL_WP_LOCATIONS = "https://blue-bike.be/wp-json/v1/location"
 
-FILE_CSV = "../data/bluebike/bluebike.csv"
-FILE_DB = "../data/bluebike/bluebike.db"
-
-def initialize_database():
-    try:
-        with sqlite3.connect(FILE_DB) as connection:
-            connection.execute('''
-                CREATE TABLE IF NOT EXISTS bike_status (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    timestamp TEXT,
-                    station_id INTEGER,
-                    station_name TEXT,
-                    zipcode TEXT,
-                    lat REAL,
-                    lon REAL,
-                    capacity INTEGER,
-                    bikes_available INTEGER,
-                    bikes_in_use INTEGER,
-                    min_rate REAL,
-                    min_rate_ebike REAL
-                )
-            ''')
-        print(f"{Color.BLUE}[INFO]{Color.RESET} Database in orde.")
-    except Exception as error:
-        print(f"{Color.RED}[FOUT]{Color.RESET} Database setup mislukt: {error}")
+FILE_CSV_DIMBLUEBIKESTATION = "../data/bluebike/DimBlueBikeStation.csv"
+FILE_CSV_FACTBLUEBIKEAVAILABILITY = "../data/bluebike/FactBlueBikeAvailability.csv"
 
 def fetch_json_data(url):
     response = requests.get(url, timeout=10)
@@ -191,29 +169,47 @@ def print_station_differences(previous_stations, current_stations):
     print(f" {Color.PURPLE}Maximale capaciteit:     {Color.RESET} {total_capacity}")
     print(f"{Color.BOLD}---------------------------------------------------------{Color.RESET}")
 
-def write_to_csv(stations):
-    file_exists = os.path.isfile(FILE_CSV)
+def write_to_DimBlueBikeStation_CSV(stations):
+    file_exists = os.path.isfile(FILE_CSV_DIMBLUEBIKESTATION)
     try:
-        with open(FILE_CSV, mode='a', newline='', encoding='utf-8') as file:
+        with open(FILE_CSV_DIMBLUEBIKESTATION, mode='a', newline='', encoding='utf-8') as file:
             writer = csv.writer(file)
             if not file_exists:
-                writer.writerow(["timestamp", "station_id", "station_name", "zipcode", "lat", "lon", "capacity", "bikes_available", "bikes_in_use", "min_rate", "min_rate_ebike"])
+                writer.writerow(["BlueBikeStationKey", "Name", "Address", "Latitude", "Longitude", "Capacity", "MinRate", "MinRateEbike", "LocationKey"])
+
+            alle_postcodes = [st['zipcode'] for st in stations if st['zipcode']]
+
+            dwh_interface = DimLocationInterface(
+                host=os.getenv("DB_HOST", "localhost"),
+                user=os.getenv("DB_USER"),
+                password=os.getenv("DB_PASS"),
+                database=os.getenv("DB_NAME")
+            )
             
-            writer.writerows([[st['timestamp'], st['id'], st['name'], st['zipcode'], st['latitude'], st['longitude'], st['capacity'], st['bikes_available'], st['bikes_in_use'], st['min_rate'], st['min_rate_ebike']] for st in stations])
-        print(f"{Color.GREEN}[SUCCES]{Color.RESET} CSV bijgewerkt.")
+            LocationKeys = DimLocationInterface.get_location_keys_by_zipcodes(alle_postcodes)
+            print(LocationKeys)
+            writer.writerows([[st['id'], st['name'], st['address'], st['latitude'], st['longitude'], st['capacity'], st['min_rate'], st['min_rate_ebike'], LocationKeys['Zipcode']] for st in stations])
+        print(f"{Color.GREEN}[SUCCES]{Color.RESET} Dimension CSV bijgewerkt.")
     except Exception as error:
         print(f"{Color.RED}[FOUT]{Color.RESET} Schrijven CSV mislukt: {error}")
 
-def write_to_database(stations):
+def write_to_FactBlueBikeAvailability_CSV(stations):
+    file_exists = os.path.isfile(FILE_CSV_FACTBLUEBIKEAVAILABILITY)
     try:
-        with sqlite3.connect(FILE_DB) as connection:
-            query = 'INSERT INTO bike_status (timestamp, station_id, station_name, zipcode, lat, lon, capacity, bikes_available, bikes_in_use, min_rate, min_rate_ebike) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-            data_tuples = [(st['timestamp'], st['id'], st['name'], st['zipcode'], st['latitude'], st['longitude'], st['capacity'], st['bikes_available'], st['bikes_in_use'], st['min_rate'], st['min_rate_ebike']) for st in stations]
-            connection.executemany(query, data_tuples)
-        print(f"{Color.GREEN}[SUCCES]{Color.RESET} SQLite Database bijgewerkt.")
+        with open(FILE_CSV_FACTBLUEBIKEAVAILABILITY, mode='a', newline='', encoding='utf-8') as file:
+            writer = csv.writer(file)
+            if not file_exists:
+                writer.writerow(["BlueBikeStationKey", "DateKey", "TimeKey", "AvailableBikes", "AvailableEBikes", "RentedBikes"])
+            for st in stations:
+                dt = datetime.strptime(st['timestamp'], "%Y-%m-%d %H:%M:%S")
+                date_key = int(dt.strftime("%Y%m%d"))
+                time_key = int(dt.strftime("%H%M00"))
+                writer.writerow([st['id'], date_key, time_key, st['bikes_available'], st['e_bikes_available'], st['bikes_in_use']])
+        print(f"{Color.GREEN}[SUCCES]{Color.RESET} Fact CSV bijgewerkt.")
     except Exception as error:
-        print(f"{Color.RED}[FOUT]{Color.RESET} Schrijven Database mislukt: {error}")
+        print(f"{Color.RED}[FOUT]{Color.RESET} Schrijven CSV mislukt: {error}")
 
+# Verplaatsen naar etl
 def write_to_dwh(stations):
     load_dotenv()
     try:
@@ -283,12 +279,9 @@ def write_to_dwh(stations):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         usage=f"python bluebike.py {Color.RESET}[{Color.CYAN}Options{Color.RESET}]",
-        description=f"{Color.BLUE}Blue-bike Scraper{Color.RESET}: Haal station-data op en sla op in CSV, SQLite en/of DWH.",
+        description=f"{Color.BLUE}Blue-bike Scraper{Color.RESET}: Haal station-data op en sla op in CSV formaat.",
     )
     
-    parser.add_argument("--csv", action="store_true", help="sla data op in CSV formaat.")
-    parser.add_argument("--db", action="store_true", help="sla data op in SQLite Database formaat.")
-    parser.add_argument("--dwh", action="store_true", help="sla data op in het Data Warehouse (MariaDB).")
     parser.add_argument("-v", "--verbose", action="store_true", help="toon verschillen met vorige meting.")
     parser.add_argument("-i", "--interval", type=int, default=300, help="interval tussen updates, in seconden (default: 300).")
     parser.add_argument("-q", "--quiet", action="store_true", help="onderdruk alle output naar de console.")
@@ -299,21 +292,15 @@ if __name__ == "__main__":
     if args.quiet:
         sys.stdout = open(os.devnull, 'w')
 
-    use_csv = args.csv or not (args.csv or args.db)
-    use_db = args.db or not (args.csv or args.db)
-    use_dwh = args.dwh
-
     print(f"\n{Color.BLUE}+========================+\n| ╔╗ ╦  ╦ ╦╔═╗╔╗ ╦╦╔═╔═╗ |\n| ╠╩╗║  ║ ║║╣ ╠╩╗║╠╩╗║╣  |\n| ╚═╝╩═╝╚═╝╚═╝╚═╝╩╩ ╩╚═╝ |\n+========================+{Color.RESET}\n")
     if args.single_run:
-        print(f"{Color.BLUE}[INFO]{Color.RESET} Single-run geactiveerd.\n")
+        print(f"{Color.BLUE}[INFO]{Color.RESET} Single-run actief.\n")
     print(f"{Color.BLUE}[INFO]{Color.RESET} Script gestart met interval van {args.interval} seconden.")
     
-    if use_db:
-        initialize_database()
-
     previous_results = []
     next_run_time = time.time()
 
+    # Main Loop
     try:
         while True: 
             current_time_str = datetime.now().strftime('%H:%M:%S')
@@ -324,17 +311,11 @@ if __name__ == "__main__":
             current_results = fetch_bluebike_stations()
             
             if current_results:
-                if args.verbose:
+                if args.verbose and not args.single_run:
                     print_station_differences(previous_results, current_results)
-
-                if use_csv:
-                    write_to_csv(current_results)
-                if use_db:
-                    write_to_database(current_results)
-                if use_dwh:
-                    write_to_dwh(current_results)
-                
-                previous_results = current_results
+                    previous_results = current_results
+                write_to_DimBlueBikeStation_CSV(current_results)
+                write_to_FactBlueBikeAvailability_CSV(current_results)
             else:
                 print(f"{Color.RED}[FOUT]{Color.RESET} Geen resultaten ontvangen.")
 
