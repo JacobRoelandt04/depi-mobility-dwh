@@ -10,6 +10,7 @@ from dim_location import fill_DimLocation
 from dim_counting_point import fill_DimCountingPoint
 from dim_date_time import fill_DimDate, fill_DimTime 
 from fact_countings import fill_FactCountings
+from fact_meteo import main
 
 def get_engine():
     # Dit haalt de veilige wachtwoorden uit de VM 'venv'
