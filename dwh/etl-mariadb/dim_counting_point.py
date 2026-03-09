@@ -49,6 +49,9 @@ def fill_DimCountingPoint(engine, df_bron):
         pass
 
     # 6. Data types opschonen voor MariaDB
+    # Voeg utc=True toe om de 'mixed timezones' fout te voorkomen
+    df_final['First_data'] = pd.to_datetime(df_final['First_data'], errors='coerce', utc=True).dt.date
+    
     df_final['First_data'] = pd.to_datetime(df_final['First_data'], errors='coerce').dt.date
     df_final['Directional'] = df_final['Directional'].apply(lambda x: 1 if str(x).lower() in ['true', '1'] else 0)
 
