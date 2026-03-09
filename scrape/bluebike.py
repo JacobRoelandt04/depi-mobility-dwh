@@ -39,6 +39,12 @@ def fetch_json_data(url):
     payload = response.json()
     return payload.get('data', []) if isinstance(payload, dict) else payload
 
+def extract_zipcode_from_address(address):
+    if isinstance(address, str):
+        matches = re.findall(r'\b[1-9][0-9]{3}\b', address)
+        return matches[-1] if matches else ""
+    return ""
+
 def extract_rate(rate_string):
     match = re.search(r'([\d,.]+)', str(rate_string))
     return float(match.group(1).replace(',', '.')) if match else 0.0
@@ -55,41 +61,27 @@ def fetch_bluebike_stations():
         current_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         for station in website_data:
+            # Website data (bikes_available kon ook uit public data komen, maar website data geeft ook ebikes beschikbaarheid, dus die als primaire bron voor beide)
             station_id = str(station.get('id', station.get('station_id', '')))
-            if not station_id:
-                continue
-                
+            if not station_id: continue
             station_name = station.get('name', f"Onbekend (ID: {station_id})")
-            
             address = station.get('address', '')
-            if isinstance(address, str):
-                matches = re.findall(r'\b[1-9][0-9]{3}\b', address)
-                zipcode = matches[-1] if matches else ""
-                        
+            zipcode = extract_zipcode_from_address(address)            
             latitude = station.get('latitude', station.get('lat', ''))
             longitude = station.get('longitude', station.get('lon', ''))
-            
-            if (latitude == '' or longitude == '') and isinstance(station.get('geolocation'), dict):
-                print("niet redundant")
-                latitude = station['geolocation'].get('latitude', station['geolocation'].get('lat', 0.0))
-                longitude = station['geolocation'].get('longitude', station['geolocation'].get('lon', 0.0))
-            
             capacity = int(station.get('max_capacity', 0))
             bikes_available = int(station.get('total_bikes_available', 0))
             e_bikes_available = int(station.get('e_bikes_available', 0))
+            # Public data (enigste bron voor bikes_in_use)
             bikes_in_use = int(public_data.get(station_id, {}).get('bikes_in_use', 0))
-            
+            # WP data (rates)
             wp_station = wp_data.get(station_id, {})
             wp_details_main = wp_station.get('details', {}) if isinstance(wp_station.get('details'), dict) else {}
             wp_lang = wp_details_main.get('nl', {}) if isinstance(wp_details_main.get('nl'), dict) else {}
             wp_details = wp_lang.get('details', {}) if isinstance(wp_lang.get('details'), dict) else {}
-            
             min_rate = extract_rate(wp_details.get('min_rate', '')) if isinstance(wp_details, dict) else 0.0
             min_rate_ebike = extract_rate(wp_details.get('min_rate_ebike', '')) if isinstance(wp_details, dict) else 0.0
-            
-            if bikes_available < 0 or bikes_in_use < 0:
-                continue
-
+            # Alles samenvoegen
             processed_stations.append({
                 'timestamp': current_timestamp,
                 'id': station_id,
@@ -109,7 +101,7 @@ def fetch_bluebike_stations():
         elapsed_time = round(time.time() - start_time, 2)
         print(f"{Color.PURPLE}[SNELHEID]{Color.RESET} {len(processed_stations)} stations opgehaald in {elapsed_time} seconden.")
         return processed_stations
-
+    # Ophalen gefaald
     except requests.exceptions.HTTPError as error:
         error_msg = "Toegang geweigerd (401)" if error.response.status_code == 401 else "HTTP fout"
         print(f"{Color.RED}[FOUT]{Color.RESET} {error_msg}: {error}")
