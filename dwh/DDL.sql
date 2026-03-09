@@ -93,7 +93,9 @@ CREATE TABLE DimWeatherStation (
     Point VARCHAR(100),
     Latitude DECIMAL(9, 6),
     Longitude DECIMAL(9, 6),
-    Altitude DECIMAL(8, 2)
+    Altitude DECIMAL(8, 2),
+    FOREIGN KEY (LocationKey) REFERENCES DimLocation(LocationKey)
+
 );
 
 
@@ -211,8 +213,8 @@ CREATE TABLE FactCountings (
 
 CREATE TABLE FactMeteo (
     MeteoKey INT AUTO_INCREMENT PRIMARY KEY,
+    FID varchar(255),
     DateKey INT,
-    TimeKey INT,
     WeatherStationKey INT,
     PrecipQuantity DECIMAL(8, 2),
     TempAVG DECIMAL(5, 2),
@@ -233,7 +235,6 @@ CREATE TABLE FactMeteo (
     ShortWaveFromSkyAVG DECIMAL(8, 2),
     SunIntAVG DECIMAL(8, 2),
     FOREIGN KEY (DateKey) REFERENCES DimDate(DateKey),
-    FOREIGN KEY (TimeKey) REFERENCES DimTime(time_key),
     FOREIGN KEY (WeatherStationKey) REFERENCES DimWeatherStation(WeatherStationKey)
 );
 
