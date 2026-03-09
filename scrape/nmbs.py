@@ -71,14 +71,12 @@ def calculate_distance(lat1, lon1, lat2, lon2):
 def parse_csv_locations(path, locations_dict):
     with open(path, mode='r', encoding='utf-8') as f:
         for row in csv.DictReader(f):
-            # Let op: we slaan nu ook de 'id' op om KeyError te voorkomen
             locations_dict[str(row['station_id'])] = {'id': str(row['station_id']), 'lat': float(row['lat']), 'lon': float(row['lon'])}
     log_message(f"Blue-bike locaties uitgelezen via CSV ({path}).", "INFO")
 
 def parse_db_locations(path, locations_dict):
     with sqlite3.connect(path) as connection:
         for row in connection.execute('SELECT DISTINCT station_id, station_lat, station_lon FROM bike_status').fetchall():
-            # Let op: we slaan nu ook de 'id' op om KeyError te voorkomen
             locations_dict[str(row[0])] = {'id': str(row[0]), 'lat': float(row[1]), 'lon': float(row[2])}
     log_message(f"Blue-bike locaties uitgelezen via SQlite Database ({path}).", "INFO")
 
@@ -131,7 +129,6 @@ def fetch_train_stations():
 def filter_stations_by_radius(train_stations, bike_stations, radius):
     filtered = []
     for ts in train_stations:
-        # Zoek ALLE blue-bike stations binnen de radius
         nearby_bikes = [
             bs['id'] for bs in bike_stations 
             if calculate_distance(float(ts['locationY']), float(ts['locationX']), bs['lat'], bs['lon']) <= radius
@@ -143,7 +140,7 @@ def filter_stations_by_radius(train_stations, bike_stations, radius):
                 'name': ts['name'],
                 'lat': float(ts['locationY']),
                 'lon': float(ts['locationX']),
-                'bluebike_ids': nearby_bikes # Bewaar de lijst van gekoppelde stations
+                'bluebike_ids': nearby_bikes
             })
     return filtered
 
@@ -168,15 +165,6 @@ def fetch_arrivals(station_id, start_timestamp, end_timestamp, processed_trains)
         return []
 
 def find_nmbs_location_key(station_name, lat, lon, cursor):
-    """
-    Zoekt de LocationKey voor een NMBS station via een geprioriteerde string-matching logica.
-    Prioriteit:
-    1. Exacte match op Plaatsnaam (Municipality)
-    2. Exacte match op Hoofdgemeente (MainMunicipality)
-    3. Match op geparseerde delen van Plaatsnaam (splitsing op '-')
-    4. Match op geparseerde delen van Hoofdgemeente (splitsing op '-')
-    Fallback naar geocoding bij 0 of >1 matches.
-    """
     cursor.execute("SELECT LocationKey, Zipcode, Municipality, MainMunicipality FROM DimLocation")
     dim_cache = cursor.fetchall()
     
@@ -232,7 +220,6 @@ def find_nmbs_location_key(station_name, lat, lon, cursor):
 def write_to_csv(data_list):
     file_exists = os.path.isfile(CSV_FILE)
     try:
-        # Bescherming: unieke treinen eruit filteren zodat we geen dubbele rijen maken per bluebike station
         unique_data = {}
         for d in data_list:
             unique_data[(d['date'], d['time'], d['station_name'])] = d['count']
@@ -248,7 +235,6 @@ def write_to_csv(data_list):
 
 def write_to_sqlite(data_list):
     try:
-        # Bescherming: unieke treinen eruit filteren
         unique_data = {}
         for d in data_list:
             unique_data[(d['date'], d['time'], d['station_name'])] = d['count']
@@ -328,7 +314,6 @@ def write_to_dwh(data_list):
             date_key_int = int(d['date'])
             clean_station_id = int(str(d['station_id']).replace('BE.NMBS.', ''))
                 
-            # Schrijf weg INCLUSIEF de BlueBikeStationKey
             cursor.execute(query_fact, (clean_station_id, date_key_int, time_key_int, int(d['bluebike_id']), d['count']))
 
         connection.commit()
@@ -339,7 +324,6 @@ def write_to_dwh(data_list):
         log_message(f"DWH aankomsten update mislukt: {e}", "FOUT")
 
 if __name__ == "__main__":
-    # 1. Leg de tijd onmiddellijk vast bij het opstarten van het script
     script_start_tijd = time.time()
 
     parser = argparse.ArgumentParser(
@@ -391,7 +375,6 @@ if __name__ == "__main__":
     if use_dwh and filtered_stations:
         write_stations_to_dwh(filtered_stations)
 
-    # Behandel handmatige starttijden via argumenten
     if args.start_date or args.start_time:
         date_str = args.start_date or datetime.now().strftime("%Y%m%d")
         time_str = args.start_time or datetime.now().strftime("%H:%M")
@@ -404,27 +387,23 @@ if __name__ == "__main__":
                 log_message(f"Wachten tot opgegeven starttijd: {target_time.strftime('%Y-%m-%d %H:%M:%S')}", "INFO")
                 print(f"Dit duurt nog {int(wait_time)} seconden...")
                 time.sleep(wait_time)
-                script_start_tijd = time.time() # Update de starttijd na het wachten
+                script_start_tijd = time.time()
             else:
                 log_message(f"Opgegeven starttijd ({target_time.strftime('%Y-%m-%d %H:%M')}) ligt in het verleden. Script start.", "WAARSCHUWING")
-                script_start_tijd = target_time.timestamp() # Gebruik de tijd in het verleden als basis
+                script_start_tijd = target_time.timestamp()
         except ValueError:
             log_message("Ongeldig formaat voor --start-date of --start-time. Gebruik respectievelijk YYYYMMDD en HH:MM.", "FOUT")
             sys.exit(1)
 
     processed_trains = set()
-    
-    # 2. Zet de volgende run (en het eerste tijdsvenster) gelijk aan de logische opstarttijd
     next_run = script_start_tijd
 
     try:
         while True:
-            # 1. Logische tijd (het zoekvenster voor de API en database)
             current_time = next_run
             end_time = current_time + args.window
             start_str = datetime.fromtimestamp(current_time).strftime('%H:%M:%S')
             end_str = datetime.fromtimestamp(end_time).strftime('%H:%M:%S')
-            
             huidige_kloktijd_str = datetime.now().strftime('%H:%M:%S')
             
             print(f"\n{Color.BOLD}========================================================={Color.RESET}")
@@ -461,8 +440,6 @@ if __name__ == "__main__":
 
             if not args.single_run:
                 next_run += args.interval
-                
-                # Bereken hoelang we moeten wachten ten opzichte van de ECHTE huidige tijd
                 sleep_duration = next_run - time.time()
                 
                 if sleep_duration > 0:

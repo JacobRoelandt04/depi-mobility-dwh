@@ -93,10 +93,8 @@ def fetch_bluebike_stations():
             zipcode = ""
             address = station.get('address', '')
             if isinstance(address, str):
-                # re.findall geeft een lijst van álle matches
                 matches = re.findall(r'\b[1-9][0-9]{3}\b', address)
                 if matches:
-                    # Neem altijd het laatste 4-cijferige getal in de lijst (-1)
                     zipcode = matches[-1]
                         
             latitude = station.get('latitude', station.get('lat', ''))
@@ -227,14 +225,10 @@ def write_to_dwh(stations):
         )
         cursor = connection.cursor()
 
-        # 1. Verzamel alle postcodes uit de huidige batch
         alle_postcodes = [st['zipcode'] for st in stations if st['zipcode']]
         
-        # 2. Roep de JIT helper functie aan. Deze vult DimLocation aan waar nodig
-        # en geeft een dictionary terug: { 'postcode': LocationKey }
         location_map = get_location_keys(alle_postcodes, cursor)
 
-        # 3. DimBlueBikeStation query (nu inclusief LocationKey en correct Adres!)
         query_station = """
             INSERT INTO DimBlueBikeStation (BlueBikeStationKey, Name, Address, Latitude, Longitude, Capacity, MinRate, MinRateEbike, LocationKey) 
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
@@ -242,25 +236,19 @@ def write_to_dwh(stations):
             Name=VALUES(Name), Capacity=VALUES(Capacity), Address=VALUES(Address), LocationKey=VALUES(LocationKey)
         """
 
-        # 4. FactBlueBikeAvailability query
         query_fact = """
             INSERT INTO FactBlueBikeAvailability (BlueBikeStationKey, DateKey, TimeKey, AvailableBikes, AvailableEBikes, RentedBikes)
             VALUES (%s, %s, %s, %s, %s, %s)
         """
 
         for st in stations:
-            # Haal de juiste LocationKey op uit onze map
             loc_key = location_map.get(st['zipcode'])
 
-            # Zet "YYYY-MM-DD HH:MM:SS" om naar DWH DateKey (INT) en TimeKey (INT)
             dt = datetime.strptime(st['timestamp'], "%Y-%m-%d %H:%M:%S")
             date_key = int(dt.strftime("%Y%m%d"))
             time_key = int(dt.strftime("%H%M00"))
-
-            # Haal adres op (indien weggeschreven in fetch_bluebike_stations)
             address_val = st.get('address', '') 
 
-            # Voeg toe aan DimBlueBikeStation
             cursor.execute(query_station, (
                 st['id'], 
                 st['name'], 
@@ -273,7 +261,6 @@ def write_to_dwh(stations):
                 loc_key
             ))
             
-            # Voeg toe aan FactBlueBikeAvailability
             cursor.execute(query_fact, (
                 st['id'], 
                 date_key, 
