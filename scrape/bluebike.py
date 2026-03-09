@@ -190,9 +190,8 @@ def write_to_DimBlueBikeStation_CSV(stations):
                 database=os.getenv("DB_NAME")
             )
 
-            LocationKeys = dwh_interface.get_location_keys_by_zipcodes(alle_postcodes)
-            print(LocationKeys)
-            writer.writerows([[st['id'], st['name'], st['address'], st['latitude'], st['longitude'], st['capacity'], st['min_rate'], st['min_rate_ebike'], LocationKeys['Zipcode']] for st in stations])
+            LocationKeys = dwh_interface.get_location_key_mapping(alle_postcodes)
+            writer.writerows([[st['id'], st['name'], st['address'], st['latitude'], st['longitude'], st['capacity'], st['min_rate'], st['min_rate_ebike'], LocationKeys.get(st['zipcode'])] for st in stations])
         print(f"{Color.GREEN}[SUCCES]{Color.RESET} Dimension CSV bijgewerkt.")
     except Exception as error:
         print(f"{Color.RED}[FOUT]{Color.RESET} Schrijven CSV mislukt: {error}")
