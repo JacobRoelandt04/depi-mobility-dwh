@@ -179,6 +179,7 @@ def write_to_DimBlueBikeStation_CSV(stations):
 
             alle_postcodes = [st['zipcode'] for st in stations if st['zipcode']]
 
+            load_dotenv()
             dwh_interface = DimLocationInterface(
                 host=os.getenv("DB_HOST", "localhost"),
                 port=3306,
