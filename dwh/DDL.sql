@@ -33,7 +33,7 @@ DROP TABLE IF EXISTS DimWeatherStation;
 -- ==========================================
 
 CREATE TABLE DimLocation (
-    LocationKey INT AUTO_INCREMENT PRIMARY KEY,
+    LocationKey BIGINT PRIMARY KEY,
     Zipcode VARCHAR(20),
     Province VARCHAR(100),
     MainMunicipality VARCHAR(100),

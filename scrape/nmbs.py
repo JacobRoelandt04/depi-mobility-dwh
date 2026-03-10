@@ -1,24 +1,15 @@
 import requests
 import csv
-import sqlite3
 import os
 import argparse
 import sys
 import math
 import time
 import re
+import json
 from datetime import datetime
 from collections import defaultdict
-import mysql.connector
-from dotenv import load_dotenv
 from geopy.geocoders import Nominatim
-
-huidige_map = os.path.dirname(os.path.abspath(__file__))
-project_root = os.path.dirname(huidige_map)
-etl_map = os.path.join(project_root, 'dwh', 'etl-mariadb')
-sys.path.insert(0, etl_map)
-
-from location_helper import get_location_keys
 
 class Color:
     GREEN = '\033[92m'
@@ -30,37 +21,56 @@ class Color:
     RESET = '\033[0m'
     BOLD = '\033[1m'
 
-IRAIL_STATIONS_URL = "https://api.irail.be/stations/?format=json"
-IRAIL_LIVEBOARD_URL = "https://api.irail.be/liveboard/"
+project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-DEFAULT_BB_CSV = "../data/bluebike/bluebike.csv"
-DEFAULT_BB_DB  = "../data/bluebike/bluebike.db"
-CSV_FILE = "../data/nmbs/nmbs.csv"
-DB_FILE  = "../data/nmbs/nmbs.db"
+SEARCH_RADIUS_M = 500
 
-RADIUS_M = 500
+URL_I_JSON_IRAIL_STATIONS = "https://api.irail.be/stations/?format=json"
+URL_I_JSON_IRAIL_LIVEBOARD = "https://api.irail.be/liveboard/"
+
+FILE_I_CSV_DIM_BLUEBIKE_STATION = os.path.join(project_root, 'data', 'bluebike', 'DimBlueBikeStation.csv')
+FILE_I_CSV_DIM_LOCATION = os.path.join(project_root, 'data', 'DimLocation.csv')
+FILE_O_CSV_FACT_NMBS_ARRIVALS = os.path.join(project_root, 'data', 'nmbs', 'FactNMBSArrivals.csv')
+FILE_IO_CSV_DIM_NMBS_STATION = os.path.join(project_root, 'data', 'nmbs', 'DimNMBSStation.csv')
+FILE_IO_JSON_TRAIN_CACHE = os.path.join(project_root, 'data', 'nmbs', 'TrainCache.json')
+
+MATCH_EXCEPTIONS = {'st', 'ste', 'sint', 'saint', 'op', 'den', 'der', 'de', 'van', 'le', 'la', 'les', 'sur'}
+MATCH_ALIASSES   = {
+    'antwerp': 'antwerpen',
+    'brussels': 'brussel',
+    'bruxelles': 'brussel',
+    'ghent': 'gent',
+    'bruges': 'brugge',
+    'ostend': 'oostende',
+    'louvain': 'leuven',
+    'mechlin': 'mechelen',
+    'namur': 'namen',
+    'mons': 'bergen',
+    'tournai': 'doornik',
+    'liege': 'liège',
+    'luik': 'liège',
+    'airport': 'luchthaven',
+    'midi': 'zuid',
+    'central': 'centraal',
+    'north': 'noord',
+    'south': 'zuid'
+}
 
 def log_message(message, level="INFO"):
     colors = {"INFO": Color.BLUE, "FOUT": Color.RED, "WAARSCHUWING": Color.YELLOW, "SUCCES": Color.GREEN, "RESULTAAT": Color.PURPLE}
+    sys.stdout.write('\r' + ' ' * 80 + '\r')
+    sys.stdout.flush()
     print(f"{colors.get(level, Color.RESET)}[{level}]{Color.RESET} {message}")
 
-def setup_database():
-    try:
-        with sqlite3.connect(DB_FILE) as connection:
-            connection.execute('''
-                CREATE TABLE IF NOT EXISTS train_arrivals (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    date TEXT,
-                    time TEXT,
-                    station_name TEXT,
-                    count INTEGER
-                )
-            ''')
-        log_message("Database in orde.", "INFO")
-    except Exception as e:
-        log_message(f"Database setup mislukt: {e}", "FOUT")
+def clean_nmbs_key(station_id):
+    """Filtert prefix (BE.NMBS.) weg en behoudt leidende nullen."""
+    match = re.search(r'(?:BE\.NMBS\.|NMBS/)(\d+)', station_id)
+    if match:
+        return match.group(1)
+    return re.sub(r'\D', '', station_id)
 
 def calculate_distance(lat1, lon1, lat2, lon2):
+    """Haversine formule (afstand tussen 2 punten op rond object)"""
     radius_earth = 6371000 
     phi1, phi2 = math.radians(lat1), math.radians(lat2)
     delta_phi = math.radians(lat2 - lat1)
@@ -68,65 +78,140 @@ def calculate_distance(lat1, lon1, lat2, lon2):
     a = math.sin(delta_phi/2.0)**2 + math.cos(phi1) * math.cos(phi2) * math.sin(delta_lambda/2.0)**2
     return radius_earth * (2 * math.atan2(math.sqrt(a), math.sqrt(1 - a)))
 
-def parse_csv_locations(path, locations_dict):
-    with open(path, mode='r', encoding='utf-8') as f:
-        for row in csv.DictReader(f):
-            locations_dict[str(row['station_id'])] = {'id': str(row['station_id']), 'lat': float(row['lat']), 'lon': float(row['lon'])}
-    log_message(f"Blue-bike locaties uitgelezen via CSV ({path}).", "INFO")
+def clean_and_split(name):
+    """
+    Maakt de string schoon, vertaalt bekende steden obv van opgegeven aliassen, en splitst op in unieke tokens.
+    Functie gebruikt door complexe matching-engine: match_station_location().
+    """
+    if not name: return set(), ""
+    clean_name = re.sub(r'[^\w\s]', ' ', str(name).lower())
+    words = clean_name.split()
+    
+    processed_words = []
+    for w in words:
+        w_trans = MATCH_ALIASSES.get(w, w)
+        if w_trans not in MATCH_EXCEPTIONS:
+            processed_words.append(w_trans)
+            
+    return set(processed_words), " ".join(processed_words)
 
-def parse_db_locations(path, locations_dict):
-    with sqlite3.connect(path) as connection:
-        for row in connection.execute('SELECT DISTINCT station_id, station_lat, station_lon FROM bike_status').fetchall():
-            locations_dict[str(row[0])] = {'id': str(row[0]), 'lat': float(row[1]), 'lon': float(row[2])}
-    log_message(f"Blue-bike locaties uitgelezen via SQlite Database ({path}).", "INFO")
+def calculate_match_score(stat_parts, stat_clean, mun, main_mun):
+    """Berekent een betrouwbaarheidsscore tussen een stationsnaam en een DimLocation rij (MainMunicipality of Municipality)."""
+    mun_parts, mun_clean = clean_and_split(mun)
+    main_mun_parts, main_clean = clean_and_split(main_mun)
 
-def read_bike_data(csv_path, db_path, strict_csv, strict_db):
-    bike_stations = {}
+    score = 0
+    mun_intersect = stat_parts.intersection(mun_parts)
+    main_intersect = stat_parts.intersection(main_mun_parts)
 
-    if strict_csv and not strict_db:
-        if not os.path.exists(csv_path):
-            log_message(f"Opgegeven CSV bestand ({csv_path}) niet gevonden. Script stopt.", "FOUT")
-            sys.exit(1)
-        parse_csv_locations(csv_path, bike_stations)
-        return list(bike_stations.values())
+    score += len(mun_intersect) * 10
+    score += len(main_intersect) * 5
 
-    if strict_db and not strict_csv:
-        if not os.path.exists(db_path):
-            log_message(f"Opgegeven DB bestand ({db_path}) niet gevonden. Script stopt.", "FOUT")
-            sys.exit(1)
-        parse_db_locations(db_path, bike_stations)
-        return list(bike_stations.values())
+    if mun_intersect and len(mun_intersect) == len(mun_parts):
+        score += 30
+    if main_intersect and len(main_intersect) == len(main_mun_parts):
+        score += 20
 
+    if stat_clean and stat_clean == mun_clean: score += 100
+    if stat_clean and stat_clean == main_clean: score += 80
+
+    if mun_intersect and main_intersect and mun_clean != main_clean:
+        score += 40
+
+    return score
+
+def load_dim_location(csv_path):
+    """Leest DimLocation.csv in geheugen (in lijst)."""
+    dim_cache = []
+    
+    if not os.path.exists(csv_path):
+        log_message(f"DimLocation.csv niet gevonden op pad: {csv_path}", "FOUT")
+        return dim_cache
+        
+    try:
+        with open(csv_path, mode='r', encoding='utf-8-sig') as f:
+            reader = csv.reader(f)
+            headers = [h.strip() for h in next(reader)]
+            for row in reader:
+                dim_cache.append(dict(zip(headers, [v.strip() for v in row])))
+                
+        log_message(f"DimLocation.csv ingeladen.", "SUCCES")
+    except Exception as e:
+        log_message(f"DimLocation.csv inladen mislukt: {e}", "FOUT")
+        
+    return dim_cache
+
+def load_bluebike_stations(csv_path):
+    """
+    Leest DimBlueBikeStation.csv in geheugen (in lijst).
+    BlueBike stations (id, lat, lon) nodig voor filteren treinstations.
+    """
+    bike_stations = []
+    
+    if not os.path.exists(csv_path):
+        log_message(f"DimBlueBikeStation.csv niet gevonden op pad: {csv_path}", "FOUT")
+        return bike_stations
+
+    try:
+        with open(csv_path, mode='r', encoding='utf-8-sig') as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                station_key = str(row['BlueBikeStationKey']).strip()
+                bike_stations.append({
+                    'id': station_key, 
+                    'lat': float(row['Latitude']), 
+                    'lon': float(row['Longitude'])
+                })
+                
+        log_message(f"DimBlueBikeStation.csv ingeladen.", "SUCCES")
+    except Exception as e:
+        log_message(f"DimBlueBikeStation.csv inladan mislukt: {e}", "FOUT")
+        
+    return bike_stations
+
+def load_nmbs_cache(csv_path):
+    """
+    Leest DimNMBSStation in geheugen.
+    Nodig om te voorkomen dat we bij elke run van het script onnodig de locatie van elk station moeten herberekenen, aangezien deze zelden verandert.
+    """
+    cache = {}
     if os.path.exists(csv_path):
         try:
-            parse_csv_locations(csv_path, bike_stations)
-            return list(bike_stations.values())
+            with open(csv_path, mode='r', encoding='utf-8') as f:
+                reader = csv.DictReader(f)
+                for row in reader:
+                    cache[row['NMBSStationKey']] = row['LocationKey']
+            log_message(f"DimNMBSStation.csv ingeladen.", "SUCCES")
         except Exception as e:
-            log_message(f"Fout bij lezen CSV ({e}). Terugvallen op DB...", "WAARSCHUWING")
-    else:
-        log_message(f"CSV bestand ({csv_path}) niet gevonden. Terugvallen op DB...", "WAARSCHUWING")
+            log_message(f"DimNMBSStation.csv inladen mislukt: {e}", "FOUT")
+    return cache
 
-    if os.path.exists(db_path):
+def load_processed_trains(filepath, current_time):
+    """Leest de recent verwerkte treinen in en verwijdert data ouder dan 3 uur."""
+    processed = {}
+    if os.path.exists(filepath):
         try:
-            parse_db_locations(db_path, bike_stations)
-            return list(bike_stations.values())
+            with open(filepath, 'r', encoding='utf-8') as f:
+                oud_geheugen = json.load(f)
+                processed = {k: v for k, v in oud_geheugen.items() if current_time - v < 10800}
+            log_message(f"TrainCache.json ingeladen.", "SUCCES")
         except Exception as e:
-            log_message(f"Fout bij lezen Database fallback: {e}", "FOUT")
-            sys.exit(1)
-    else:
-        log_message("Zowel input CSV als DB onvindbaar. Script stopt.", "FOUT")
-        sys.exit(1)
+            log_message(f"TrainCache.json inladen mislukt: {e}", "FOUT")
+    return processed
 
 def fetch_train_stations():
+    """Alle NMBS stations ophalen."""
     try:
-        response = requests.get(IRAIL_STATIONS_URL, timeout=10)
+        response = requests.get(URL_I_JSON_IRAIL_STATIONS, timeout=10)
         response.raise_for_status()
+        log_message(f"Alle NMBS-stations opgehaald.", "SUCCES")
         return response.json().get('station', [])
     except Exception as e:
-        log_message(f"Kon NMBS stations niet ophalen: {e}", "FOUT")
+        log_message(f"Kan NMBS stations niet ophalen: {e}", "FOUT")
         return []
 
 def filter_stations_by_radius(train_stations, bike_stations, radius):
+    """Enkel NMBS stations behouden die een BlueBike station hebben binnen de opgegeven straal."""
     filtered = []
     for ts in train_stations:
         nearby_bikes = [
@@ -143,11 +228,16 @@ def filter_stations_by_radius(train_stations, bike_stations, radius):
                 'bluebike_ids': nearby_bikes
             })
     return filtered
-
-def fetch_arrivals(station_id, start_timestamp, end_timestamp, processed_trains):
+    
+def fetch_arrivals(station_id, current_time, end_timestamp, processed_trains_dict):
+    """
+    Voor een gegeven station, alle aankomsten ophalen binnen het tijdsvenster (standaard: 1 uur).
+    Kans op dubbele treinen is onmogelijk door gecachte treinen te vergelijken met die dat nu worden binnengehaald. Unieke ID per trein wordt gekoppeld aan huidige tijd (aanroep script)
+    zo kan er onderscheid worden gemaakt tussen al verwerkte treinen en nieuwe treinen.
+    """
     valid_arrivals = []
     try:
-        response = requests.get(IRAIL_LIVEBOARD_URL, params={'id': station_id, 'arrdep': 'arrival', 'format': 'json'}, timeout=10)
+        response = requests.get(URL_I_JSON_IRAIL_LIVEBOARD, params={'id': station_id, 'arrdep': 'arrival', 'format': 'json'}, timeout=10)
         response.raise_for_status()
         
         for arr in response.json().get('arrivals', {}).get('arrival', []):
@@ -155,301 +245,237 @@ def fetch_arrivals(station_id, start_timestamp, end_timestamp, processed_trains)
             planned_time = int(arr.get('time', 0))
             actual_time = planned_time + int(arr.get('delay', 0))
             
-            if start_timestamp <= actual_time <= end_timestamp:
+            # trein binnen window?
+            if current_time <= actual_time <= end_timestamp:
                 unique_train_id = f"{station_id}_{vehicle}_{planned_time}"
-                if unique_train_id not in processed_trains:
-                    processed_trains.add(unique_train_id)
+                
+                # trein al verwerkt in vorige runs?
+                if unique_train_id not in processed_trains_dict:
+                    processed_trains_dict[unique_train_id] = current_time
                     valid_arrivals.append(actual_time)
+                    
         return valid_arrivals
     except Exception:
         return []
 
-def find_nmbs_location_key(station_name, lat, lon, cursor):
-    cursor.execute("SELECT LocationKey, Zipcode, Municipality, MainMunicipality FROM DimLocation")
-    dim_cache = cursor.fetchall()
-    
-    stat_clean = station_name.strip().lower()
-    stat_parts = set([p.strip() for p in re.split(r'[-/ ]', stat_clean) if p.strip()])
+def match_station_location(station_name, lat, lon, dim_cache, current_idx=0, total_idx=0):
+    """
+    Complexe matching-engine om de juiste LocationKey te vinden voor een NMBS station, op basis van naam en als fallback geolocatie.
+    Geolocatie dient als fallback omdat dit traag is en onze server kan IP-bannen als we te vaak requests sturen:
+        Per request minimum 1 seconde (hier 2 voor zekerheid) wachten voor een totaal aan 125 stations is gewoon te veel.     
+    """
+    stat_parts, stat_clean = clean_and_split(station_name)
 
     def trigger_fallback(reason):
-        log_message(f"Fallback getriggerd voor station: {station_name} ({reason})", "WAARSCHUWING")
+        sys.stdout.write('\r' + ' ' * 100 + '\r')
+        sys.stdout.flush()
+        
+        log_message(f"Fallback voor: {station_name} - {reason}", "WAARSCHUWING")
+        
+        if total_idx > 0:
+            sys.stdout.write(f"\r{Color.CYAN}[{current_idx}/{total_idx}]{Color.RESET} Voortgang... ")
+            sys.stdout.flush()
+        
         try:
-            time.sleep(3) 
+            time.sleep(2) 
             geolocator = Nominatim(user_agent="depi_nmbs_scraper_g07")
             location = geolocator.reverse(f"{lat}, {lon}", exactly_one=True, timeout=10)
             
             if location and 'address' in location.raw:
                 postcode = location.raw['address'].get('postcode')
                 if postcode:
-                    loc_map = get_location_keys([postcode], cursor)
-                    return loc_map.get(postcode)
-        except Exception as e:
-            log_message(f"Geopy fallback mislukt voor {station_name}: {e}", "FOUT")
+                    pc_candidates = [r for r in dim_cache if str(r.get('Zipcode', '')).strip() == str(postcode).strip()]
+                    
+                    if not pc_candidates: return None
+                    if len(pc_candidates) == 1: return pc_candidates[0]['LocationKey']
+                    
+                    best_pc_score = -1
+                    best_pc_key = pc_candidates[0]['LocationKey'] 
+                    for row in pc_candidates:
+                        score = calculate_match_score(stat_parts, stat_clean, row.get('Municipality', ''), row.get('MainMunicipality', ''))
+                        if score > best_pc_score:
+                            best_pc_score = score
+                            best_pc_key = row['LocationKey']
+                            
+                    return best_pc_key
+        except Exception:
+            pass 
         return None
 
-    matches = set([row[0] for row in dim_cache if row[2] and stat_clean == str(row[2]).lower()])
-    if len(matches) == 1: return list(matches)[0]
-    if len(matches) > 1: return trigger_fallback(f"Niveau 1: Meerdere matches ({len(matches)})")
-
-    matches = set([row[0] for row in dim_cache if row[3] and stat_clean == str(row[3]).lower()])
-    if len(matches) == 1: return list(matches)[0]
-    if len(matches) > 1: return trigger_fallback(f"Niveau 2: Meerdere matches ({len(matches)})")
-
-    matches = set()
+    candidates = []
     for row in dim_cache:
-        if row[2]:
-            mun_parts = set([p.strip() for p in re.split(r'[-/ ]', str(row[2]).lower()) if p.strip()])
-            if stat_parts.intersection(mun_parts):
-                matches.add(row[0])
-                
-    if len(matches) == 1: return list(matches)[0]
-    if len(matches) > 1: return trigger_fallback(f"Niveau 3: Meerdere matches ({len(matches)})")
+        score = calculate_match_score(stat_parts, stat_clean, row.get('Municipality', ''), row.get('MainMunicipality', ''))
+        if score > 0:
+            candidates.append({'key': row['LocationKey'], 'score': score, 'row': row})
 
-    matches = set()
-    for row in dim_cache:
-        if row[3]:
-            main_mun_parts = set([p.strip() for p in re.split(r'[-/ ]', str(row[3]).lower()) if p.strip()])
-            if stat_parts.intersection(main_mun_parts):
-                matches.add(row[0])
-                
-    if len(matches) == 1: return list(matches)[0]
-    if len(matches) > 1: return trigger_fallback(f"Niveau 4: Meerdere matches ({len(matches)})")
+    if not candidates:
+        return trigger_fallback("0 overlappende woorden gevonden")
 
-    return trigger_fallback("0 matches gevonden in DimLocation")
+    max_score = max(c['score'] for c in candidates)
+    best_candidates = [c for c in candidates if c['score'] == max_score]
 
-def write_to_csv(data_list):
-    file_exists = os.path.isfile(CSV_FILE)
-    try:
-        unique_data = {}
-        for d in data_list:
-            unique_data[(d['date'], d['time'], d['station_name'])] = d['count']
+    if len(best_candidates) == 1:
+        return best_candidates[0]['key']
 
-        with open(CSV_FILE, mode='a', newline='', encoding='utf-8') as f:
-            writer = csv.writer(f)
-            if not file_exists:
-                writer.writerow(["date", "time", "station_name", "count"])
-            writer.writerows([[k[0], k[1], k[2], v] for k, v in unique_data.items()])
-        log_message("CSV bijgewerkt.", "SUCCES")
-    except Exception as e:
-        log_message(f"Schrijven CSV mislukt: {e}", "FOUT")
+    tie_breakers = [c for c in best_candidates if c['row'].get('Municipality', '').strip().lower() == c['row'].get('MainMunicipality', '').strip().lower()]
+    if len(tie_breakers) == 1:
+        return tie_breakers[0]['key']
 
-def write_to_sqlite(data_list):
-    try:
-        unique_data = {}
-        for d in data_list:
-            unique_data[(d['date'], d['time'], d['station_name'])] = d['count']
+    return trigger_fallback(f"Ex aequo voor hoogste score ({max_score}) over {len(best_candidates)} mogelijke locaties")
 
-        with sqlite3.connect(DB_FILE) as connection:
-            connection.executemany(
-                'INSERT INTO train_arrivals (date, time, station_name, count) VALUES (?, ?, ?, ?)',
-                [(k[0], k[1], k[2], v) for k, v in unique_data.items()]
-            )
-        log_message("SQLite Database bijgewerkt.", "SUCCES")
-    except Exception as e:
-        log_message(f"Schrijven Database mislukt: {e}", "FOUT")
-
-def write_stations_to_dwh(stations):
-    load_dotenv()
-    try:
-        connection = mysql.connector.connect(
-            host=os.getenv("DB_HOST", "localhost"),
-            user=os.getenv("DB_USER"),
-            password=os.getenv("DB_PASS"),
-            database=os.getenv("DB_NAME")
-        )
-        cursor = connection.cursor()
-        
-        cursor.execute("SELECT NMBSStationKey FROM DimNMBSStation")
-        bestaande_stations = set(int(row[0]) for row in cursor.fetchall())
-
-        query_station = """
-            INSERT INTO DimNMBSStation (NMBSStationKey, StationName, LocationKey) 
-            VALUES (%s, %s, %s)
-            ON DUPLICATE KEY UPDATE StationName=VALUES(StationName), LocationKey=VALUES(LocationKey)
-        """
-        
-        nieuwe_stations_toegevoegd = 0
+def export_dim_nmbs(stations):
+    """
+    Dubbels vermeden door mode='w' (overschrijft altijd bestand).
+    Wordt enkel overschreven als er nieuwe geldige stations zijn gevonden (Dus nooit...). 
+    """
+    os.makedirs(os.path.dirname(FILE_IO_CSV_DIM_NMBS_STATION), exist_ok=True)
+    with open(FILE_IO_CSV_DIM_NMBS_STATION, mode='w', newline='', encoding='utf-8') as f:
+        writer = csv.writer(f)
+        writer.writerow(['NMBSStationKey', 'StationName', 'LocationKey'])
         for st in stations:
-            clean_station_id = int(str(st['id']).replace('BE.NMBS.', ''))
-            
-            if clean_station_id not in bestaande_stations:
-                loc_key = find_nmbs_location_key(st['name'], st['lat'], st['lon'], cursor)
-                cursor.execute(query_station, (clean_station_id, st['name'], loc_key))
-                nieuwe_stations_toegevoegd += 1
-            
-        connection.commit()
-        cursor.close()
-        connection.close()
-        
-        if nieuwe_stations_toegevoegd > 0:
-            log_message(f"DWH: {nieuwe_stations_toegevoegd} nieuwe NMBS stations bijgewerkt inclusief locaties.", "SUCCES")
-        else:
-            log_message("DWH: Alle NMBS stations waren al gekend. Opstart gecached.", "INFO")
-    except Exception as e:
-        log_message(f"DWH station update mislukt: {e}", "FOUT")
+            nmbs_key = clean_nmbs_key(st['id'])
+            writer.writerow([nmbs_key, st['name'], st.get('location_key', '')])
 
-def write_to_dwh(data_list):
-    load_dotenv()
-    try:
-        connection = mysql.connector.connect(
-            host=os.getenv("DB_HOST", "localhost"),
-            user=os.getenv("DB_USER"),
-            password=os.getenv("DB_PASS"),
-            database=os.getenv("DB_NAME")
-        )
-        cursor = connection.cursor()
-        
-        query_fact = """
-            INSERT IGNORE INTO FactNMBSArrivals (NMBSStationKey, DateKey, TimeKey, BlueBikeStationKey, ArrivalCount)
-            VALUES (%s, %s, %s, %s, %s)
-        """
-        
-        current_date_str = datetime.now().strftime("%Y%m%d")
-        
-        for d in data_list:
-            if d['count'] < 0 or d['date'] > current_date_str:
-                continue
-            
-            time_key_int = int(str(d['time']).replace(':', ''))
-            date_key_int = int(d['date'])
-            clean_station_id = int(str(d['station_id']).replace('BE.NMBS.', ''))
-                
-            cursor.execute(query_fact, (clean_station_id, date_key_int, time_key_int, int(d['bluebike_id']), d['count']))
+def export_fact_nmbs_arrivals(data):
+    """
+    Nieuwe data wordt altijd toegevoegd (want feitentabel).
+    Dubbele treinen al gefilterd in fetch_arrivals().
+    """
+    file_exists = os.path.isfile(FILE_O_CSV_FACT_NMBS_ARRIVALS)
+    os.makedirs(os.path.dirname(FILE_O_CSV_FACT_NMBS_ARRIVALS), exist_ok=True)
+    
+    with open(FILE_O_CSV_FACT_NMBS_ARRIVALS, mode='a', newline='', encoding='utf-8') as f:
+        writer = csv.writer(f)
+        if not file_exists:
+            writer.writerow(['NMBSStationKey', 'DateKey', 'TimeKey', 'BlueBikeStationKey', 'ArrivalCount'])
+        for row in data:
+            nmbs_key = clean_nmbs_key(row['station_id'])
+            bb_key = re.sub(r'\D', '', str(row['bluebike_id']))
+            writer.writerow([nmbs_key, row['date'], row['time'], bb_key, row['count']])
 
-        connection.commit()
-        cursor.close()
-        connection.close()
-        log_message("DWH: Aankomsten bijgewerkt (inclusief BlueBikeStationKey).", "SUCCES")
-    except Exception as e:
-        log_message(f"DWH aankomsten update mislukt: {e}", "FOUT")
+def export_processed_trains(filepath, processed_dict):
+    """
+    Cache van recente treinen (3uur) wordt aangevuld in JSON
+    JSON omdat datatypes behouden worden en de key-value structuur toepasselijk is hiervoor.
+    """
+    os.makedirs(os.path.dirname(filepath), exist_ok=True)
+    with open(filepath, 'w', encoding='utf-8') as f:
+        json.dump(processed_dict, f)
 
 if __name__ == "__main__":
-    script_start_tijd = time.time()
+    script_start_time = time.time()
 
     parser = argparse.ArgumentParser(
         usage=f"python nmbs.py {Color.RESET}[{Color.CYAN}Options{Color.RESET}]",
-        description=f"{Color.BLUE}Train Arrival Scraper{Color.RESET}: Haalt trein aankomsten op met ingestelde cycli.",
+        description=f"{Color.BLUE}Train Arrival Scraper{Color.RESET}: Haalt trein aankomsten op en slaat op in CSV formaat.",
     )
     
-    parser.add_argument("--csv", action="store_true", help="sla data op in CSV formaat.")
-    parser.add_argument("--db", action="store_true", help="sla data op in SQLite Database formaat.")
-    parser.add_argument("--dwh", action="store_true", help="sla data op in het Data Warehouse (MariaDB).")
     parser.add_argument("-q", "--quiet", action="store_true", help="onderdruk alle terminal output.")
-    parser.add_argument("-bc", "--bluebike-csv", type=str, default=None, help="pad naar de input bluebike CSV.")
-    parser.add_argument("-bd", "--bluebike-db", type=str, default=None, help="pad naar de input bluebike DB.")
-    parser.add_argument("-i", "--interval", type=int, default=1800, help="interval tussen updates, in seconden (default: 1800).")
     parser.add_argument("-w", "--window", type=int, default=3600, help="zoekvenster in de toekomst, in sec (default: 3600).")
-    parser.add_argument("-sd", "--start-date", type=str, help="startdatum 1e cyclus (YYYYMMDD).")
-    parser.add_argument("-st", "--start-time", type=str, help="starttijd 1e cyclus (HH:MM).")
-    parser.add_argument("-s", "--single-run", action="store_true", help="voer het script slechts één keer uit en stop daarna.")
 
     args = parser.parse_args()
 
     if args.quiet:
         sys.stdout = open(os.devnull, 'w')
 
-    use_csv = args.csv or not (args.csv or args.db)
-    use_db = args.db or not (args.csv or args.db)
-    use_dwh = args.dwh
-
     print(f"\n{Color.BLUE}+==============+\n| ╔╗╔╔╦╗╔╗ ╔═╗ |\n| ║║║║║║╠╩╗╚═╗ |\n| ╝╚╝╩ ╩╚═╝╚═╝ |\n+==============+{Color.RESET}\n")
-    if args.single_run:
-        print(f"{Color.BLUE}[INFO]{Color.RESET} Single-run.\n")
 
-    if use_db: 
-        setup_database()
+    log_message("Dimensiedata inladen...", "INFO")
+    dim_location_cache = load_dim_location(FILE_I_CSV_DIM_LOCATION)
+    bike_stations = load_bluebike_stations(FILE_I_CSV_DIM_BLUEBIKE_STATION)
+    nmbs_station_cache = load_nmbs_cache(FILE_IO_CSV_DIM_NMBS_STATION)
+    log_message(f"Aantal locaties:                 {len(dim_location_cache)}", "RESULTAAT")
+    log_message(f"Aantal Blue-Bike-stations:       {len(bike_stations)}", "RESULTAAT")
+    log_message(f"Aantal NMBS-stations uit cache:  {len(nmbs_station_cache)}", "RESULTAAT")
+    print()
 
-    log_message("Treinstations filteren...", "INFO")
-    
-    strict_csv = args.bluebike_csv is not None
-    strict_db = args.bluebike_db is not None
-    csv_path = args.bluebike_csv if strict_csv else DEFAULT_BB_CSV
-    db_path = args.bluebike_db if strict_db else DEFAULT_BB_DB
-    
-    bike_stations = read_bike_data(csv_path, db_path, strict_csv, strict_db)
+    log_message(f"Treinstations filteren (op straal van {SEARCH_RADIUS_M})M...", "INFO")
     train_stations = fetch_train_stations()
-    filtered_stations = filter_stations_by_radius(train_stations, bike_stations, RADIUS_M)
+    filtered_stations = filter_stations_by_radius(train_stations, bike_stations, SEARCH_RADIUS_M)
+    log_message(f"Aantal NMBS-stations:            {len(train_stations)}", "RESULTAAT")
+    log_message(f"Aantal geldige NMBS-stations:    {len(filtered_stations)}", "RESULTAAT")
+    print()
+
+    current_station_keys = {clean_nmbs_key(s['id']) for s in filtered_stations}
+    filtered_are_unknown = current_station_keys.issubset(set(nmbs_station_cache.keys()))
     
-    log_message(f"{len(filtered_stations)} treinstations gevonden met een Blue-bike station op minder dan {RADIUS_M}m.", "RESULTAAT")
+    log_message("Stations in cache controleren...", "INFO")
+    if filtered_are_unknown and nmbs_station_cache:
+        log_message("Alle stations gekend in cache: adresberekening overslaan.", "SUCCES")
+        needs_recalculating = False
+    else:
+        log_message("Nieuwe/ontbrekende stations: alle locaties herberekenen...", "WAARSCHUWING")
+        needs_recalculating = True
+    print()
 
-    if use_dwh and filtered_stations:
-        write_stations_to_dwh(filtered_stations)
-
-    if args.start_date or args.start_time:
-        date_str = args.start_date or datetime.now().strftime("%Y%m%d")
-        time_str = args.start_time or datetime.now().strftime("%H:%M")
-        
-        try:
-            target_time = datetime.strptime(f"{date_str} {time_str}", "%Y%m%d %H:%M")
-            wait_time = (target_time - datetime.now()).total_seconds()
-            
-            if wait_time > 0:
-                log_message(f"Wachten tot opgegeven starttijd: {target_time.strftime('%Y-%m-%d %H:%M:%S')}", "INFO")
-                print(f"Dit duurt nog {int(wait_time)} seconden...")
-                time.sleep(wait_time)
-                script_start_tijd = time.time()
-            else:
-                log_message(f"Opgegeven starttijd ({target_time.strftime('%Y-%m-%d %H:%M')}) ligt in het verleden. Script start.", "WAARSCHUWING")
-                script_start_tijd = target_time.timestamp()
-        except ValueError:
-            log_message("Ongeldig formaat voor --start-date of --start-time. Gebruik respectievelijk YYYYMMDD en HH:MM.", "FOUT")
-            sys.exit(1)
-
-    processed_trains = set()
-    next_run = script_start_tijd
+    current_time = script_start_time
+    
+    log_message("Aankomsten cache inladen...", "INFO")
+    processed_trains_dict = load_processed_trains(FILE_IO_JSON_TRAIN_CACHE, current_time)
+    log_message(f"Aantal recente treinen in cache: {len(processed_trains_dict)}", "RESULTAAT")
 
     try:
-        while True:
-            current_time = next_run
-            end_time = current_time + args.window
-            start_str = datetime.fromtimestamp(current_time).strftime('%H:%M:%S')
-            end_str = datetime.fromtimestamp(end_time).strftime('%H:%M:%S')
-            huidige_kloktijd_str = datetime.now().strftime('%H:%M:%S')
-            
-            print(f"\n{Color.BOLD}========================================================={Color.RESET}")
-            print(f"{Color.YELLOW}[{huidige_kloktijd_str}]{Color.RESET} Aankomsten zoeken tussen {start_str} en {end_str}...")
-            
-            new_grouping = defaultdict(int)
-            new_train_count = 0
-            
-            for index, station in enumerate(filtered_stations, 1):
-                arrival_times = fetch_arrivals(station['id'], current_time, end_time, processed_trains)
-                
-                for timestamp in arrival_times:
-                    dt = datetime.fromtimestamp(timestamp)
-                    for bb_id in station['bluebike_ids']:
-                        key = (dt.strftime("%Y%m%d"), dt.strftime("%H:%M:%S"), station['id'], station['name'], bb_id)
-                        new_grouping[key] += 1
-                    new_train_count += 1
-                
-                sys.stdout.write(f"\r{Color.CYAN}[{index}/{len(filtered_stations)}]{Color.RESET} Voortgang... ")
-                sys.stdout.flush()
-                
-            print()
-            log_message(f"Data ophalen afgerond. {new_train_count} nieuwe treinen verwerkt.", "INFO")
+        end_time = current_time + args.window
+        start_str = datetime.fromtimestamp(current_time).strftime('%H:%M:%S')
+        end_str = datetime.fromtimestamp(end_time).strftime('%H:%M:%S')
+        huidige_kloktijd_str = datetime.now().strftime('%H:%M:%S')
+        
+        print(f"\n{Color.BOLD}==========================================================={Color.RESET}")
+        print(f"{Color.YELLOW}[{huidige_kloktijd_str}]{Color.RESET} Aankomsten zoeken tussen {start_str} en {end_str}...")
+        
+        new_grouping = defaultdict(int)
+        new_train_count = 0
+        unique_stations_to_write = {}
+        
+        for index, station in enumerate(filtered_stations, 1):
+            sys.stdout.write(f"\r{Color.CYAN}[{index}/{len(filtered_stations)}]{Color.RESET} Voortgang... ")
+            sys.stdout.flush()
 
-            processed_data = [{'date': d, 'time': t, 'station_id': sid, 'station_name': st, 'bluebike_id': bb_id, 'count': c} 
-                              for (d, t, sid, st, bb_id), c in new_grouping.items()]
-
-            if processed_data:
-                if use_csv: write_to_csv(processed_data)
-                if use_db:  write_to_sqlite(processed_data)
-                if use_dwh: write_to_dwh(processed_data)
-            else:
-                log_message("Geen nieuwe treinen binnen tijdsvenster.", "INFO")
-
-            if not args.single_run:
-                next_run += args.interval
-                sleep_duration = next_run - time.time()
+            if station['id'] not in unique_stations_to_write:
+                station_key_clean = clean_nmbs_key(station['id'])
                 
-                if sleep_duration > 0:
-                    log_message(f"Wachten voor {round(sleep_duration, 2)} seconden...", "INFO")
-                    time.sleep(sleep_duration)
+                if needs_recalculating:
+                    station['location_key'] = match_station_location(
+                        station['name'], 
+                        station['lat'], 
+                        station['lon'], 
+                        dim_location_cache, 
+                        current_idx=index, 
+                        total_idx=len(filtered_stations)
+                    )
                 else:
-                    log_message("Achterstand gedetecteerd. Direct verdergaan met het volgende aaneengesloten zoekvenster...", "WAARSCHUWING")
-            else:
-                print(f"{Color.BLUE}[INFO]{Color.RESET} Single-run: script beëindigd.")
-                break
+                    station['location_key'] = nmbs_station_cache.get(station_key_clean, '')
+                    
+                unique_stations_to_write[station['id']] = station
+
+            arrival_times = fetch_arrivals(station['id'], current_time, end_time, processed_trains_dict)
+            
+            for timestamp in arrival_times:
+                dt = datetime.fromtimestamp(timestamp)
+                for bb_id in station['bluebike_ids']:
+                    key = (dt.strftime("%Y%m%d"), dt.strftime("%H:%M:%S"), station['id'], station['name'], bb_id)
+                    new_grouping[key] += 1
+                new_train_count += 1
+
+        print(f"\n{Color.BOLD}==========================================================={Color.RESET}")
+        print()
+        log_message("Data ophalen en verwerken voltooid.", "INFO")
+        log_message(f"Aantal nieuwe treinen verwerkt:  {new_train_count}", "RESULTAAT")
+
+        processed_data = [{'date': d, 'time': t, 'station_id': sid, 'station_name': st, 'bluebike_id': bb_id, 'count': c} 
+                            for (d, t, sid, st, bb_id), c in new_grouping.items()]
+
+        if needs_recalculating:
+            export_dim_nmbs(list(unique_stations_to_write.values()))
+            log_message("DimNMBSStation.csv geüpdatet.", "SUCCES")
+            
+        if processed_data:
+            export_fact_nmbs_arrivals(processed_data)
+            log_message("Nieuwe aankomsten weggeschreven naar FactNMBSArrivals.csv.", "SUCCES")
+        else:
+            log_message("Geen nieuwe treinen binnen tijdsvenster.", "INFO")
+
+        export_processed_trains(FILE_IO_JSON_TRAIN_CACHE, processed_trains_dict)
 
     except KeyboardInterrupt:
-            print(f"\n{Color.YELLOW}[INFO]{Color.RESET} Script gestopt door gebruiker.")
+        log_message("Script gestopt door gebruiker", "INFO")
