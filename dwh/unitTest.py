@@ -2,35 +2,34 @@ import os
 import unittest
 import pandas as pd
 from sqlalchemy import create_engine
+from dotenv import load_dotenv
 
 class TestDataImport(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         # Databaseconfiguratie
-        cls.db_config = {
-            'user': os.getenv("DB_USER"),
-            'password': os.getenv("DB_PASS"),
-            'host': os.getenv("DB_HOST"),
-            'database': os.getenv("DB_NAME")
-        }
+        load_dotenv()
+        user = os.getenv("DB_USER")
+        password = os.getenv("DB_PASS")
+        host = os.getenv("DB_HOST")
+        database = os.getenv("DB_NAME")
 
         # CSV-bestanden
-        cls.bluebike_file = 'repository/data/bluebike/DimBlueBikeStation.csv'
-        cls.nmbs_file = 'repository/data/nmbs/DimNMBSStation.csv'
-        cls.weerdata_file = 'repository/data/weerdata/wekelijkseWeerdata.csv'
-        cls.fietsvergoedingen_file = 'repository/data/gmail_Fietsvergoedingen/gevalideerde_aanvragen.csv'
+        cls.bluebike_file = '../../repository/data/bluebike/DimBlueBikeStation.csv'
+        cls.nmbs_file = '../../repository/data/nmbs/nmbs.csv'
+        cls.weerdata_file = '../..repository/data/weerdata/wekelijkseWeerdata.csv'
+        cls.fietsvergoedingen_file = '../../repository/data/gmail_Fietsvergoedingen/gevalideerde_aanvragen.csv'
 
         # Databaseconnectie
-        try:
-            cls.connection = f"mysql+pymysql://{user}:{password}@{host}:3306/{database}"
-            cls.cursor = cls.connection.cursor()
-        except Error as e:
-            raise Exception(f"Fout bij verbinden met database: {e}")
+        connection_url = f"mysql+pymysql://{user}:{password}@{host}:3306/{database}"
+        engine = create_engine(connection_url)
+        cls.connection = engine.connect()
+        cls.cursor = cls.connection.connection.cursor()
 
     @classmethod
     def tearDownClass(cls):
         # Sluit de databaseconnectie
-        if cls.connection.is_connected():
+        if hasattr(cls, 'connection') and cls.connection:
             cls.cursor.close()
             cls.connection.close()
 
@@ -96,4 +95,3 @@ class TestDataImport(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
-
