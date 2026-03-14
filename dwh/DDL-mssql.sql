@@ -19,13 +19,13 @@ DROP TABLE IF EXISTS DimBlueBikeStation;
 DROP TABLE IF EXISTS DimStudent;
 DROP TABLE IF EXISTS DimEmployee;
 DROP TABLE IF EXISTS DimCountingPoint;
+DROP TABLE IF EXISTS DimWeatherStation;
 
 DROP TABLE IF EXISTS DimLocation;
 DROP TABLE IF EXISTS DimDate;
 DROP TABLE IF EXISTS DimTime;
 DROP TABLE IF EXISTS DimTransport;
 DROP TABLE IF EXISTS DimDepartment;
-DROP TABLE IF EXISTS DimWeatherStation;
 
 
 -- ==========================================
