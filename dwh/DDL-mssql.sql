@@ -33,7 +33,7 @@ DROP TABLE IF EXISTS DimWeatherStation;
 -- ==========================================
 
 CREATE TABLE DimLocation (
-    LocationKey INT PRIMARY KEY,
+    LocationKey BIGINT PRIMARY KEY,
     Zipcode VARCHAR(20),
     Province VARCHAR(100),
     MainMunicipality VARCHAR(100),
@@ -94,7 +94,7 @@ CREATE TABLE DimWeatherStation (
     Latitude DECIMAL(9, 6),
     Longitude DECIMAL(9, 6),
     Altitude DECIMAL(8, 2),
-    LocationKey INT,
+    LocationKey BIGINT,
     FOREIGN KEY (LocationKey) REFERENCES DimLocation(LocationKey)
 );
 
@@ -106,7 +106,7 @@ CREATE TABLE DimWeatherStation (
 CREATE TABLE DimNMBSStation (
     NMBSStationKey INT PRIMARY KEY,
     StationName VARCHAR(255),
-    LocationKey INT,
+    LocationKey BIGINT,
     FOREIGN KEY (LocationKey) REFERENCES DimLocation(LocationKey)
 );
 
@@ -119,7 +119,7 @@ CREATE TABLE DimBlueBikeStation (
     Capacity INT,
     MinRate DECIMAL(10, 2),
     MinRateEbike DECIMAL(10, 2),
-    LocationKey INT,
+    LocationKey BIGINT,
     FOREIGN KEY (LocationKey) REFERENCES DimLocation(LocationKey)
 );
 
@@ -128,7 +128,7 @@ CREATE TABLE DimEmployee (
     EmployeeID VARCHAR(50),
     [Faculty/Departement] VARCHAR(255),
     [Main Campus] VARCHAR(255),
-    LocationKey INT,
+    LocationKey BIGINT,
     FOREIGN KEY (LocationKey) REFERENCES DimLocation(LocationKey)
 );
 
@@ -138,7 +138,7 @@ CREATE TABLE DimStudent (
     ResponseID VARCHAR(100),
     Workplace VARCHAR(255),
     travelType VARCHAR(100),
-    LocationKey INT,
+    LocationKey BIGINT,
     FOREIGN KEY (LocationKey) REFERENCES DimLocation(LocationKey)
 );
 
@@ -157,7 +157,7 @@ CREATE TABLE DimCountingPoint (
     Domain_id VARCHAR(50),
     Domain_name VARCHAR(255),
     Description VARCHAR(MAX),
-    LocationKey INT,
+    LocationKey BIGINT,
     FOREIGN KEY (LocationKey) REFERENCES DimLocation(LocationKey)
 );
 
