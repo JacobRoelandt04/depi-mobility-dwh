@@ -1,42 +1,50 @@
-from mariadb import connect
-
-
+import pyodbc
 import numpy as np
 import pandas as pd
 from rdflib import Graph
 from geopy.geocoders import Nominatim
 from geopy.extra.rate_limiter import RateLimiter
 
-from time import sleep
+from dotenv import load_dotenv
+import os
 
 def verbind_met_databank():
-    # databank gegevens
-    db_config={
-        'host': 'localhost',
-        'port': 3306,
-        'user': 'dwh',
-        'password': 'pwd',
-        'database': 'DWH',
+    load_dotenv()
+
+    db_config = {
+        'server': os.getenv('DB_HOST', 'localhost'),
+        'port': int(os.getenv('DB_PORT', 1433)),
+        'user': os.getenv('DB_USER'),
+        'password': os.getenv('DB_PASSWORD'),
+        'database': os.getenv('DB_NAME'),
+        'driver': '{ODBC Driver 18 for SQL Server}'
     }
 
     try:
-        # verbind met databank
-        db=connect(**db_config)
+        connection_string = (
+            f"DRIVER={db_config['driver']};"
+            f"SERVER={db_config['server']},{db_config['port']};"
+            f"DATABASE={db_config['database']};"
+            f"UID={db_config['user']};"
+            f"PWD={db_config['password']};"
+            f"TrustServerCertificate=yes;"
+        )
+
+        db = pyodbc.connect(connection_string)
         return db.cursor()
 
-
+    except pyodbc.Error as e:
+        print(f'Error connecting to the SQL Server database: {e}')
+        return None
     except Exception as e:
-        return (f'Error connecting to the SQL Server database: {e}')
+        print(f'Unexpected error: {e}')
+        return None
 
 def haal_weerdata_van_db(cursor):
     cursor.execute('select * from FactMeteo;')
-    # temp data van csv
-    #return pd.read_csv('all.csv')
 
 def haal_stationsdata_van_db(cursor):
     cursor.execute('select * from DimWeatherStation;')
-    # temp data van csv
-    #return pd.read_csv('./aws_station.csv')
 
 def voeg_provincie_toe_aan_nieuwe_stations(nieuwe_stations):
     #geef station provincie
@@ -113,7 +121,7 @@ SELECT
     cursor.connection.commit()
 
 def geef_provincie_data():
-    provincies=pd.read_excel('zipcodes_num_nl_2025.xls')
+    provincies=pd.read_excel('../../data/zipcodes_num_nl_2025.xls')
     return provincies
 
 
@@ -128,7 +136,7 @@ if __name__ == "__main__":
     oude_data = pd.DataFrame(cursor.fetchall())
     haal_stationsdata_van_db(cursor)
     station =  cursor.fetchall()
-    nieuwe_data = pd.read_csv('weerdata.csv')
+    nieuwe_data = pd.read_csv('../../data/weerdata/wekelijkseWeerdata.csv')
 
     station=pd.DataFrame(station)
 
