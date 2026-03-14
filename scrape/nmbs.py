@@ -389,7 +389,7 @@ if __name__ == "__main__":
     log_message(f"Aantal NMBS-stations uit cache:  {len(nmbs_station_cache)}", "RESULTAAT")
     print()
 
-    log_message(f"Treinstations filteren (op straal van {SEARCH_RADIUS_M})M...", "INFO")
+    log_message(f"Treinstations filteren (op straal van {SEARCH_RADIUS_M}m)...", "INFO")
     train_stations = fetch_train_stations()
     filtered_stations = filter_stations_by_radius(train_stations, bike_stations, SEARCH_RADIUS_M)
     log_message(f"Aantal NMBS-stations:            {len(train_stations)}", "RESULTAAT")
