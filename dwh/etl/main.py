@@ -1,8 +1,11 @@
 import os
 import sys
+from seed_time_date import check_and_seed_time_date
 from etl_location import load_dim_location
 from etl_bluebike import load_dim_bluebike, load_fact_bluebike
 from etl_nmbs import load_dim_nmbs, load_fact_nmbs
+from etl_countings import load_dim_counting_point, load_fact_countings
+from etl_meteo import load_fact_meteo
 
 class Color:
     GREEN = '\033[92m'
@@ -16,14 +19,16 @@ class Color:
 
 #Paden
 project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DIM_LOCATION = os.path.join(project_root, "data", "DimLocation.csv")
-DIM_BLUEBIKE_STATION = os.path.join(project_root, "data", "bluebike", "DimBlueBikeStation.csv")
-FACT_BLUEBIKE_AVAILABILITY = os.path.join(project_root, "data", "bluebike", "FactBlueBikeAvailability.csv")
-DIM_NMBS_STATION = os.path.join(project_root, "data", "nmbs", "DimNMBSStation.csv")
-FACT_NMBS_Arrivals = os.path.join(project_root, "data", "nmbs", "FactNMBSArrivals.csv")
+FILE_I_CSV_DIM_LOCATION = os.path.join(project_root, "data", "DimLocation.csv")
+FILE_I_CSV_DIM_BLUEBIKE_STATION = os.path.join(project_root, "data", "bluebike", "DimBlueBikeStation.csv")
+FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY = os.path.join(project_root, "data", "bluebike", "FactBlueBikeAvailability.csv")
+FILE_I_CSV_DIM_NMBS_STATION = os.path.join(project_root, "data", "nmbs", "DimNMBSStation.csv")
+FILE_I_CSV_FACT_NMBS_Arrivals = os.path.join(project_root, "data", "nmbs", "FactNMBSArrivals.csv")
+FILE_I_CSV_TELPALEN_COMPLEET_V4 = os.path.join(project_root, "data", "telpalen", "telpalen_compleet_v4.csv")
+FILE_I_CSV_WEKELIJKSE_WEERDATA = os.path.join(project_root, "data", "weerdata", "wekelijkseWeerdata.csv")
 
 def log_message(message, type="INFO", newline_prepend=0, newline_append=0):
-    colors = {"INFO": Color.BLUE, "FOUT": Color.RED, "WAARSCHUWING": Color.YELLOW, "SUCCES": Color.GREEN, "LADEN": Color.PURPLE}
+    colors = {"INFO": Color.BLUE, "FOUT": Color.RED, "WAARSCHUWING": Color.YELLOW, "SUCCES": Color.GREEN, "LADEN": Color.CYAN}
     sys.stdout.write('\r' + ' ' * 80 + '\r')
     sys.stdout.flush()
     print(f"{"\n" * newline_prepend}{colors.get(type, Color.RESET)}[{type}]{Color.RESET} {message}{"\n" * newline_append}")
@@ -31,20 +36,34 @@ def log_message(message, type="INFO", newline_prepend=0, newline_append=0):
 def run_dwh_update():
     log_message("DWH update gestart...", "INFO", 0, 1)
     
-    log_message(os.path.basename(DIM_LOCATION), "LADEN")
-    load_dim_location(DIM_LOCATION)
+    # DIM
+    log_message("DimDate en DimTime Checken", "INFO")
+    check_and_seed_time_date(start_year=2015, end_year=2030)
 
-    log_message(os.path.basename(DIM_BLUEBIKE_STATION), "LADEN")
-    load_dim_bluebike(DIM_BLUEBIKE_STATION)
+    log_message(os.path.basename(FILE_I_CSV_DIM_LOCATION), "LADEN")
+    load_dim_location(FILE_I_CSV_DIM_LOCATION)
+
+    log_message(os.path.basename(FILE_I_CSV_DIM_BLUEBIKE_STATION), "LADEN")
+    load_dim_bluebike(FILE_I_CSV_DIM_BLUEBIKE_STATION)
     
-    log_message(os.path.basename(DIM_NMBS_STATION), "LADEN")
-    load_dim_nmbs(DIM_NMBS_STATION)
+    log_message(os.path.basename(FILE_I_CSV_DIM_NMBS_STATION), "LADEN")
+    load_dim_nmbs(FILE_I_CSV_DIM_NMBS_STATION)
     
-    log_message(os.path.basename(FACT_BLUEBIKE_AVAILABILITY), "LADEN")
-    load_fact_bluebike(FACT_BLUEBIKE_AVAILABILITY)
+    log_message(os.path.basename(FILE_I_CSV_TELPALEN_COMPLEET_V4), "LADEN")
+    load_dim_counting_point(FILE_I_CSV_TELPALEN_COMPLEET_V4)
+
+    # FACT
+    log_message(os.path.basename(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY), "LADEN")
+    load_fact_bluebike(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY)
     
-    log_message(os.path.basename(FACT_NMBS_Arrivals), "LADEN")
-    load_fact_nmbs(FACT_NMBS_Arrivals)
+    log_message(os.path.basename(FILE_I_CSV_FACT_NMBS_Arrivals), "LADEN")
+    load_fact_nmbs(FILE_I_CSV_FACT_NMBS_Arrivals)
+
+    log_message(os.path.basename(FILE_I_CSV_TELPALEN_COMPLEET_V4), "LADEN")
+    load_fact_countings(FILE_I_CSV_TELPALEN_COMPLEET_V4)
+
+    log_message(os.path.basename(FILE_I_CSV_WEKELIJKSE_WEERDATA), "LADEN")
+    load_fact_meteo(FILE_I_CSV_WEKELIJKSE_WEERDATA)
     
     log_message("DWH update voltooid", "SUCCES", 1)
 

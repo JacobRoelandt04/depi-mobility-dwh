@@ -1,5 +1,9 @@
+# BELANGRIJK
+# Dit script hoort maar 1 keer uitgevoerd te worden bij creatie van de DWH, daarna nooit meer
+# Het staat wel in de main.py, maar dat is veilig want het checkt eerst of DimDate en DimTime al gevuld zijn
 import pandas as pd
 from datetime import datetime, timedelta
+from sqlalchemy import text
 from db_config import get_engine
 import calendar
 
@@ -30,7 +34,6 @@ def seed_dim_time():
     
     with engine.begin() as conn:
         print("Wegschrijven naar database (dit duurt een paar seconden)...")
-        # Omdat de tabel leeg is, kunnen we append gebruiken
         df_time.to_sql('DimTime', conn, if_exists='append', index=False, chunksize=10000)
     print("DimTime is succesvol gevuld!")
 
@@ -72,7 +75,7 @@ def seed_dim_date(start_year=2015, end_year=2030):
             'Year': current_date.year,
             'month_year': current_date.strftime('%m-%Y'),
             'MMYYYY': current_date.strftime('%m%Y'),
-            'is_holiday': 0 # We zetten dit standaard op 0 (False), je kunt feestdagen later updaten
+            'is_holiday': 0 
         })
         current_date += delta
 
@@ -83,6 +86,19 @@ def seed_dim_date(start_year=2015, end_year=2030):
         df_date.to_sql('DimDate', conn, if_exists='append', index=False, chunksize=1000)
     print("DimDate is succesvol gevuld!")
 
+def check_and_seed_time_date(start_year=2015, end_year=2030):
+    """Controleert of DimTime en DimDate leeg zijn. Zo ja, vul ze automatisch in."""
+    
+    with engine.connect() as conn:
+        time_count = conn.execute(text("SELECT COUNT(*) FROM DimTime")).scalar()
+        if time_count == 0:
+            print("DimTime is leeg. Generatie wordt gestart...")
+            seed_dim_time()
+            
+        date_count = conn.execute(text("SELECT COUNT(*) FROM DimDate")).scalar()
+        if date_count == 0:
+            print("DimDate is leeg. Generatie wordt gestart...")
+            seed_dim_date(start_year, end_year)
+
 if __name__ == "__main__":
-    seed_dim_time()
-    seed_dim_date()
+    check_and_seed_time_date()
