@@ -7,16 +7,18 @@ from rdflib import Graph
 from geopy.geocoders import Nominatim
 from geopy.extra.rate_limiter import RateLimiter
 
-from time import sleep
+from dotenv import load_dotenv
+import os
 
 def verbind_met_databank():
     # databank gegevens
+    load_dotenv()
     db_config={
-        'host': 'localhost',
-        'port': 3306,
-        'user': 'dwh',
-        'password': 'pwd',
-        'database': 'DWH',
+    'host': os.getenv('DB_HOST'),
+    'port': int(os.getenv('DB_PORT', 3306)),
+    'user': os.getenv('DB_USER'),
+    'password': os.getenv('DB_PASSWORD'),
+    'database': os.getenv('DB_NAME'),
     }
 
     try:
