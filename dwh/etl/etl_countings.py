@@ -6,7 +6,6 @@ engine = get_engine()
 
 def load_dim_counting_point(csv_path: str):
     """Laadt de unieke telpalen in DimCountingPoint (Upsert)"""
-    
     # puntkomma separator gebruiken
     df_bron = pd.read_csv(csv_path, sep=';', low_memory=False)
     
@@ -61,7 +60,6 @@ def load_dim_counting_point(csv_path: str):
 
 def load_fact_countings(csv_path: str):
     """Laadt de metingen in FactCountings (Insert Negeren)"""
-    print(f"Loading FactCountings from {csv_path}...")
     df_bron = pd.read_csv(csv_path, sep=';', low_memory=False)
 
     df_dim_counting = pd.read_sql("SELECT Counting_point_key, counting_point_id FROM DimCountingPoint", engine)
