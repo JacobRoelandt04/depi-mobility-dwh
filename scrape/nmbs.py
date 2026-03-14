@@ -165,7 +165,7 @@ def load_bluebike_stations(csv_path):
                 
         log_message(f"DimBlueBikeStation.csv ingeladen.", "SUCCES")
     except Exception as e:
-        log_message(f"DimBlueBikeStation.csv inladan mislukt: {e}", "FOUT")
+        log_message(f"DimBlueBikeStation.csv inladen mislukt: {e}", "FOUT")
         
     return bike_stations
 
@@ -453,7 +453,7 @@ if __name__ == "__main__":
             for timestamp in arrival_times:
                 dt = datetime.fromtimestamp(timestamp)
                 for bb_id in station['bluebike_ids']:
-                    key = (dt.strftime("%Y%m%d"), dt.strftime("%H:%M:%S"), station['id'], station['name'], bb_id)
+                    key = (dt.strftime("%Y%m%d"), dt.strftime("%H%M%S"), station['id'], station['name'], bb_id)
                     new_grouping[key] += 1
                 new_train_count += 1
 
