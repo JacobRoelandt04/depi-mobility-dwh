@@ -34,7 +34,7 @@ def seed_dim_time():
         df_time.to_sql('DimTime', conn, if_exists='append', index=False, chunksize=10000)
     print("DimTime is succesvol gevuld!")
 
-def seed_dim_date(start_year=2020, end_year=2030):
+def seed_dim_date(start_year=2015, end_year=2030):
     print(f"Start met genereren van datums tussen {start_year} en {end_year} voor DimDate...")
     dates = []
     
