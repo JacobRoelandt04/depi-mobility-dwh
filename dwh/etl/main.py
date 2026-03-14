@@ -6,6 +6,7 @@ from etl_bluebike import load_dim_bluebike, load_fact_bluebike
 from etl_nmbs import load_dim_nmbs, load_fact_nmbs
 from etl_countings import load_dim_counting_point, load_fact_countings
 from etl_meteo import load_fact_meteo
+from db_config import get_engine
 
 class Color:
     GREEN = '\033[92m'
@@ -31,39 +32,47 @@ def log_message(message, type="INFO", newline_prepend=0, newline_append=0):
     colors = {"INFO": Color.BLUE, "FOUT": Color.RED, "WAARSCHUWING": Color.YELLOW, "SUCCES": Color.GREEN, "LADEN": Color.CYAN}
     sys.stdout.write('\r' + ' ' * 80 + '\r')
     sys.stdout.flush()
-    print(f"{"\n" * newline_prepend}{colors.get(type, Color.RESET)}[{type}]{Color.RESET} {message}{"\n" * newline_append}")
+    # FIX: Gebruik enkele aanhalingstekens voor de '\n' binnen de f-string
+    pre = '\n' * newline_prepend
+    post = '\n' * newline_append
+    color = colors.get(type, Color.RESET)
+    print(f"{pre}{color}[{type}]{Color.RESET} {message}{post}")
 
+    
 def run_dwh_update():
+
+    engine = get_engine()
+
     log_message("DWH update gestart...", "INFO", 0, 1)
     
     # DIM
     log_message("DimDate en DimTime Checken", "INFO")
-    check_and_seed_time_date(start_year=2015, end_year=2030)
+    check_and_seed_time_date(engine)
 
     log_message(os.path.basename(FILE_I_CSV_DIM_LOCATION), "LADEN")
-    load_dim_location(FILE_I_CSV_DIM_LOCATION)
+    load_dim_location(FILE_I_CSV_DIM_LOCATION, engine)
 
     log_message(os.path.basename(FILE_I_CSV_DIM_BLUEBIKE_STATION), "LADEN")
-    load_dim_bluebike(FILE_I_CSV_DIM_BLUEBIKE_STATION)
+    #load_dim_bluebike(FILE_I_CSV_DIM_BLUEBIKE_STATION, engine)
     
     log_message(os.path.basename(FILE_I_CSV_DIM_NMBS_STATION), "LADEN")
-    load_dim_nmbs(FILE_I_CSV_DIM_NMBS_STATION)
+    #load_dim_nmbs(FILE_I_CSV_DIM_NMBS_STATION, engine)
     
     log_message(os.path.basename(FILE_I_CSV_TELPALEN_COMPLEET_V4), "LADEN")
-    load_dim_counting_point(FILE_I_CSV_TELPALEN_COMPLEET_V4)
+    load_dim_counting_point(FILE_I_CSV_TELPALEN_COMPLEET_V4, engine)
 
     # FACT
     log_message(os.path.basename(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY), "LADEN")
-    load_fact_bluebike(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY)
+    #load_fact_bluebike(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY, engine)
     
     log_message(os.path.basename(FILE_I_CSV_FACT_NMBS_Arrivals), "LADEN")
-    load_fact_nmbs(FILE_I_CSV_FACT_NMBS_Arrivals)
+    #load_fact_nmbs(FILE_I_CSV_FACT_NMBS_Arrivals, engine)
 
     log_message(os.path.basename(FILE_I_CSV_TELPALEN_COMPLEET_V4), "LADEN")
-    load_fact_countings(FILE_I_CSV_TELPALEN_COMPLEET_V4)
+    load_fact_countings(FILE_I_CSV_TELPALEN_COMPLEET_V4, engine)
 
     log_message(os.path.basename(FILE_I_CSV_WEKELIJKSE_WEERDATA), "LADEN")
-    load_fact_meteo(FILE_I_CSV_WEKELIJKSE_WEERDATA)
+    #load_fact_meteo(FILE_I_CSV_WEKELIJKSE_WEERDATA, engine)
     
     log_message("DWH update voltooid", "SUCCES", 1)
 

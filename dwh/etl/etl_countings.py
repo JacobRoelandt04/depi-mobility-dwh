@@ -1,96 +1,85 @@
 import pandas as pd
-from sqlalchemy import text
-from db_config import get_engine
 
-engine = get_engine()
-
-def load_dim_counting_point(csv_path: str):
-    """Laadt de unieke telpalen in DimCountingPoint (Upsert)"""
-    # puntkomma separator gebruiken
+def load_dim_counting_point(csv_path, engine):
+    """Laadt unieke telpalen in DimCountingPoint."""
     df_bron = pd.read_csv(csv_path, sep=';', low_memory=False)
     
-    # Unieke palen identificeren
+    # 1. Unieke palen identificeren
     df_final = df_bron.drop_duplicates(subset=['id']).copy()
 
-    # Foreign Key LocationKey ophalen
-    db_locaties = pd.read_sql("SELECT LocationKey, Zipcode, Municipality FROM DimLocation", engine)
-    df_final['PostalCode'] = df_final['PostalCode'].astype(str)
-    db_locaties['Zipcode'] = db_locaties['Zipcode'].astype(str)
-    
-    df_final = df_final.merge(db_locaties, left_on=['PostalCode', 'Municipality'], right_on=['Zipcode', 'Municipality'], how='inner')
+    # 2. Locatie matching
+    db_locs = pd.read_sql("SELECT LocationKey, Zipcode, Municipality FROM DimLocation", engine)
+    df_final['PostalCode'] = df_final['PostalCode'].astype(str).str.strip()
+    db_locs['Zipcode'] = db_locs['Zipcode'].astype(str).str.strip()
+    df_final['M_match'] = df_final['Municipality'].astype(str).str.lower().str.strip()
+    db_locs['M_match'] = db_locs['Municipality'].astype(str).str.lower().str.strip()
 
+    df_final = df_final.merge(db_locs, left_on=['PostalCode', 'M_match'], right_on=['Zipcode', 'M_match'], how='inner')
+
+    # 3. Transformaties en hernoemen naar DDL-namen
+    df_final['First_data'] = pd.to_datetime(df_final['firstData'], errors='coerce', utc=True).dt.strftime('%Y-%m-%d')
+    df_final['Directional'] = df_final['directional'].apply(lambda x: 1 if str(x).lower() in ['true', '1', 'yes'] else 0)
+    
     df_final = df_final.rename(columns={
-        'id': 'counting_point_id', 'customId': 'custom_id', 'name': 'counting_point_name',
-        'firstData': 'First_data', 'latitude': 'Latitude', 'longitude': 'Longitude', 
-        'granularity': 'Granularity', 'directional': 'Directional', 'domain_id': 'Domain_id',
-        'domain_name': 'Domain_name', 'description': 'Description', 'directionNameIN': 'Direction_name_in',
+        'id': 'counting_point_id', 
+        'customId': 'custom_id', 
+        'name': 'counting_point_name',
+        'latitude': 'Latitude', 
+        'longitude': 'Longitude', 
+        'granularity': 'Granularity',
+        'domain_id': 'Domain_id', 
+        'domain_name': 'Domain_name', 
+        'description': 'Description',
+        'directionNameIN': 'Direction_name_in', 
         'directionNameOUT': 'Direction_name_out'
     })
 
-    df_final['First_data'] = pd.to_datetime(df_final['First_data'], errors='coerce', utc=True).dt.date
-    df_final['Directional'] = df_final['Directional'].apply(lambda x: 1 if str(x).lower() in ['true', '1', 'yes'] else 0)
+    # Exacte kolomselectie voor DimCountingPoint
+    target_columns = [
+        'counting_point_id', 'custom_id', 'counting_point_name', 'Latitude', 'Longitude', 
+        'First_data', 'Granularity', 'Directional', 'Direction_name_in', 'Direction_name_out', 
+        'Domain_id', 'Domain_name', 'Description', 'LocationKey'
+    ]
+    
+    # 4. Alleen nieuwe records (Anti-join)
+    existing = pd.read_sql("SELECT counting_point_id FROM DimCountingPoint", engine)['counting_point_id'].astype(str).tolist()
+    df_to_load = df_final[~df_final['counting_point_id'].astype(str).isin(existing)]
 
-    kolommen = ['counting_point_id', 'custom_id', 'counting_point_name', 'Latitude', 'Longitude', 
-                'First_data', 'Granularity', 'Directional', 'Direction_name_in', 'Direction_name_out', 
-                'Domain_id', 'Domain_name', 'Description', 'LocationKey']
-    df_final = df_final[kolommen]
+    if not df_to_load.empty:
+        df_to_load[target_columns].to_sql('DimCountingPoint', engine, if_exists='append', index=False)
+        print(f"   [SUCCESS] DimCountingPoint bijgewerkt ({len(df_to_load)} rijen).")
 
-    with engine.begin() as conn:
-        df_final.to_sql('Stg_DimCountingPoint', conn, if_exists='replace', index=False)
-        
-        sql = """
-        MERGE DimCountingPoint AS target
-        USING Stg_DimCountingPoint AS source
-        ON (target.counting_point_id = source.counting_point_id)
-        WHEN MATCHED THEN
-            UPDATE SET 
-                custom_id = source.custom_id, counting_point_name = source.counting_point_name,
-                Latitude = source.Latitude, Longitude = source.Longitude, First_data = source.First_data,
-                Granularity = source.Granularity, Directional = source.Directional,
-                Direction_name_in = source.Direction_name_in, Direction_name_out = source.Direction_name_out,
-                Domain_id = source.Domain_id, Domain_name = source.Domain_name, 
-                Description = source.Description, LocationKey = source.LocationKey
-        WHEN NOT MATCHED THEN
-            INSERT (counting_point_id, custom_id, counting_point_name, Latitude, Longitude, First_data, Granularity, Directional, Direction_name_in, Direction_name_out, Domain_id, Domain_name, Description, LocationKey)
-            VALUES (source.counting_point_id, source.custom_id, source.counting_point_name, source.Latitude, source.Longitude, source.First_data, source.Granularity, source.Directional, source.Direction_name_in, source.Direction_name_out, source.Domain_id, source.Domain_name, source.Description, source.LocationKey);
-        """
-        conn.execute(text(sql))
-        conn.execute(text("DROP TABLE Stg_DimCountingPoint"))
-
-
-def load_fact_countings(csv_path: str):
-    """Laadt de metingen in FactCountings (Insert Negeren)"""
+def load_fact_countings(csv_path, engine):
+    """Laadt de feitelijke tellingen in FactCountings."""
     df_bron = pd.read_csv(csv_path, sep=';', low_memory=False)
 
-    df_dim_counting = pd.read_sql("SELECT Counting_point_key, counting_point_id FROM DimCountingPoint", engine)
+    # 1. Koppeltabel ophalen voor Surrogate Keys
+    df_dim = pd.read_sql("SELECT Counting_point_key, counting_point_id FROM DimCountingPoint", engine)
     
-    df_fact = df_bron.copy()
+    # 2. String-matching voor betrouwbare merge
+    df_bron['id_match'] = df_bron['id'].astype(str).str.strip()
+    df_dim['id_db_match'] = df_dim['counting_point_id'].astype(str).str.strip()
     
-    df_fact = df_fact.dropna(subset=['totalCounts'])
-    
-    df_fact['date_registration'] = pd.to_datetime(df_fact['date_registration'], errors='coerce')
-    df_fact = df_fact.dropna(subset=['date_registration'])
-    df_fact['DateKey'] = df_fact['date_registration'].dt.strftime('%Y%m%d').astype(int)
-    
-    df_fact['id'] = df_fact['id'].astype(str)
-    df_dim_counting['counting_point_id'] = df_dim_counting['counting_point_id'].astype(str)
-    df_fact = df_fact.merge(df_dim_counting, left_on='id', right_on='counting_point_id', how='inner')
-    
-    df_fact = df_fact[['Counting_point_key', 'DateKey', 'directionINCounts', 'directionOUTCounts', 'totalCounts']]
-    df_fact.columns = ['Counting_point_key', 'DateKey', 'Direction_in_counts', 'Direction_out_counts', 'Total_counts']
+    df_fact = df_bron.merge(df_dim, left_on='id_match', right_on='id_db_match', how='inner')
 
-    with engine.begin() as conn:
-        df_fact.to_sql('Stg_FactCountings', conn, if_exists='replace', index=False)
-        
-        sql = """
-        INSERT INTO FactCountings (Counting_point_key, DateKey, Direction_in_counts, Direction_out_counts, Total_counts)
-        SELECT s.Counting_point_key, s.DateKey, s.Direction_in_counts, s.Direction_out_counts, s.Total_counts
-        FROM Stg_FactCountings s
-        WHERE NOT EXISTS (
-            SELECT 1 FROM FactCountings f
-            WHERE f.Counting_point_key = s.Counting_point_key
-              AND f.DateKey = s.DateKey
-        );
-        """
-        conn.execute(text(sql))
-        conn.execute(text("DROP TABLE Stg_FactCountings"))
+    # 3. Transformaties
+    df_fact['DateKey'] = pd.to_datetime(df_fact['date_registration']).dt.strftime('%Y%m%d').astype(int)
+    df_fact = df_fact.rename(columns={
+        'directionINCounts': 'Direction_in_counts', 
+        'directionOUTCounts': 'Direction_out_counts', 
+        'totalCounts': 'Total_counts'
+    })
+
+    # 4. Anti-join op Composite Key (Counting_point_key + DateKey)
+    existing = pd.read_sql("SELECT Counting_point_key, DateKey FROM FactCountings", engine)
+    df_fact['comp'] = df_fact['Counting_point_key'].astype(str) + "_" + df_fact['DateKey'].astype(str)
+    existing['comp'] = existing['Counting_point_key'].astype(str) + "_" + existing['DateKey'].astype(str)
+
+    df_to_load = df_fact[~df_fact['comp'].isin(existing['comp'])]
+
+    # 5. Wegschrijven naar FactCountings
+    if not df_to_load.empty:
+        # Volgorde conform DDL
+        target_cols = ['Counting_point_key', 'DateKey', 'Direction_in_counts', 'Direction_out_counts', 'Total_counts']
+        df_to_load[target_cols].to_sql('FactCountings', engine, if_exists='append', index=False, chunksize=5000)
+        print(f"   [SUCCESS] FactCountings bijgewerkt ({len(df_to_load)} rijen).")
