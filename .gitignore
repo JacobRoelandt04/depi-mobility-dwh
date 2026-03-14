@@ -4,3 +4,4 @@
 *.db
 
 !DimLocation.csv
+!TrainCache.json
