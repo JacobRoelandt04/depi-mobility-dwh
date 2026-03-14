@@ -17,7 +17,7 @@ def verbind_met_databank():
         'user': os.getenv('DB_USER'),
         'password': os.getenv('DB_PASSWORD'),
         'database': os.getenv('DB_NAME'),
-        'driver': '{ODBC Driver 17 for SQL Server}'  # Standaard driver voor pyodbc
+        'driver': '{ODBC Driver 18 for SQL Server}'
     }
 
     try:
@@ -27,26 +27,24 @@ def verbind_met_databank():
             f"DATABASE={db_config['database']};"
             f"UID={db_config['user']};"
             f"PWD={db_config['password']};"
+            f"TrustServerCertificate=yes;"
         )
 
-        # Verbinding maken met SQL Server
         db = pyodbc.connect(connection_string)
         return db.cursor()
 
     except pyodbc.Error as e:
-        return f'Error connecting to the SQL Server database: {e}'
+        print(f'Error connecting to the SQL Server database: {e}')
+        return None
     except Exception as e:
-        return f'Unexpected error: {e}'
+        print(f'Unexpected error: {e}')
+        return None
 
 def haal_weerdata_van_db(cursor):
     cursor.execute('select * from FactMeteo;')
-    # temp data van csv
-    #return pd.read_csv('all.csv')
 
 def haal_stationsdata_van_db(cursor):
     cursor.execute('select * from DimWeatherStation;')
-    # temp data van csv
-    #return pd.read_csv('./aws_station.csv')
 
 def voeg_provincie_toe_aan_nieuwe_stations(nieuwe_stations):
     #geef station provincie
@@ -123,7 +121,7 @@ SELECT
     cursor.connection.commit()
 
 def geef_provincie_data():
-    provincies=pd.read_excel('zipcodes_num_nl_2025.xls')
+    provincies=pd.read_excel('../../data/zipcodes_num_nl_2025.xls')
     return provincies
 
 
@@ -138,7 +136,7 @@ if __name__ == "__main__":
     oude_data = pd.DataFrame(cursor.fetchall())
     haal_stationsdata_van_db(cursor)
     station =  cursor.fetchall()
-    nieuwe_data = pd.read_csv('weerdata.csv')
+    nieuwe_data = pd.read_csv('../../data/weerdata/wekelijkseWeerdata.csv')
 
     station=pd.DataFrame(station)
 
