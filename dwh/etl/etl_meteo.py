@@ -15,8 +15,10 @@ def load_fact_meteo(csv_path: str):
     df = df.dropna(subset=['timestamp'])
     df['DateKey'] = df['timestamp'].dt.strftime('%Y%m%d').astype(int)
     
+    # Haal WeatherStationKey op
     df_stations = pd.read_sql("SELECT WeatherStationKey, WeatherStationID FROM DimWeatherStation", engine)
-    df = df.merge(df_stations, left_on='weatherstation_id', right_on='WeatherStationID', how='inner')
+    
+    df = df.merge(df_stations, left_on='fid', right_on='WeatherStationID', how='inner')
     
     mapping = {
         'DateKey': 'DateKey',

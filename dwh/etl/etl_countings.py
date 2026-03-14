@@ -6,7 +6,6 @@ engine = get_engine()
 
 def load_dim_counting_point(csv_path: str):
     """Laadt de unieke telpalen in DimCountingPoint (Upsert)"""
-    print(f"Loading DimCountingPoint from {csv_path}...")
     
     # puntkomma separator gebruiken
     df_bron = pd.read_csv(csv_path, sep=';', low_memory=False)
