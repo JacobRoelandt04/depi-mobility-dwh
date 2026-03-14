@@ -1,6 +1,4 @@
-from mariadb import connect
-
-
+import pyodbc
 import numpy as np
 import pandas as pd
 from rdflib import Graph
@@ -11,24 +9,34 @@ from dotenv import load_dotenv
 import os
 
 def verbind_met_databank():
-    # databank gegevens
     load_dotenv()
-    db_config={
-    'host': os.getenv('DB_HOST'),
-    'port': int(os.getenv('DB_PORT', 3306)),
-    'user': os.getenv('DB_USER'),
-    'password': os.getenv('DB_PASSWORD'),
-    'database': os.getenv('DB_NAME'),
+
+    db_config = {
+        'server': os.getenv('DB_HOST', 'localhost'),
+        'port': int(os.getenv('DB_PORT', 1433)),
+        'user': os.getenv('DB_USER'),
+        'password': os.getenv('DB_PASSWORD'),
+        'database': os.getenv('DB_NAME'),
+        'driver': '{ODBC Driver 17 for SQL Server}'  # Standaard driver voor pyodbc
     }
 
     try:
-        # verbind met databank
-        db=connect(**db_config)
+        connection_string = (
+            f"DRIVER={db_config['driver']};"
+            f"SERVER={db_config['server']},{db_config['port']};"
+            f"DATABASE={db_config['database']};"
+            f"UID={db_config['user']};"
+            f"PWD={db_config['password']};"
+        )
+
+        # Verbinding maken met SQL Server
+        db = pyodbc.connect(connection_string)
         return db.cursor()
 
-
+    except pyodbc.Error as e:
+        return f'Error connecting to the SQL Server database: {e}'
     except Exception as e:
-        return (f'Error connecting to the SQL Server database: {e}')
+        return f'Unexpected error: {e}'
 
 def haal_weerdata_van_db(cursor):
     cursor.execute('select * from FactMeteo;')
