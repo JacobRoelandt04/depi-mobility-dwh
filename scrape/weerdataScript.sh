@@ -2,7 +2,7 @@
 
 startdate=$(date -d '7 days ago' +%F)
 enddate=$(date -d yesterday +%F)
-filename="weerdata.csv"
+filename="../data/weerdata/wekelijkseWeerdata.csv"
 
 echo "downloading data from ${startdate} to ${enddate}"
 

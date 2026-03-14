@@ -1,15 +1,18 @@
 import csv
 import pymysql
 from datetime import datetime
+import os
+from dotenv import load_dotenv, dotenv_values
 
 # Databaseconfiguratie
-db_config = {
-    'host': 'localhost',
-    'user': 'dwh',
-    'password': 'pwd',
-    'database': 'DWH',
-    'port': 3306  # Standaardpoort voor MariaDB
-}
+load_dotenv()
+conn = pymysql.connect(
+    host=os.getenv("host"),
+    user=os.getenv("dwh"),
+    password=os.getenv("password"),
+    database=os.getenv("database"),
+    port=int(os.getenv("port")),
+    )
 
 # CSV-bestand inlezen
 csv_file = 'all.csv'
@@ -23,7 +26,7 @@ def timestamp_to_datekey(timestamp_str):
 # Verbinding maken met de database
 def connect_to_db():
     try:
-        conn = pymysql.connect(**db_config)
+        conn = pymysql.connect(host,user,password,database,port)
         return conn
     except pymysql.Error as e:
         print(f"Fout bij verbinden met database: {e}")
@@ -118,3 +121,5 @@ def fill_meteo():
         finally:
             conn.close()
 
+
+fill_meteo()
