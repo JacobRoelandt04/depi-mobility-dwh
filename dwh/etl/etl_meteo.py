@@ -1,6 +1,5 @@
 import pandas as pd
 from sqlalchemy import text
-from db_config import get_engine
 
 def load_fact_meteo(csv_path: str, engine):
     """Laadt de wekelijkse weerdata in FactMeteo"""
@@ -15,8 +14,9 @@ def load_fact_meteo(csv_path: str, engine):
     # Haal WeatherStationKey op
     df_stations = pd.read_sql("SELECT WeatherStationKey, WeatherStationID FROM DimWeatherStation", engine)
     
-    # Koppel de tabellen via de exacte hoofdletter-kolom uit de CSV
     df = df.merge(df_stations, left_on='FID', right_on='WeatherStationID', how='inner')
+    
+    df = df.drop_duplicates(subset=['DateKey', 'WeatherStationKey'])
     
     mapping = {
         'FID': 'FID',

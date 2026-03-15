@@ -33,10 +33,11 @@ def load_fact_bluebike(csv_path: str, engine):
     """Laadt FactBlueBikeAvailability in de DWH (Insert Ignore Duplicates)"""
     df = pd.read_csv(csv_path)
     
+    df = df.drop_duplicates(subset=['BlueBikeStationKey', 'DateKey', 'TimeKey'])
+    
     with engine.begin() as conn:
         df.to_sql('Stg_FactBlueBikeAvailability', conn, if_exists='replace', index=False)
         
-        # Enkel invoegen als combinatie Station, Datum en Tijd niet bestaat in db
         sql = """
         INSERT INTO FactBlueBikeAvailability (BlueBikeStationKey, DateKey, TimeKey, AvailableBikes, AvailableEBikes, RentedBikes)
         SELECT s.BlueBikeStationKey, s.DateKey, s.TimeKey, s.AvailableBikes, s.AvailableEBikes, s.RentedBikes
