@@ -1,10 +1,7 @@
 import pandas as pd
 from sqlalchemy import text
-from db_config import get_engine
 
-engine = get_engine()
-
-def load_dim_bluebike(csv_path: str):
+def load_dim_bluebike(csv_path: str, engine):
     """Laadt DimBlueBikeStation in de DWH (Upsert/Merge)"""
     df = pd.read_csv(csv_path)
     
@@ -32,7 +29,7 @@ def load_dim_bluebike(csv_path: str):
         # Staging tabel opruimen
         conn.execute(text("DROP TABLE Stg_DimBlueBikeStation"))
 
-def load_fact_bluebike(csv_path: str):
+def load_fact_bluebike(csv_path: str, engine):
     """Laadt FactBlueBikeAvailability in de DWH (Insert Ignore Duplicates)"""
     df = pd.read_csv(csv_path)
     

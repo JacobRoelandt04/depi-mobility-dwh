@@ -2,9 +2,7 @@ import pandas as pd
 from sqlalchemy import text
 from db_config import get_engine
 
-engine = get_engine()
-
-def load_dim_nmbs(csv_path: str):
+def load_dim_nmbs(csv_path: str, engine):
     """Laadt DimNMBSStation in de DWH (Upsert/Merge)"""
     df = pd.read_csv(csv_path)
     
@@ -24,7 +22,7 @@ def load_dim_nmbs(csv_path: str):
         conn.execute(text(sql))
         conn.execute(text("DROP TABLE Stg_DimNMBSStation"))
 
-def load_fact_nmbs(csv_path: str):
+def load_fact_nmbs(csv_path: str, engine):
     """Laadt FactNMBSArrivals in de DWH (Insert Ignore Duplicates)"""
     df = pd.read_csv(csv_path)
     

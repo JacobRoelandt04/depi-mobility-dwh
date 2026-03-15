@@ -2,9 +2,7 @@ import pandas as pd
 from sqlalchemy import text
 from db_config import get_engine
 
-engine = get_engine()
-
-def load_fact_meteo(csv_path: str):
+def load_fact_meteo(csv_path: str, engine):
     """Laadt de wekelijkse weerdata in FactMeteo"""
     
     df = pd.read_csv(csv_path)
