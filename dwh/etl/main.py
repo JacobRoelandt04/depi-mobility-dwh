@@ -5,7 +5,7 @@ from etl_location import load_dim_location
 from etl_bluebike import load_dim_bluebike, load_fact_bluebike
 from etl_nmbs import load_dim_nmbs, load_fact_nmbs
 from etl_countings import load_dim_counting_point, load_fact_countings
-from etl_meteo import load_fact_meteo
+from etl_meteo import load_dim_weatherstation, load_fact_meteo
 from db_config import get_engine
 
 class Color:
@@ -59,6 +59,9 @@ def run_dwh_update():
     
     log_message(os.path.basename(FILE_I_CSV_TELPALEN_COMPLEET_V4), "LADEN")
     load_dim_counting_point(FILE_I_CSV_TELPALEN_COMPLEET_V4, engine)
+
+    log_message(FILE_I_CSV_WEKELIJKSE_WEERDATA, "LADEN")
+    load_dim_weatherstation(FILE_I_CSV_WEKELIJKSE_WEERDATA, engine)
 
     # FACT
     log_message(os.path.basename(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY), "LADEN")
