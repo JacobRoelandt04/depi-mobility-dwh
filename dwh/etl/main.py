@@ -62,10 +62,10 @@ def run_dwh_update():
     log_message(os.path.basename(FILE_I_CSV_TELPALEN_COMPLEET_V4), "LADEN")
     load_dim_counting_point(FILE_I_CSV_TELPALEN_COMPLEET_V4, engine)
 
-    log_message(FILE_I_CSV_WEKELIJKSE_WEERDATA, "LADEN")
-    load_dim_weatherstation(FILE_I_CSV_WEKELIJKSE_WEERDATA, engine)
+    # log_message(os.path.basename(FILE_I_CSV_WEKELIJKSE_WEERDATA), "LADEN")
+    # load_dim_weatherstation(FILE_I_CSV_WEKELIJKSE_WEERDATA, engine)
 
-    log_message(FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, "LADEN")
+    log_message(os.path.basename(FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025), "LADEN")
     load_dim_employee(FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine)
 
     # FACT
@@ -78,8 +78,8 @@ def run_dwh_update():
     log_message(os.path.basename(FILE_I_CSV_TELPALEN_COMPLEET_V4), "LADEN")
     load_fact_countings(FILE_I_CSV_TELPALEN_COMPLEET_V4, engine)
 
-    log_message(os.path.basename(FILE_I_CSV_WEKELIJKSE_WEERDATA), "LADEN")
-    load_fact_meteo(FILE_I_CSV_WEKELIJKSE_WEERDATA, engine)
+    # log_message(os.path.basename(FILE_I_CSV_WEKELIJKSE_WEERDATA), "LADEN")
+    # load_fact_meteo(FILE_I_CSV_WEKELIJKSE_WEERDATA, engine)
     
     log_message("DWH update voltooid", "SUCCES", 1)
 
