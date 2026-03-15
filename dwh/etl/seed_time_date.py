@@ -14,7 +14,7 @@ def fill_DimTime(engine):
         print(f"   [INFO] Kon DimTime niet checken (misschien tabel leeg?): {e}")
 
     print("   DimTime genereren...")
-    tijden = pd.date_range("00:00", "23:59", freq="min")
+    tijden = pd.date_range("00:00:00", "23:59:59", freq="min")
     df_time = pd.DataFrame({
         'time_key': tijden.strftime('%H%M%S').astype(int), 
         'fullTime': tijden.strftime('%H:%M:%S'), 
@@ -59,7 +59,7 @@ def fill_DimDate(engine):
     
     # Namen en Vertalingen
     df_date['english_dayname_of_week'] = df_date['fullDate_alternate_key'].dt.day_name()
-    dagen_nl = {'Monday': 'Maandag', 'Tuesday': 'Dinsdag', 'Wednesday': 'Woensdag', 'Thursday': 'Donderdag', 'Friday': 'Vrijdag', 'Saturday': 'Zaterdag', 'Sunday': 'Zondag'}
+    dagen_nl = {'Monday': 'maandag', 'Tuesday': 'dinsdag', 'Wednesday': 'woensdag', 'Thursday': 'donderdag', 'Friday': 'vrijdag', 'Saturday': 'zaterdag', 'Sunday': 'zondag'}
     df_date['dutch_dayname_of_week'] = df_date['english_dayname_of_week'].map(dagen_nl)
     
     # Dag nummers en berekeningen
@@ -82,7 +82,7 @@ def fill_DimDate(engine):
     # Maand en Jaar velden
     df_date['month'] = df_date['fullDate_alternate_key'].dt.month
     df_date['english_month_name'] = df_date['fullDate_alternate_key'].dt.month_name()
-    maanden_nl = {'January': 'Januari', 'February': 'Februari', 'March': 'Maart', 'April': 'April', 'May': 'Mei', 'June': 'Juni', 'July': 'Juli', 'August': 'Augustus', 'September': 'September', 'October': 'Oktober', 'November': 'November', 'December': 'December'}
+    maanden_nl = {'January': 'januari', 'February': 'februari', 'March': 'maart', 'April': 'april', 'May': 'mei', 'June': 'juni', 'July': 'juli', 'August': 'augustus', 'September': 'september', 'October': 'oktober', 'November': 'november', 'December': 'december'}
     df_date['dutch_month_name'] = df_date['english_month_name'].map(maanden_nl)
     df_date['month_of_quarter'] = (df_date['month'] - 1) % 3 + 1
     
