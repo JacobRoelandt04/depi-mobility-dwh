@@ -1,4 +1,3 @@
--- 1. Creëer de database en gebruik deze
 IF DB_ID('DWH') IS NULL
     CREATE DATABASE DWH;
 GO
@@ -7,7 +6,7 @@ USE DWH;
 GO
 
 -- ==========================================
--- DROP TABLES (Omgekeerde volgorde ivm Foreign Keys)
+-- DROP TABLES
 -- ==========================================
 DROP TABLE IF EXISTS FactNMBSArrivals;
 DROP TABLE IF EXISTS FactDepartment;
@@ -32,7 +31,7 @@ DROP TABLE IF EXISTS DimDepartment;
 GO
 
 -- ==========================================
--- DIMENSIES (Basis)
+-- DIMENSIES - Algemeen
 -- ==========================================
 
 CREATE TABLE DimLocation (
@@ -90,7 +89,7 @@ CREATE TABLE DimDepartment (
 );
 
 -- ==========================================
--- DIMENSIES (Met Foreign Keys)
+-- DIMENSIES - Foreign Keys
 -- ==========================================
 
 CREATE TABLE DimWeatherStation (
@@ -158,7 +157,7 @@ CREATE TABLE DimCountingPoint (
 );
 
 -- ==========================================
--- FEITENTABELLEN (Met Composite Primary Keys)
+-- FEITENTABELLEN
 -- ==========================================
 
 CREATE TABLE FactEmployeeTravel (
@@ -166,7 +165,7 @@ CREATE TABLE FactEmployeeTravel (
     DateKey INT FOREIGN KEY REFERENCES DimDate(DateKey),
     transportKey INT FOREIGN KEY REFERENCES DimTransport(transportKey),
     KmAmount DECIMAL(10, 2),
-    PRIMARY KEY (EmployeeKey, DateKey, transportKey) -- Composite Key
+    PRIMARY KEY (EmployeeKey, DateKey, transportKey)
 );
 
 CREATE TABLE FactStudentMobility (
@@ -176,7 +175,7 @@ CREATE TABLE FactStudentMobility (
     TimeKey INT FOREIGN KEY REFERENCES DimTime(time_key),
     travelDistance DECIMAL(10, 2),
     travelTime DECIMAL(10, 2),
-    PRIMARY KEY (StudentKey, transportKey, DateKey, TimeKey) -- Composite Key
+    PRIMARY KEY (StudentKey, transportKey, DateKey, TimeKey)
 );
 
 CREATE TABLE FactBlueBikeAvailability (
@@ -186,7 +185,7 @@ CREATE TABLE FactBlueBikeAvailability (
     AvailableBikes INT,
     AvailableEBikes INT,
     RentedBikes INT,
-    PRIMARY KEY (BlueBikeStationKey, DateKey, TimeKey) -- Composite Key
+    PRIMARY KEY (BlueBikeStationKey, DateKey, TimeKey)
 );
 
 CREATE TABLE FactCountings (
@@ -195,7 +194,7 @@ CREATE TABLE FactCountings (
     Direction_in_counts INT,
     Direction_out_counts INT,
     Total_counts INT,
-    PRIMARY KEY (Counting_point_key, DateKey) -- Composite Key
+    PRIMARY KEY (Counting_point_key, DateKey)
 );
 
 CREATE TABLE FactMeteo (
@@ -219,14 +218,14 @@ CREATE TABLE FactMeteo (
     SunDuration DECIMAL(8, 2),
     ShortWaveFromSkyAVG DECIMAL(8, 2),
     SunIntAVG DECIMAL(8, 2),
-    PRIMARY KEY (DateKey, WeatherStationKey) -- Composite Key
+    PRIMARY KEY (DateKey, WeatherStationKey)
 );
 
 CREATE TABLE FactDepartment (
     departmentKey INT FOREIGN KEY REFERENCES DimDepartment(departmentKey),
     DateKey INT FOREIGN KEY REFERENCES DimDate(DateKey),
     NumberOfEmployees INT,
-    PRIMARY KEY (departmentKey, DateKey) -- Composite Key
+    PRIMARY KEY (departmentKey, DateKey)
 );
 
 CREATE TABLE FactNMBSArrivals (
@@ -235,6 +234,6 @@ CREATE TABLE FactNMBSArrivals (
     TimeKey INT FOREIGN KEY REFERENCES DimTime(time_key),
     BlueBikeStationKey INT FOREIGN KEY REFERENCES DimBlueBikeStation(BlueBikeStationKey),
     ArrivalCount INT,
-    PRIMARY KEY (NMBSStationKey, DateKey, TimeKey) -- Composite Key
+    PRIMARY KEY (NMBSStationKey, DateKey, TimeKey)
 );
 GO
