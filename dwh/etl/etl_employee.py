@@ -3,7 +3,6 @@ from sqlalchemy import text
 
 def load_dim_employee(csv_path: str, engine):
     """Laadt de unieke werknemers in DimEmployee"""
-    print(f"Loading DimEmployee from {csv_path}...")
     
     # string bij postcode om voorlopende nullen te behouden
     df_bron = pd.read_csv(csv_path, sep=';', dtype={'PersoneelsID': str, 'Postcode of postcode groep': str})
@@ -42,5 +41,3 @@ def load_dim_employee(csv_path: str, engine):
         """
         conn.execute(text(sql))
         conn.execute(text("DROP TABLE Stg_DimEmployee"))
-        
-        print(f"DimEmployee succesvol aangevuld met {len(df_final)} werknemers!")

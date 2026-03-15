@@ -5,7 +5,6 @@ def load_dim_location(csv_path: str, engine):
     """
     Laadt DimLocation in de DWH met Pandas filtering (geen complexe SQL Merge).
     """
-    print(f"Loading DimLocation from {csv_path}...")
     
     # 1. Inlezen van de CSV
     # We zorgen dat Zipcode als string wordt ingelezen om voorloopnullen (0612) te behouden
@@ -34,6 +33,3 @@ def load_dim_location(csv_path: str, engine):
     if not df_new.empty:
         # We gebruiken 'append' omdat we de bestaande data willen laten staan
         df_new.to_sql('DimLocation', engine, if_exists='append', index=False, chunksize=1000)
-        print(f"   Succes! {len(df_new)} nieuwe locaties toegevoegd aan DimLocation.")
-    else:
-        print("   DimLocation was al up-to-date. Geen nieuwe locaties toegevoegd.")
