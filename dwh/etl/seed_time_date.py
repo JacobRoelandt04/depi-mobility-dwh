@@ -14,7 +14,7 @@ def fill_DimTime(engine):
         print(f"   [INFO] Kon DimTime niet checken (misschien tabel leeg?): {e}")
 
     print("   DimTime genereren...")
-    tijden = pd.date_range("00:00:00", "23:59:59", freq="min")
+    tijden = pd.date_range("00:00:00", "23:59:59", freq="s")
     df_time = pd.DataFrame({
         'time_key': tijden.strftime('%H%M%S').astype(int), 
         'fullTime': tijden.strftime('%H:%M:%S'), 
