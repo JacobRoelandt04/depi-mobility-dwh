@@ -32,7 +32,6 @@ def log_message(message, type="INFO", newline_prepend=0, newline_append=0):
     colors = {"INFO": Color.BLUE, "FOUT": Color.RED, "WAARSCHUWING": Color.YELLOW, "SUCCES": Color.GREEN, "LADEN": Color.CYAN}
     sys.stdout.write('\r' + ' ' * 80 + '\r')
     sys.stdout.flush()
-    # FIX: Gebruik enkele aanhalingstekens voor de '\n' binnen de f-string
     pre = '\n' * newline_prepend
     post = '\n' * newline_append
     color = colors.get(type, Color.RESET)
@@ -53,26 +52,26 @@ def run_dwh_update():
     load_dim_location(FILE_I_CSV_DIM_LOCATION, engine)
 
     log_message(os.path.basename(FILE_I_CSV_DIM_BLUEBIKE_STATION), "LADEN")
-    #load_dim_bluebike(FILE_I_CSV_DIM_BLUEBIKE_STATION, engine)
+    load_dim_bluebike(FILE_I_CSV_DIM_BLUEBIKE_STATION, engine)
     
     log_message(os.path.basename(FILE_I_CSV_DIM_NMBS_STATION), "LADEN")
-    #load_dim_nmbs(FILE_I_CSV_DIM_NMBS_STATION, engine)
+    load_dim_nmbs(FILE_I_CSV_DIM_NMBS_STATION, engine)
     
     log_message(os.path.basename(FILE_I_CSV_TELPALEN_COMPLEET_V4), "LADEN")
     load_dim_counting_point(FILE_I_CSV_TELPALEN_COMPLEET_V4, engine)
 
     # FACT
     log_message(os.path.basename(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY), "LADEN")
-    #load_fact_bluebike(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY, engine)
+    load_fact_bluebike(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY, engine)
     
     log_message(os.path.basename(FILE_I_CSV_FACT_NMBS_Arrivals), "LADEN")
-    #load_fact_nmbs(FILE_I_CSV_FACT_NMBS_Arrivals, engine)
+    load_fact_nmbs(FILE_I_CSV_FACT_NMBS_Arrivals, engine)
 
     log_message(os.path.basename(FILE_I_CSV_TELPALEN_COMPLEET_V4), "LADEN")
     load_fact_countings(FILE_I_CSV_TELPALEN_COMPLEET_V4, engine)
 
     log_message(os.path.basename(FILE_I_CSV_WEKELIJKSE_WEERDATA), "LADEN")
-    #load_fact_meteo(FILE_I_CSV_WEKELIJKSE_WEERDATA, engine)
+    load_fact_meteo(FILE_I_CSV_WEKELIJKSE_WEERDATA, engine)
     
     log_message("DWH update voltooid", "SUCCES", 1)
 
