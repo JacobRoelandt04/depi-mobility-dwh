@@ -1,6 +1,5 @@
 import pandas as pd
 import requests
-from sqlalchemy import text
 
 def fill_DimTime(engine):
     """Vult de DimTime tabel voor elke minuut van de dag"""
