@@ -1,9 +1,17 @@
+import os
 import sqlite3
 import pytest
 import operator
 from collections import defaultdict
-import pyodbc
+# import pyodbc
+import sqlalchemy
+from sqlalchemy import create_engine
+from dotenv import load_dotenv
+import urllib.parse
 
+# project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# env_path = os.path.join(project_root, ".env")
+env_path = "../../../.env"
 
 OPS = {
     "==": operator.eq,
@@ -23,14 +31,25 @@ VALIDATION_RESULTS = []
 @pytest.fixture(scope="session")
 def db():
 
-    conn = pyodbc.connect(
-        "DRIVER={ODBC Driver 17 for SQL Server};"
-        "SERVER=localhost;"
-        "DATABASE=FietsDWH_2;"
-        "Trusted_Connection=yes;"
-    )
+    # conn = pyodbc.connect(
+    #     "DRIVER={ODBC Driver 17 for SQL Server};"
+    #     "SERVER=localhost;"
+    #     f"DATABASE={os.getenv("DB_NAME", "DWH")}"
+    #     "Trusted_Connection=yes;"
+    # )
 
-    yield conn
+    load_dotenv(env_path)
+    DB_USER = os.getenv("DB_USER", "sa")
+    DB_PASS = os.getenv("DB_PASS")
+    DB_HOST = os.getenv("DB_HOST", "localhost")
+    DB_NAME = os.getenv("DB_NAME", "DWH")
+    
+    encoded_pass = urllib.parse.quote_plus(DB_PASS)
+
+    CONNECTION_STRING = f"mssql+pyodbc://{DB_USER}:{encoded_pass}@{DB_HOST}/{DB_NAME}?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes"
+    
+    conn = create_engine(CONNECTION_STRING, fast_executemany=True)
+    # yield conn
 
     conn.close()
 
