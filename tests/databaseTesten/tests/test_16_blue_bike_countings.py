@@ -3,26 +3,26 @@ from conftest import run_check, run_custom_check, run_range_check
 from validation_utils import table, join_avg_sql_like
 
 # Pas aan
-TABLE_LEFT = 'DimBlueBikeLocation'
+TABLE_LEFT = 'DimBlueBikeStation'
 TABLE_RIGHT = 'FactBlueBikeAvailability'
 
 COLUMNS_LEFT = {
     "bluebikelocation_key": "bluebikelocation_key",
     "id": "id",
-    "name": "name",
+    "name": "Name",
     "province": "province",
     "municipality": "municipality",
     "zipcode": "zipcode",
-    "latitude": "latitude",
-    "longitude": "longitude"
+    "latitude": "Latitude",
+    "longitude": "Longitude"
 }
 
 COLUMNS_RIGHT = {
-    "date_key": "date_key",
-    "time_key": "time_key",
-    "bluebikelocation_key": "bluebikelocation_key",
-    "bikes_available": "bikes_available",
-    "bikes_in_use": "bikes_in_use"
+    "date_key": "Date_key",
+    "time_key": "Time_key",
+    "bluebikelocation_key": "BluebikeStationKey",
+    "bikes_available": "AvailableBikes",
+    "bikes_in_use": "RentedBikes"
 }
 
 check = table(TABLE_RIGHT)

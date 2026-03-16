@@ -5,9 +5,9 @@ from validation_utils import table
 # Pas aan
 TABLE = 'FactBikeKilometersEmployees'
 COLUMNS = {
-    "date_key": "date_key",
-    "employee_key": "employee_key",
-    "kilometers": "kilometers"
+    "date_key": "Date_key",
+    "employee_key": "Employee_key",
+    "kilometers": "KmAmount"
 }
 
 check = table(TABLE)
