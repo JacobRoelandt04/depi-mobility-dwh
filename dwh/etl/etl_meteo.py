@@ -3,7 +3,6 @@ from sqlalchemy import text
 
 def load_dim_weatherstation(csv_path: str, engine):
     """Laadt de unieke weerstations uit de meetdata in DimWeatherStation"""
-    print(f"Loading DimWeatherStation from {csv_path}...")
     
     df = pd.read_csv(csv_path)
     
@@ -39,11 +38,9 @@ def load_dim_weatherstation(csv_path: str, engine):
         """
         conn.execute(text(sql))
         conn.execute(text("DROP TABLE Stg_DimWeatherStation"))
-        print(f"DimWeatherStation succesvol geladen/geüpdatet met {len(df_stations)} stations!")
 
 def load_fact_meteo(csv_path: str, engine):
     """Laadt de wekelijkse weerdata in FactMeteo"""
-    print(f"Loading FactMeteo from {csv_path}...")
     
     df = pd.read_csv(csv_path)
     
@@ -97,4 +94,3 @@ def load_fact_meteo(csv_path: str, engine):
         """
         conn.execute(text(sql))
         conn.execute(text("DROP TABLE Stg_FactMeteo"))
-        print(f"FactMeteo succesvol geladen/geüpdatet met {len(df)} metingen!")

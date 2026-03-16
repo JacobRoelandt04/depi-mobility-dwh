@@ -47,7 +47,6 @@ def load_dim_counting_point(csv_path, engine):
 
     if not df_to_load.empty:
         df_to_load[target_columns].to_sql('DimCountingPoint', engine, if_exists='append', index=False)
-        print(f"   [SUCCESS] DimCountingPoint bijgewerkt ({len(df_to_load)} rijen).")
 
 def load_fact_countings(csv_path, engine):
     """Laadt de feitelijke tellingen in FactCountings."""
@@ -82,4 +81,3 @@ def load_fact_countings(csv_path, engine):
         # Volgorde conform DDL
         target_cols = ['Counting_point_key', 'DateKey', 'Direction_in_counts', 'Direction_out_counts', 'Total_counts']
         df_to_load[target_cols].to_sql('FactCountings', engine, if_exists='append', index=False, chunksize=5000)
-        print(f"   [SUCCESS] FactCountings bijgewerkt ({len(df_to_load)} rijen).")
