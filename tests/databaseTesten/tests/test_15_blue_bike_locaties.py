@@ -3,15 +3,16 @@ from conftest import run_check, run_custom_check, run_tolerance_check
 from validation_utils import table
 
 # Pas aan
-TABLE = 'DimBlueBikeLocation'
+TABLE = 'DimBlueBikeStation'
 COLUMNS = {
+    "bluebikelocation_key": "bluebikelocation_key",
     "id": "id",
-    "name": "name",
+    "name": "Name",
     "province": "province",
     "municipality": "municipality",
     "zipcode": "zipcode",
-    "latitude": "latitude",
-    "longitude": "longitude"
+    "latitude": "Latitude",
+    "longitude": "Longitude"
 }
 
 check = table(TABLE)

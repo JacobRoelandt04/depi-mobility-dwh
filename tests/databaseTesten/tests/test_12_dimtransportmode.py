@@ -5,8 +5,8 @@ from validation_utils import table
 # Pas aan
 TABLE = 'DimTransportMode'
 COLUMNS = {
-    "transport_mode": "transport_mode",
-    "emission_CO2_per_km": "emission_CO2_per_km"
+    "transport_mode": "transportKey",
+    "emission_CO2_per_km": "CO2perKm"
 }
 
 check = table(TABLE)
