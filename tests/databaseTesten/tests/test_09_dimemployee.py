@@ -5,9 +5,9 @@ from validation_utils import table
 # Pas aan
 TABLE = 'DimEmployee'
 COLUMNS = {
-    "employee_key": "employee_key",
-    "employee_id": "employee_id",
-    "department_name": "department_name",
+    "employee_key": "EmployeeKey",
+    "employee_id": "EmployeeID",
+    "department_name": "Faculty/Departement",
     "zipcode": "zipcode",
     "province": "province"
 }
