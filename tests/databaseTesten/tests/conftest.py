@@ -1,12 +1,13 @@
+import os
 import sqlite3
 import pytest
 import operator
-from collections import defaultdict
 import pyodbc
+from pyprojroot import here
+from collections import defaultdict
 from dotenv import load_dotenv
-import os
 
-load_dotenv("../../../.env")
+load_dotenv(here())
 DB_USER = os.getenv("DB_USER", "sa")
 DB_PASS = os.getenv("DB_PASS")
 DB_HOST = os.getenv("DB_HOST", "localhost")
