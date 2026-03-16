@@ -5,8 +5,8 @@ from validation_utils import table
 # Pas aan
 TABLE = 'DimDepartment'
 COLUMNS = {
-    "department_key": "department_key",
-    "department_name": "department_name"  
+    "department_key": "departmentKey",
+    "department_name": "departmentName"  
 }
 
 check = table(TABLE)
