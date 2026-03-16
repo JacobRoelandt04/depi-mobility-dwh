@@ -3,11 +3,11 @@ from conftest import run_check, run_custom_check
 from validation_utils import table
 
 # Pas aan
-TABLE = 'FactDepartmentHeadcount'
+TABLE = 'FactDepartment'
 COLUMNS = {
-    "date_key": "date_key",
-    "department_key": "department_key",
-    "headcount": "headcount"
+    "date_key": "DateKey",
+    "department_key": "departmentKey",
+    "headcount": "NumberOfEmployees"
 }
 
 check = table(TABLE)
