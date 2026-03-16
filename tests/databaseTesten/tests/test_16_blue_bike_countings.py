@@ -10,9 +10,6 @@ COLUMNS_LEFT = {
     "bluebikelocation_key": "bluebikelocation_key",
     "id": "id",
     "name": "Name",
-    "province": "province",
-    "municipality": "municipality",
-    "zipcode": "zipcode",
     "latitude": "Latitude",
     "longitude": "Longitude"
 }

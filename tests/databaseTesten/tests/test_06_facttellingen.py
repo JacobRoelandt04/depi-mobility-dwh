@@ -9,9 +9,6 @@ TABLE_RIGHT = 'FactCountings'
 COLUMNS_LEFT = {
     "counting_point_key": "Counting_point_key",
     "counting_point_name": "counting_point_name",
-    "zipcode": "zipcode",
-    "municipality": "municipality",
-    "province": "province",
     "latitude": "Latitude",
     "longitude": "Longitude"    
 }

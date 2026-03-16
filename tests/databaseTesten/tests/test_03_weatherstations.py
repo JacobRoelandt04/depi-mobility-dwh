@@ -7,9 +7,7 @@ TABLE = 'DimWeatherStation'
 COLUMNS = {
     "weatherstation_key": "WeatherStationKey",
     "weatherstation_name": "Name",
-    "zipcode": "zipcode",           # redundant
-    "municipality": "municipality", # redundant
-    "province": "province",         # redundant
+    "location_key": "LocationKey",
     "latitude": "Latitude",
     "longitude": "Longitude"    
 }
@@ -44,10 +42,13 @@ def test_weatherstations_locaties(db, check_def):
 )
 
 def test_weatherstations_locations_count_per_province(db, province, expected_count):
+    # aangepaste query voor onze db architectuur
     sql = f"""
         SELECT COUNT(*)
-        FROM {TABLE}
-        WHERE {COLUMNS['province']} = ?
+        FROM {TABLE} ws
+        JOIN DimLocation loc 
+            ON ws.{COLUMNS['location_key']} = loc.LocationKey
+        WHERE loc.province = ?
     """
 
     run_custom_check(
@@ -72,10 +73,14 @@ def test_weatherstations_locations_count_per_province(db, province, expected_cou
 )
 
 def test_blue_bike_locations_count_in_zipcode(db, weatherstation_name, zipcode, expected_count):
+    # aangepaste query
     sql = f"""
         SELECT COUNT(*)
-        FROM {TABLE}
-        WHERE {COLUMNS['weatherstation_name']} = ? AND {COLUMNS['zipcode']} = ?
+        FROM {TABLE} ws
+        JOIN DimLocation loc 
+            ON ws.{COLUMNS['location_key']} = loc.LocationKey
+        WHERE ws.{COLUMNS['weatherstation_name']} = ? 
+          AND loc.zipcode = ?
     """
 
     run_custom_check(

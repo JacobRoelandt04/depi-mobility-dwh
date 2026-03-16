@@ -10,23 +10,21 @@ from conftest import run_tolerance_check
 TABLE_LEFT = 'DimWeatherstation'
 TABLE_RIGHT = 'FactMeteo'
 
+# zipcode, municipality en province verwijderd; ze werden toch niet gebruikt en staan niet in onze DimWeatherstation tabel
 COLUMNS_LEFT = {
     "weatherstation_key": "WeatherStationKey",
     "weatherstation_name": "Name",
-    "zipcode": "zipcode",               # redundant
-    "municipality": "municipality",     # redundant
-    "province": "province",             # redundant
     "latitude": "Latitude",
     "longitude": "Longitude"    
 }
 
 COLUMNS_RIGHT = {
-    "date_key": "date_key",
-    "weatherstation_key": "weatherstation_key",
-    "precip_quantity": "precip_quantity",
-    "avg_temp": "temp_avg",
-    "max_temp": "temp_max",    
-    "min_temp": "temp_min",
+    "date_key": "DateKey",
+    "weatherstation_key": "WeatherStationKey",
+    "precip_quantity": "PrecipQuantity",
+    "avg_temp": "TempAVG",
+    "max_temp": "TempMax",    
+    "min_temp": "TempMin",
 }
 
 check = table(TABLE_RIGHT)

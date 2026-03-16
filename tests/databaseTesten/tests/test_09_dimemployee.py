@@ -8,8 +8,7 @@ COLUMNS = {
     "employee_key": "EmployeeKey",
     "employee_id": "EmployeeID",
     "department_name": "Faculty/Departement",
-    "zipcode": "zipcode",
-    "province": "province"
+    "location_key": "LocationKey",
 }
 
 check = table(TABLE)
@@ -39,11 +38,12 @@ def test_employees_attributes(db, employee_id, department_name, zipcode, provinc
 
     sql = f"""
         SELECT COUNT(*)
-        FROM {TABLE}
-        WHERE {COLUMNS['employee_id']} = ?
-        AND {COLUMNS['department_name']} = ?
-        AND {COLUMNS['zipcode']} = ?
-        AND {COLUMNS['province']} = ?      
+        FROM {TABLE} e
+        INNER JOIN DimLocation loc ON e.{COLUMNS['location_key']} = loc.LocationKey
+        WHERE e.{COLUMNS['employee_id']} = ?
+        AND e.{COLUMNS['department_name']} = ?
+        AND loc.zipcode = ?
+        AND loc.province = ?      
     """
 
     run_custom_check(

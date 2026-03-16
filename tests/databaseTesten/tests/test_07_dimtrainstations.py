@@ -7,9 +7,7 @@ TABLE = 'DimNMBSStation'
 COLUMNS = {
     "trainstation_key": "NMBSStationKey",
     "trainstation_name": "StationName",
-    "zipcode": "zipcode",
-    "municipality": "municipality",
-    "province": "province",
+    "location_key": "LocationKey",
     "latitude": "latitude",
     "longitude": "longitude"    
 }
@@ -47,8 +45,9 @@ def test_countingpoints_locaties(db, check_def):
 def test_trainstations_locations_count_per_province(db, province, expected_count):
     sql = f"""
         SELECT COUNT(*)
-        FROM {TABLE}
-        WHERE {COLUMNS['province']} = ?
+        FROM {TABLE} t
+        INNER JOIN DimLocation loc ON t.{COLUMNS['location_key']} = loc.LocationKey
+        WHERE loc.province = ?
     """
 
     run_tolerance_check(

@@ -31,12 +31,12 @@ VALIDATION_RESULTS = []
 def db():
 
     conn = pyodbc.connect(
-        f'DRIVER={{ODBC Driver 18 for SQL Server}};'
-        f'SERVER={DB_HOST};'
-        f'DATABASE={DB_NAME};'
-        f'UID={DB_USER};'
-        f'PWD={DB_PASS};'
-        'Trusted_Connection=yes'
+        f"DRIVER={{ODBC Driver 18 for SQL Server}};"
+        f"SERVER={DB_HOST};"
+        f"DATABASE={DB_NAME};"
+        f"UID={DB_USER};"
+        f"PWD={DB_PASS};"
+        "Trusted_Connection=yes"
     )
 
     yield conn

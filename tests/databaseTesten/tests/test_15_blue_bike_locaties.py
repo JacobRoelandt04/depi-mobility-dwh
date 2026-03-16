@@ -8,9 +8,7 @@ COLUMNS = {
     "bluebikelocation_key": "bluebikelocation_key",
     "id": "id",
     "name": "Name",
-    "province": "province",
-    "municipality": "municipality",
-    "zipcode": "zipcode",
+    "location_key": "LocationKey",
     "latitude": "Latitude",
     "longitude": "Longitude"
 }
@@ -47,8 +45,9 @@ def test_blue_bike_locaties(db, check_def):
 def test_blue_bike_locations_count_per_province(db, province, expected_count):
     sql = f"""
         SELECT COUNT(*)
-        FROM {TABLE}
-        WHERE {COLUMNS['province']} = ?
+        FROM {TABLE} b
+        INNER JOIN DimLocation loc ON b.{COLUMNS['location_key']} = loc.LocationKey
+        WHERE loc.province = ?
     """
 
     run_tolerance_check(
@@ -75,8 +74,9 @@ def test_blue_bike_locations_count_per_province(db, province, expected_count):
 def test_blue_bike_locations_count_in_zipcode(db, zipcode, expected_count):
     sql = f"""
         SELECT COUNT(*)
-        FROM {TABLE}
-        WHERE {COLUMNS['zipcode']} = ?
+        FROM {TABLE} b
+        INNER JOIN DimLocation loc ON b.{COLUMNS['location_key']} = loc.LocationKey
+        WHERE loc.zipcode = ?
     """
 
     run_custom_check(
