@@ -1,17 +1,16 @@
-import os
 import sqlite3
 import pytest
 import operator
 from collections import defaultdict
-# import pyodbc
-import sqlalchemy
-from sqlalchemy import create_engine
+import pyodbc
 from dotenv import load_dotenv
-import urllib.parse
+import os
 
-# project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-# env_path = os.path.join(project_root, ".env")
-env_path = "../../../.env"
+load_dotenv("../../../.env")
+DB_USER = os.getenv("DB_USER", "sa")
+DB_PASS = os.getenv("DB_PASS")
+DB_HOST = os.getenv("DB_HOST", "localhost")
+DB_NAME = os.getenv("DB_NAME", "DWH")
 
 OPS = {
     "==": operator.eq,
@@ -31,27 +30,18 @@ VALIDATION_RESULTS = []
 @pytest.fixture(scope="session")
 def db():
 
-    # conn = pyodbc.connect(
-    #     "DRIVER={ODBC Driver 17 for SQL Server};"
-    #     "SERVER=localhost;"
-    #     f"DATABASE={os.getenv("DB_NAME", "DWH")}"
-    #     "Trusted_Connection=yes;"
-    # )
+    conn = pyodbc.connect(
+        f'DRIVER={{ODBC Driver 18 for SQL Server}};'
+        f'SERVER={DB_HOST};'
+        f'DATABASE={DB_NAME};'
+        f'UID={DB_USER};'
+        f'PWD={DB_PASS};'
+        'Trusted_Connection=yes'
+    )
 
-    load_dotenv(env_path)
-    DB_USER = os.getenv("DB_USER", "sa")
-    DB_PASS = os.getenv("DB_PASS")
-    DB_HOST = os.getenv("DB_HOST", "localhost")
-    DB_NAME = os.getenv("DB_NAME", "DWH")
-    
-    encoded_pass = urllib.parse.quote_plus(DB_PASS)
+    yield conn
 
-    CONNECTION_STRING = f"mssql+pyodbc://{DB_USER}:{encoded_pass}@{DB_HOST}/{DB_NAME}?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes"
-    
-    conn = create_engine(CONNECTION_STRING, fast_executemany=True)
-    # yield conn
-
-    # conn.close()
+    conn.close()
 
 def record_result(table, name, expected, actual, success):
     VALIDATION_RESULTS.append({
