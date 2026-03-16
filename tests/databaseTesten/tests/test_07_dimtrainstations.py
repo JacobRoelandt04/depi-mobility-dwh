@@ -3,10 +3,10 @@ from conftest import run_check, run_tolerance_check, run_custom_check
 from validation_utils import table
 
 # Pas aan
-TABLE = 'DimTrainstation'
+TABLE = 'DimNMBSStation'
 COLUMNS = {
-    "trainstation_key": "trainstation_key",
-    "trainstation_name": "trainstation_name",
+    "trainstation_key": "NMBSStationKey",
+    "trainstation_name": "StationName",
     "zipcode": "zipcode",
     "municipality": "municipality",
     "province": "province",
