@@ -27,7 +27,7 @@ FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY = os.path.join(project_root, "data", "blue
 FILE_I_CSV_DIM_NMBS_STATION = os.path.join(project_root, "data", "nmbs", "DimNMBSStation.csv")
 FILE_I_CSV_FACT_NMBS_Arrivals = os.path.join(project_root, "data", "nmbs", "FactNMBSArrivals.csv")
 FILE_I_CSV_TELPALEN_COMPLEET_V4 = os.path.join(project_root, "data", "telpalen", "telpalen_compleet_v4.csv")
-FILE_I_CSV_WEKELIJKSE_WEERDATA = os.path.join(project_root, "data", "weerdata", "wekelijkseWeerdata.csv")
+FILE_I_CSV_WEERDATA = os.path.join(project_root, "data", "weerdata", "weerdata.csv")
 FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025 = os.path.join(project_root, "data", "fietsvergoedingen_personeel_HOGENT_2024_2025.csv")
 
 def log_message(message, type="INFO", newline_prepend=0, newline_append=0):
@@ -62,8 +62,8 @@ def run_dwh_update():
     log_message(os.path.basename(FILE_I_CSV_TELPALEN_COMPLEET_V4), "LADEN")
     load_dim_counting_point(FILE_I_CSV_TELPALEN_COMPLEET_V4, engine)
 
-    # log_message(os.path.basename(FILE_I_CSV_WEKELIJKSE_WEERDATA), "LADEN")
-    # load_dim_weatherstation(FILE_I_CSV_WEKELIJKSE_WEERDATA, engine)
+    log_message(os.path.basename(FILE_I_CSV_WEERDATA), "LADEN")
+    load_dim_weatherstation(FILE_I_CSV_WEERDATA, engine)
 
     log_message(os.path.basename(FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025), "LADEN")
     load_dim_employee(FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine)
@@ -78,8 +78,8 @@ def run_dwh_update():
     log_message(os.path.basename(FILE_I_CSV_TELPALEN_COMPLEET_V4), "LADEN")
     load_fact_countings(FILE_I_CSV_TELPALEN_COMPLEET_V4, engine)
 
-    # log_message(os.path.basename(FILE_I_CSV_WEKELIJKSE_WEERDATA), "LADEN")
-    # load_fact_meteo(FILE_I_CSV_WEKELIJKSE_WEERDATA, engine)
+    log_message(os.path.basename(FILE_I_CSV_WEERDATA), "LADEN")
+    load_fact_meteo(FILE_I_CSV_WEERDATA, engine)
     
     log_message("DWH update voltooid", "SUCCES", 1)
 

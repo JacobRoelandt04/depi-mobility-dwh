@@ -3,14 +3,11 @@ from sqlalchemy import text
 
 def load_dim_weatherstation(csv_path: str, engine):
     """Laadt de unieke weerstations uit de meetdata in DimWeatherStation"""
+    print(f"Loading DimWeatherStation from {csv_path}...")
     
     df = pd.read_csv(csv_path)
     
-    df_stations = df[['FID', 'code', 'the_geom']].drop_duplicates(subset=['FID']).copy()
-    
-    coords = df_stations['the_geom'].str.extract(r'POINT\s*\(([-\d\.]+)\s+([-\d\.]+)\)')
-    df_stations['Longitude'] = coords[0].astype(float)
-    df_stations['Latitude'] = coords[1].astype(float)
+    df_stations = df[['FID', 'code', 'the_geom', 'Latitude', 'Longitude', 'Altitude', 'Zipcode']].drop_duplicates(subset=['FID']).copy()
     
     df_stations = df_stations.rename(columns={
         'FID': 'WeatherStationID',
@@ -18,18 +15,19 @@ def load_dim_weatherstation(csv_path: str, engine):
         'the_geom': 'Point'
     })
     
-    # PLACEHOLDER
-    df_stations['Altitude'] = None
-    df_stations['LocationKey'] = None
+    db_locaties = pd.read_sql("SELECT LocationKey, Zipcode FROM DimLocation", engine)
     
-    # Filter kolommen
+    df_stations['Zipcode'] = df_stations['Zipcode'].astype(str).str.replace(r'\.0$', '', regex=True)
+    db_locaties['Zipcode'] = db_locaties['Zipcode'].astype(str).str.strip()
+    
+    df_stations = df_stations.merge(db_locaties, on='Zipcode', how='left')
+    
     kolommen = ['WeatherStationID', 'Name', 'Point', 'Latitude', 'Longitude', 'Altitude', 'LocationKey']
     df_stations = df_stations[kolommen]
     
     with engine.begin() as conn:
         df_stations.to_sql('Stg_DimWeatherStation', conn, if_exists='replace', index=False)
         
-        # INSERT WHERE NOT EXISTS
         sql = """
         INSERT INTO DimWeatherStation (WeatherStationID, Name, Point, Latitude, Longitude, Altitude, LocationKey)
         SELECT s.WeatherStationID, s.Name, s.Point, s.Latitude, s.Longitude, s.Altitude, s.LocationKey
@@ -41,9 +39,11 @@ def load_dim_weatherstation(csv_path: str, engine):
         """
         conn.execute(text(sql))
         conn.execute(text("DROP TABLE Stg_DimWeatherStation"))
+        print(f"DimWeatherStation succesvol geladen/geüpdatet met {len(df_stations)} stations!")
 
 def load_fact_meteo(csv_path: str, engine):
     """Laadt de wekelijkse weerdata in FactMeteo"""
+    print(f"Loading FactMeteo from {csv_path}...")
     
     df = pd.read_csv(csv_path)
     
@@ -97,3 +97,4 @@ def load_fact_meteo(csv_path: str, engine):
         """
         conn.execute(text(sql))
         conn.execute(text("DROP TABLE Stg_FactMeteo"))
+        print(f"FactMeteo succesvol geladen/geüpdatet met {len(df)} metingen!")

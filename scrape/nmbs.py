@@ -56,11 +56,14 @@ MATCH_ALIASSES   = {
     'south': 'zuid'
 }
 
-def log_message(message, level="INFO"):
-    colors = {"INFO": Color.BLUE, "FOUT": Color.RED, "WAARSCHUWING": Color.YELLOW, "SUCCES": Color.GREEN, "RESULTAAT": Color.PURPLE}
+def log_message(message, type="INFO", newline_prepend=0, newline_append=0):
+    colors = {"INFO": Color.BLUE, "FOUT": Color.RED, "WAARSCHUWING": Color.YELLOW, "SUCCES": Color.GREEN, "LADEN": Color.CYAN}
     sys.stdout.write('\r' + ' ' * 80 + '\r')
     sys.stdout.flush()
-    print(f"{colors.get(level, Color.RESET)}[{level}]{Color.RESET} {message}")
+    pre = '\n' * newline_prepend
+    post = '\n' * newline_append
+    color = colors.get(type, Color.RESET)
+    print(f"{pre}{color}[{type}]{Color.RESET} {message}{post}")
 
 def clean_nmbs_key(station_id):
     """Filtert prefix (BE.NMBS.) weg en behoudt leidende nullen."""
