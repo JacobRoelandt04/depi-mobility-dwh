@@ -3,5 +3,6 @@
 *.csv
 *.db
 
+!Aantallen_per_Entiteit.csv
 !DimLocation.csv
 !TrainCache.json

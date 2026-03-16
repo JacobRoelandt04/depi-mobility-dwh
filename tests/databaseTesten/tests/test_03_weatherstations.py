@@ -3,7 +3,7 @@ from conftest import run_check, run_custom_check
 from validation_utils import table
 
 # Pas aan
-TABLE = 'DimWeatherstation'
+TABLE = 'DimWeatherStation'
 COLUMNS = {
     "weatherstation_key": "WeatherStationKey",
     "weatherstation_name": "Name",
