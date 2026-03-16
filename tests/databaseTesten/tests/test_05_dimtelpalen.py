@@ -2,14 +2,12 @@ import pytest
 from conftest import run_check, run_custom_check, run_tolerance_check
 from validation_utils import table
 
-# Pas aan
+# Pas aan naar jouw database structuur
 TABLE = 'DimCountingPoint'
 COLUMNS = {
     "counting_point_key": "Counting_point_key",
     "counting_point_name": "counting_point_name",
-    "zipcode": "zipcode",               # redundant
-    "municipality": "municipality",     # redundant
-    "province": "province",             # redundant
+    "location_key": "LocationKey",      # Toegevoegd voor de Foreign Key check
     "latitude": "Latitude",
     "longitude": "Longitude"    
 }
@@ -18,9 +16,8 @@ check = table(TABLE)
 
 CHECKS = [
     check("row_count", 356),
-    check("not_null", COLUMNS['province']),
-    check("no_empty", COLUMNS['province']),
-    # check("unique_key", [COLUMNS["latitude"], COLUMNS["longitude"]]),
+    # Omdat province nu in DimLocation zit, controleren we of de koppeling (FK) bestaat
+    check("not_null", COLUMNS['location_key']),
     check("unique", COLUMNS["counting_point_key"]),
 ]
 
@@ -28,6 +25,7 @@ CHECKS = [
 @pytest.mark.parametrize("check_def", CHECKS, ids=[c["name"] for c in CHECKS])
 def test_countingpoints_locaties(db, check_def):
     run_check(db, check_def)
+
 
 @pytest.mark.parametrize(
     "province, expected_count",
@@ -40,13 +38,13 @@ def test_countingpoints_locaties(db, check_def):
     ],
     ids=lambda x: str(x),
 )
-
-
 def test_countingpoints_locations_count_per_province(db, province, expected_count):
+    # AANGEPAST: We doen een JOIN met DimLocation om op dl.Province te filteren
     sql = f"""
         SELECT COUNT(*)
-        FROM {TABLE}
-        WHERE {COLUMNS['province']} = ?
+        FROM {TABLE} dc
+        JOIN DimLocation dl ON dc.LocationKey = dl.LocationKey
+        WHERE dl.Province = ?
     """
 
     run_tolerance_check(
@@ -58,6 +56,7 @@ def test_countingpoints_locations_count_per_province(db, province, expected_coun
         tolerance=2,        
         params=(province,),
     )
+
 
 @pytest.mark.parametrize(
     "municipality, expected_count",
@@ -71,12 +70,13 @@ def test_countingpoints_locations_count_per_province(db, province, expected_coun
     ],
     ids=lambda x: str(x),
 )
-
 def test_countingpoint_locations_count_in_municipality(db, municipality, expected_count):
+    # AANGEPAST: We doen een JOIN met DimLocation om op dl.Municipality te filteren
     sql = f"""
         SELECT COUNT(*)
-        FROM {TABLE}
-        WHERE {COLUMNS['municipality']} LIKE ?
+        FROM {TABLE} dc
+        JOIN DimLocation dl ON dc.LocationKey = dl.LocationKey
+        WHERE dl.Municipality LIKE ?
     """
 
     run_custom_check(
@@ -85,6 +85,5 @@ def test_countingpoint_locations_count_in_municipality(db, municipality, expecte
         name=f"aantal records voor telpalen in {municipality}",
         sql=sql,
         expected=expected_count,
-        params=(municipality),
+        params=(municipality,), # Tip: vergeet de komma niet, params verwacht een tuple!
     )
-
