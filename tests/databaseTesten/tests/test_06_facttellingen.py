@@ -7,21 +7,21 @@ TABLE_LEFT = 'DimCountingPoint'
 TABLE_RIGHT = 'FactCountings'
 
 COLUMNS_LEFT = {
-    "counting_point_key": "counting_point_key",
+    "counting_point_key": "Counting_point_key",
     "counting_point_name": "counting_point_name",
     "zipcode": "zipcode",
     "municipality": "municipality",
     "province": "province",
-    "latitude": "latitude",
-    "longitude": "longitude"    
+    "latitude": "Latitude",
+    "longitude": "Longitude"    
 }
 
 COLUMNS_RIGHT = {
-    "date_key": "date_key",
-    "counting_point_key": "counting_point_key",
-    "direction_in_counts": "direction_in_counts",
-    "direction_out_counts": "direction_out_counts",
-    "total_counts": "total_counts"
+    "date_key": "DateKey",
+    "counting_point_key": "Counting_point_key",
+    "direction_in_counts": "Direction_in_counts",
+    "direction_out_counts": "Direction_out_counts",
+    "total_counts": "Total_counts"
 }
 
 check = table(TABLE_RIGHT)
