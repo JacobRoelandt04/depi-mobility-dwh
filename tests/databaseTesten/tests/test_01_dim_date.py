@@ -5,14 +5,14 @@ from validation_utils import table
 # Pas aan
 TABLE = 'DimDate'
 COLUMNS = {
-    "date_key": "date_key",
+    "date_key": "DateKey",
     "day_of_month": "day_of_month",
     "month": "month",
     "english_dayname_of_week": "english_dayname_of_week",
     "dutch_dayname_of_week": "dutch_dayname_of_week",
     "english_month_name": "english_month_name",
     "dutch_month_name": "dutch_month_name",
-    "year": "year"
+    "year": "Year"
 }
 
 check = table(TABLE)
