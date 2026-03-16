@@ -19,6 +19,7 @@ def fill_DimTime(engine):
         'fullTime': tijden.strftime('%H:%M:%S'), 
         'hour': tijden.hour,
         'minute': tijden.minute,
+        'second': tijden.second,
         'AM_PM': tijden.strftime('%p'),
         'hour12' : tijden.strftime('%I').astype(int)
     })

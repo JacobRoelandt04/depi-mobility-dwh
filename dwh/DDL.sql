@@ -73,6 +73,7 @@ CREATE TABLE DimTime (
     fullTime TIME,
     hour INT,
     minute INT,
+    second INT,
     AM_PM VARCHAR(2),
     hour12 INT
 );
