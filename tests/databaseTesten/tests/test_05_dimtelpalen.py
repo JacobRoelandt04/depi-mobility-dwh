@@ -59,7 +59,7 @@ def test_countingpoints_locations_count_per_province(db, province, expected_coun
 
 
 @pytest.mark.parametrize(
-    "municipality, expected_count",
+    "MainMunicipality, expected_count",
     [
         ("%Wervik%", 2),
         ("%Ieper%", 3),
@@ -70,20 +70,20 @@ def test_countingpoints_locations_count_per_province(db, province, expected_coun
     ],
     ids=lambda x: str(x),
 )
-def test_countingpoint_locations_count_in_municipality(db, municipality, expected_count):
+def test_countingpoint_locations_count_in_municipality(db, MainMunicipality, expected_count):
     # AANGEPAST: We doen een JOIN met DimLocation om op dl.Municipality te filteren
     sql = f"""
         SELECT COUNT(*)
         FROM {TABLE} dc
         JOIN DimLocation dl ON dc.LocationKey = dl.LocationKey
-        WHERE dl.Municipality LIKE ?
+        WHERE dl.MainMunicipality LIKE ?
     """
 
     run_custom_check(
         db=db,
         table=TABLE,
-        name=f"aantal records voor telpalen in {municipality}",
+        name=f"aantal records voor telpalen in {MainMunicipality}",
         sql=sql,
         expected=expected_count,
-        params=(municipality,), # Tip: vergeet de komma niet, params verwacht een tuple!
+        params=(MainMunicipality,), # Tip: vergeet de komma niet, params verwacht een tuple!
     )
