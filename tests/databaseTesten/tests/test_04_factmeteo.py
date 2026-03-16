@@ -11,13 +11,13 @@ TABLE_LEFT = 'DimWeatherstation'
 TABLE_RIGHT = 'FactMeteo'
 
 COLUMNS_LEFT = {
-    "weatherstation_key": "weatherstation_key",
-    "weatherstation_name": "weatherstation_name",
-    "zipcode": "zipcode",
-    "municipality": "municipality",
-    "province": "province",
-    "latitude": "latitude",
-    "longitude": "longitude"    
+    "weatherstation_key": "WeatherStationKey",
+    "weatherstation_name": "Name",
+    "zipcode": "zipcode",               # redundant
+    "municipality": "municipality",     # redundant
+    "province": "province",             # redundant
+    "latitude": "Latitude",
+    "longitude": "Longitude"    
 }
 
 COLUMNS_RIGHT = {

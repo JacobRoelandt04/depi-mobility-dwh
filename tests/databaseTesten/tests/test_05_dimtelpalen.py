@@ -5,13 +5,13 @@ from validation_utils import table
 # Pas aan
 TABLE = 'DimCountingPoint'
 COLUMNS = {
-    "counting_point_key": "counting_point_key",
+    "counting_point_key": "Counting_point_key",
     "counting_point_name": "counting_point_name",
-    "zipcode": "zipcode",
-    "municipality": "municipality",
-    "province": "province",
-    "latitude": "latitude",
-    "longitude": "longitude"    
+    "zipcode": "zipcode",               # redundant
+    "municipality": "municipality",     # redundant
+    "province": "province",             # redundant
+    "latitude": "Latitude",
+    "longitude": "Longitude"    
 }
 
 check = table(TABLE)

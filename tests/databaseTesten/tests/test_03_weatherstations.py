@@ -5,13 +5,13 @@ from validation_utils import table
 # Pas aan
 TABLE = 'DimWeatherstation'
 COLUMNS = {
-    "weatherstation_key": "weatherstation_key",
-    "weatherstation_name": "weatherstation_name",
-    "zipcode": "zipcode",
-    "municipality": "municipality",
-    "province": "province",
-    "latitude": "latitude",
-    "longitude": "longitude"    
+    "weatherstation_key": "WeatherStationKey",
+    "weatherstation_name": "Name",
+    "zipcode": "zipcode",           # redundant
+    "municipality": "municipality", # redundant
+    "province": "province",         # redundant
+    "latitude": "Latitude",
+    "longitude": "Longitude"    
 }
 
 check = table(TABLE)
