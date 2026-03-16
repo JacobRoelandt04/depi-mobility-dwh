@@ -37,7 +37,7 @@ def db():
         f"DATABASE={DB_NAME};"
         f"UID={DB_USER};"
         f"PWD={DB_PASS};"
-        "Trusted_Connection=yes"
+        "TrustServerCertificate=yes;"
     )
 
     yield conn
