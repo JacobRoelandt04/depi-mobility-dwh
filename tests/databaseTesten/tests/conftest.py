@@ -51,7 +51,7 @@ def db():
     conn = create_engine(CONNECTION_STRING, fast_executemany=True)
     # yield conn
 
-    conn.close()
+    # conn.close()
 
 def record_result(table, name, expected, actual, success):
     VALIDATION_RESULTS.append({
