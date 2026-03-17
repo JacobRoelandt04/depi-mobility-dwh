@@ -13,7 +13,7 @@ DRIVER_EIGHTTEEN_ALLOWED_HOSTNAMES = {"project-vm", "laptop"}
 # Negeer waarschuwingen
 warnings.filterwarnings('ignore', category=SAWarning, message='.*Unrecognized server version info.*')
 
-load_dotenv(find_dotenv)
+load_dotenv(find_dotenv())
 DB_USER = os.getenv("DB_USER", "sa")
 DB_PASS = os.getenv("DB_PASS")
 DB_HOST = os.getenv("DB_HOST", "localhost")
