@@ -69,12 +69,14 @@ def voeg_toe_aan_databank(engine,df):
     df = df[["WeatherStationID", "Name", "Point", "Latitude", "Longitude", "Altitude", "LocationKey"]]
 
     # Insert in SQL Server
+    log_message("Schrijven naar DimWeatherStation...", "INFO", tabs=1)
     df.to_sql(
         name="DimWeatherStation",
         con=engine,
         if_exists="append",
         index=False
     )
+    log_message("DimWeatherStation geupdatet", "SUCCES", tabs=1)
 
 
 def load_dim_weatherstation(station_path, engine):
@@ -83,6 +85,7 @@ def load_dim_weatherstation(station_path, engine):
     oude_stations=stations_in_db(engine)
 
     # controleer op dubbels
+    log_message("Duplicaten voorkomen...", "INFO", tabs=1)
     nieuwe_stations=stations_met_zipcode
     for i ,row in stations_met_zipcode.iterrows():
         if (oude_stations['WeatherStationID'] == row['WeatherStationID']).any():
@@ -92,7 +95,6 @@ def load_dim_weatherstation(station_path, engine):
 # Bijgevoegd voor in 1 script te zijn. Mijn vscode outliner is al te cluttered
 def load_fact_meteo(csv_path: str, engine):
     """Laadt de wekelijkse weerdata uit weerdata.csv in FactMeteo (Volledig in Pandas, 0% SQL)"""
-    log_message("Wekelijkse weerdata inlezen...", "INFO")
     
     df = pd.read_csv(csv_path)
     
@@ -106,7 +108,7 @@ def load_fact_meteo(csv_path: str, engine):
     try:
         df_stations = pd.read_sql_table('DimWeatherStation', engine, columns=['WeatherStationKey', 'WeatherStationID'])
     except ValueError:
-        log_message("Tabel DimWeatherStation niet gevonden in de database!", "FOUT", tabs=1)
+        log_message("DimWeatherStation niet gevonden in database!", "FOUT", tabs=1)
         return
 
     df_stations['MatchCode'] = df_stations['WeatherStationID'].astype(str).str.extract(r'(\d+)')[0]
@@ -114,9 +116,9 @@ def load_fact_meteo(csv_path: str, engine):
     df = df.merge(df_stations, on='MatchCode', how='inner')
     
     if len(df) == 0:
-        log_message("Merge mislukt! 0 rijen over. Komen de codes uit de CSV overeen met DimWeatherStation?", "FOUT", tabs=1)
         return
 
+    log_message("Duplicaten voorkomen...", "INFO", tabs=1)
     df = df.drop_duplicates(subset=['DateKey', 'WeatherStationKey'])
     
     mapping = {
@@ -155,11 +157,11 @@ def load_fact_meteo(csv_path: str, engine):
         df_new = df
 
     if len(df_new) == 0:
-        log_message("Geen nieuwe metingen gevonden (alles zit al in FactMeteo).", "WAARSCHUWING", tabs=1)
+        log_message("Geen nieuwe metingen gevonden", "INFO", tabs=1)
         return
 
-    log_message(f"{len(df_new)} nieuwe records wegschrijven naar FactMeteo...", "INFO", tabs=1)
+    log_message("Schrijven naar FactMeteo...", "INFO", tabs=1)
     
     df_new.to_sql('FactMeteo', engine, if_exists='append', index=False)
         
-    log_message("FactMeteo geüpdatet", "SUCCES", tabs=1)
+    log_message("FactMeteo geupdatet", "SUCCES", tabs=1)
