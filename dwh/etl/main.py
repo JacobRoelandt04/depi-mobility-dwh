@@ -9,7 +9,7 @@ from etl_bluebike import load_dim_bluebike, load_fact_bluebike
 from etl_nmbs import load_dim_nmbs, load_fact_nmbs
 from etl_countings import load_dim_counting_point, load_fact_countings
 from etl_employee import load_dim_employee
-from dim_weatherstation import load_dim_weatherstation, load_fact_meteo
+from etl_weather import load_dim_weatherstation, load_fact_meteo
 from db_config import get_engine
 
 #Paden
