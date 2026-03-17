@@ -39,7 +39,7 @@ def fill_DimDate(engine):
     except:
         pass
 
-    log_message("Belgische feestdage ophalen...", "INFO", newline_prepend=1 ,tabs=1)
+    log_message("Belgische feestdagen ophalen...", "INFO",tabs=1)
     belgische_feestdagen = set()
     for jaar in range(2016, 2031):
         try:

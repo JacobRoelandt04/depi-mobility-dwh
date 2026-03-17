@@ -2,7 +2,7 @@ import os
 import sys
 import argparse
 from pyprojroot import here
-from util import log_message
+from util import log_message, print_banner
 from seed_time_date import check_and_seed_time_date
 from etl_location import load_dim_location
 from etl_bluebike import load_dim_bluebike, load_fact_bluebike
@@ -27,44 +27,44 @@ def run_dwh_update():
 
     engine = get_engine()
 
-    log_message("DWH update gestart...", "INFO", newline_append=1)
+    log_message("DWH update gestart...", "INFO")
     
     # DIM
-    log_message("DimDate en DimTime Checken", "INFO")
+    log_message("DimDate en DimTime Checken", "INFO", 1)
     check_and_seed_time_date(engine)
 
-    log_message(FILE_I_CSV_DIM_LOCATION.name, "LADEN")
+    log_message(FILE_I_CSV_DIM_LOCATION.name, "LADEN", 1)
     load_dim_location(FILE_I_CSV_DIM_LOCATION, engine)
 
-    log_message(FILE_I_CSV_DIM_BLUEBIKE_STATION.name, "LADEN")
+    log_message(FILE_I_CSV_DIM_BLUEBIKE_STATION.name, "LADEN", 1)
     load_dim_bluebike(FILE_I_CSV_DIM_BLUEBIKE_STATION, engine)
     
-    log_message(FILE_I_CSV_DIM_NMBS_STATION.name, "LADEN")
+    log_message(FILE_I_CSV_DIM_NMBS_STATION.name, "LADEN", 1)
     load_dim_nmbs(FILE_I_CSV_DIM_NMBS_STATION, engine)
     
-    log_message(FILE_I_CSV_TELPALEN_COMPLEET_V4.name, "LADEN")
+    log_message(FILE_I_CSV_TELPALEN_COMPLEET_V4.name, "LADEN", 1)
     load_dim_counting_point(FILE_I_CSV_TELPALEN_COMPLEET_V4, engine)
 
-    log_message(FILE_I_CSV_WEERDATA.name, "LADEN")
+    log_message(FILE_I_CSV_WEERDATA.name, "LADEN", 1)
     load_dim_weatherstation(FILE_I_CSV_WEERDATA, engine)
 
-    log_message(FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025.name, "LADEN")
+    log_message(FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025.name, "LADEN", 1)
     load_dim_employee(FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine)
 
     # FACT
-    log_message(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY.name, "LADEN")
+    log_message(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY.name, "LADEN", 1)
     load_fact_bluebike(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY, engine)
     
-    log_message(FILE_I_CSV_FACT_NMBS_Arrivals.name, "LADEN")
+    log_message(FILE_I_CSV_FACT_NMBS_Arrivals.name, "LADEN", 1)
     load_fact_nmbs(FILE_I_CSV_FACT_NMBS_Arrivals, engine)
 
-    log_message(FILE_I_CSV_TELPALEN_COMPLEET_V4.name, "LADEN")
+    log_message(FILE_I_CSV_TELPALEN_COMPLEET_V4.name, "LADEN", 1)
     load_fact_countings(FILE_I_CSV_TELPALEN_COMPLEET_V4, engine)
 
-    log_message(FILE_I_CSV_WEERDATA.name, "LADEN")
+    log_message(FILE_I_CSV_WEERDATA.name, "LADEN", 1)
     load_fact_meteo(FILE_I_CSV_WEERDATA, engine)
     
-    log_message("DWH update voltooid", "SUCCES", newline_prepend=1)
+    log_message("DWH update voltooid", "SUCCES", 1)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -75,6 +75,7 @@ if __name__ == "__main__":
     if args.quiet:
         sys.stdout = open(os.devnull, 'w')
 
+    print_banner("etl")
     run_dwh_update()
     
     # TODO

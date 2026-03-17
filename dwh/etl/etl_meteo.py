@@ -27,7 +27,7 @@ def load_dim_weatherstation(csv_path: str, engine):
     kolommen = ['WeatherStationID', 'Name', 'Point', 'Latitude', 'Longitude', 'Altitude', 'LocationKey']
     df_stations = df_stations[kolommen]
     
-    log_message(f"Schrijven naar {csv_path.stem}...", "INFO", tabs=1)
+    log_message("Schrijven naar DimWeatherStation...", "INFO", tabs=1)
     with engine.begin() as conn:
         df_stations.to_sql('Stg_DimWeatherStation', conn, if_exists='replace', index=False)
         
@@ -42,7 +42,7 @@ def load_dim_weatherstation(csv_path: str, engine):
         """
         conn.execute(text(sql))
         conn.execute(text("DROP TABLE Stg_DimWeatherStation"))
-    log_message(f"{csv_path.stem} geupdatet", "SUCCES", tabs=1)
+    log_message("DimWeatherStation geupdatet", "SUCCES", tabs=1)
 
 def load_fact_meteo(csv_path: str, engine):
     """Laadt de wekelijkse weerdata in FactMeteo"""
@@ -85,7 +85,7 @@ def load_fact_meteo(csv_path: str, engine):
     
     df = df[list(mapping.keys())].rename(columns=mapping)
 
-    log_message(f"Schrijven naar {csv_path.stem}...", "INFO", tabs=1)
+    log_message("Schrijven naar FactMeteo...", "INFO", tabs=1)
     with engine.begin() as conn:
         df.to_sql('Stg_FactMeteo', conn, if_exists='replace', index=False)
         
@@ -101,4 +101,4 @@ def load_fact_meteo(csv_path: str, engine):
         """
         conn.execute(text(sql))
         conn.execute(text("DROP TABLE Stg_FactMeteo"))
-    log_message(f"{csv_path.stem} geupdatet", "SUCCES", tabs=1)
+    log_message("FactMeteo geupdatet", "SUCCES", tabs=1)

@@ -29,7 +29,7 @@ def load_dim_employee(csv_path: str, engine):
     kolommen = ['EmployeeID', 'Faculty/Departement', 'Main Campus', 'LocationKey']
     df_final = df_final[kolommen]
     
-    log_message(f"Schrijven naar {csv_path.stem}...", "INFO", tabs=1)
+    log_message("Schrijven naar DimEmployee...", "INFO", tabs=1)
     with engine.begin() as conn:
         # Staging tabel
         df_final.to_sql('Stg_DimEmployee', conn, if_exists='replace', index=False)
@@ -45,4 +45,4 @@ def load_dim_employee(csv_path: str, engine):
         """
         conn.execute(text(sql))
         conn.execute(text("DROP TABLE Stg_DimEmployee"))
-    log_message(f"{csv_path.stem} geupdatet", "SUCCES", tabs=1)
+    log_message("DimEmployee geupdatet", "SUCCES", tabs=1)

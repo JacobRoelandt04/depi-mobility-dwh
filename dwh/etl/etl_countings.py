@@ -49,10 +49,10 @@ def load_dim_counting_point(csv_path, engine):
     df_to_load = df_final[~df_final['counting_point_id'].astype(str).isin(existing)]
     log_message(f"Nieuwe entries: {len(df_to_load)}", "RESULTAAT", tabs=1)
 
-    log_message(f"Schrijven naar {csv_path.stem}...", "INFO", tabs=1)
+    log_message("Schrijven naar DimCountingPoint...", "INFO", tabs=1)
     if not df_to_load.empty:
         df_to_load[target_columns].to_sql('DimCountingPoint', engine, if_exists='append', index=False)
-    log_message(f"{csv_path.stem} geupdatet", "SUCCES", tabs=1)
+    log_message("DimCountingPoint geupdatet", "SUCCES", tabs=1)
 
 def load_fact_countings(csv_path, engine):
     """Laadt de feitelijke tellingen in FactCountings."""
@@ -85,9 +85,9 @@ def load_fact_countings(csv_path, engine):
     log_message(f"Nieuwe entries: {len(df_to_load)}", "RESULTAAT", tabs=1)
 
     # 5. Wegschrijven naar FactCountings
-    log_message(f"Schrijven naar {csv_path.stem}...", "INFO", tabs=1)
+    log_message("Schrijven naar FactCountings...", "INFO", tabs=1)
     if not df_to_load.empty:
         # Volgorde conform DDL
         target_cols = ['Counting_point_key', 'DateKey', 'Direction_in_counts', 'Direction_out_counts', 'Total_counts']
         df_to_load[target_cols].to_sql('FactCountings', engine, if_exists='append', index=False, chunksize=5000)
-    log_message(f"{csv_path.stem} geupdatet", "SUCCES", tabs=1)
+    log_message("FactCountings geupdatet", "SUCCES", tabs=1)
