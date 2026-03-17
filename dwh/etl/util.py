@@ -29,7 +29,8 @@ def log_message(message, type="INFO", newline_prepend=0, newline_append=0, tabs=
     sys.stdout.flush()
     pre = '\n' * newline_prepend
     post = '\n' * newline_append
-    max_brackets_width = 8
+    compentstion = len(type) % 2
+    max_brackets_width = 8 - compentstion
     indent = " " * (tabs * 4)
     color = colors.get(type, Color.RESET)
     print(f"{pre}{indent}{color}[{type:^{max_brackets_width}}]{Color.RESET} {message}{post}")
