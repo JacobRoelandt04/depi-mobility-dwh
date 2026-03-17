@@ -2,7 +2,7 @@ import os
 import sys
 import argparse
 from pyprojroot import here
-from util import log_message, print_banner
+from util import log_message, print_banner, Color
 from seed_time_date import check_and_seed_time_date
 from etl_location import load_dim_location
 from etl_bluebike import load_dim_bluebike, load_fact_bluebike
@@ -32,7 +32,7 @@ def run_dwh_update():
     # DIM
     print_banner("dim")
 
-    log_message("DimDate en DimTime Checken", "INFO", 1)
+    log_message("DimDate en DimTime Checken", "INFO")
     check_and_seed_time_date(engine)
 
     log_message(FILE_I_CSV_DIM_LOCATION.name, "LADEN", 1)
@@ -56,7 +56,7 @@ def run_dwh_update():
     # FACT
     print_banner("fact")
 
-    log_message(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY.name, "LADEN", 1)
+    log_message(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY.name, "LADEN")
     load_fact_bluebike(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY, engine)
     
     log_message(FILE_I_CSV_FACT_NMBS_Arrivals.name, "LADEN", 1)
@@ -79,7 +79,7 @@ if __name__ == "__main__":
     if args.quiet:
         sys.stdout = open(os.devnull, 'w')
 
-    print_banner("ETL")
+    print_banner("ETL", color=Color.YELLOW)
     run_dwh_update()
     
     # TODO
