@@ -31,7 +31,7 @@ def log_message(message, type="INFO", newline_prepend=0, newline_append=0, tabs=
     post = '\n' * newline_append
     tabs = tabs * 4
     color = colors.get(type, Color.RESET)
-    print(f"{pre}{color}[{type:<tabs}]{Color.RESET} {message}{post}")
+    print(f"{pre}{color}[{type:<{tabs}}]{Color.RESET} {message}{post}")
 
 def print_banner(banner="DEFAULT", color=Color.BLUE):
     banners = {
