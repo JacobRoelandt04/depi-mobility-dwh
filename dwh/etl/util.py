@@ -24,7 +24,7 @@ class Color:
     ITALIC = '\033[3m'
 
 def log_message(message, type="INFO", newline_prepend=0, newline_append=0, tabs=0):
-    colors = {"INFO": Color.BLUE, "FOUT": Color.RED, "WAARSCHUWING": Color.YELLOW, "SUCCES": Color.GREEN, "LADEN": Color.CYAN, "RESULTAAT": Color.PURPLE}
+    colors = {"INFO": Color.BLUE, "FOUT": Color.RED, "WAARSCHUWING": Color.YELLOW, "SUCCES": Color.GREEN, "LADEN": Color.CYAN, "RESULTAAT": Color.MAGENTA}
     sys.stdout.write('\r' + ' ' * 80 + '\r')
     sys.stdout.flush()
     pre = '\n' * newline_prepend
