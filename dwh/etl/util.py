@@ -10,14 +10,15 @@ class Color:
     RESET = '\033[0m'
     BOLD = '\033[1m'
 
-def log_message(message, type="INFO", newline_prepend=0, newline_append=0):
-    colors = {"INFO": Color.BLUE, "FOUT": Color.RED, "WAARSCHUWING": Color.YELLOW, "SUCCES": Color.GREEN, "LADEN": Color.CYAN}
+def log_message(message, type="INFO", newline_prepend=0, newline_append=0, tabs=0):
+    colors = {"INFO": Color.BLUE, "FOUT": Color.RED, "WAARSCHUWING": Color.YELLOW, "SUCCES": Color.GREEN, "LADEN": Color.CYAN, "RESULTAAT": Color.PURPLE}
     sys.stdout.write('\r' + ' ' * 80 + '\r')
     sys.stdout.flush()
     pre = '\n' * newline_prepend
     post = '\n' * newline_append
+    tabs = '\t' * tabs
     color = colors.get(type, Color.RESET)
-    print(f"{pre}{color}[{type}]{Color.RESET} {message}{post}")
+    print(f"{pre}{tabs}{color}[{type}]{Color.RESET} {message}{post}")
 
 def print_banner(banner="default",  color=Color.BLUE):
     banners = {

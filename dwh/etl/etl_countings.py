@@ -1,10 +1,12 @@
 import pandas as pd
+from util import log_message
 
 def load_dim_counting_point(csv_path, engine):
     """Laadt unieke telpalen in DimCountingPoint."""
     df_bron = pd.read_csv(csv_path, sep=';', low_memory=False)
     
     # 1. Unieke palen identificeren
+    log_message("Duplicaten voorkomen...", "INFO", tabs=1)
     df_final = df_bron.drop_duplicates(subset=['id']).copy()
 
     # 2. Locatie matching
@@ -42,11 +44,15 @@ def load_dim_counting_point(csv_path, engine):
     ]
     
     # 4. Alleen nieuwe records (Anti-join)
+    log_message("Bestaande counting-points opzoeken in DWH...", "INFO", tabs=1)
     existing = pd.read_sql("SELECT counting_point_id FROM DimCountingPoint", engine)['counting_point_id'].astype(str).tolist()
     df_to_load = df_final[~df_final['counting_point_id'].astype(str).isin(existing)]
+    log_message(f"Nieuwe entries: {len(df_to_load)}", "RESULTAAT", tabs=1)
 
+    log_message(f"Schrijven naar {csv_path.stem}...", "INFO", tabs=1)
     if not df_to_load.empty:
         df_to_load[target_columns].to_sql('DimCountingPoint', engine, if_exists='append', index=False)
+    log_message(f"{csv_path.stem} geupdatet", "SUCCES", tabs=1)
 
 def load_fact_countings(csv_path, engine):
     """Laadt de feitelijke tellingen in FactCountings."""
@@ -70,14 +76,18 @@ def load_fact_countings(csv_path, engine):
     })
 
     # 4. Anti-join op Composite Key (Counting_point_key + DateKey)
+    log_message("Bestaande countings opzoeken in DWH...", "INFO", tabs=1)
     existing = pd.read_sql("SELECT Counting_point_key, DateKey FROM FactCountings", engine)
     df_fact['comp'] = df_fact['Counting_point_key'].astype(str) + "_" + df_fact['DateKey'].astype(str)
     existing['comp'] = existing['Counting_point_key'].astype(str) + "_" + existing['DateKey'].astype(str)
 
     df_to_load = df_fact[~df_fact['comp'].isin(existing['comp'])]
+    log_message(f"Nieuwe entries: {len(df_to_load)}", "RESULTAAT", tabs=1)
 
     # 5. Wegschrijven naar FactCountings
+    log_message(f"Schrijven naar {csv_path.stem}...", "INFO", tabs=1)
     if not df_to_load.empty:
         # Volgorde conform DDL
         target_cols = ['Counting_point_key', 'DateKey', 'Direction_in_counts', 'Direction_out_counts', 'Total_counts']
         df_to_load[target_cols].to_sql('FactCountings', engine, if_exists='append', index=False, chunksize=5000)
+    log_message(f"{csv_path.stem} geupdatet", "SUCCES", tabs=1)

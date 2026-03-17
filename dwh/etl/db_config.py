@@ -5,6 +5,7 @@ import urllib.parse
 from sqlalchemy.exc import SAWarning
 from sqlalchemy import create_engine
 from dotenv import load_dotenv
+from util import log_message
 
 # als je driver 18 nodig hebt, voeg je hostname van je systeem hier toe
 DRIVER_EIGHTTEEN_ALLOWED_HOSTNAMES = {"project-vm", "laptop"}
@@ -25,10 +26,10 @@ DB_NAME = os.getenv("DB_NAME", "DWH")
 encoded_pass = urllib.parse.quote_plus(DB_PASS)
 
 if socket.gethostname() in DRIVER_EIGHTTEEN_ALLOWED_HOSTNAMES:
-    #driver 18
+    log_message("Driver 18 wordt gebruikt...", "INFO", newline_append=1)
     CONNECTION_STRING = f"mssql+pyodbc://{DB_USER}:{encoded_pass}@{DB_HOST}/{DB_NAME}?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes"
 else:
-    #driver 17
+    log_message("Driver 17 wordt gebruikt...", "INFO", newline_append=1)
     CONNECTION_STRING = f"mssql+pyodbc://{DB_USER}:{encoded_pass}@{DB_HOST}/{DB_NAME}?driver=ODBC+Driver+17+for+SQL+Server"
 
 def get_engine():

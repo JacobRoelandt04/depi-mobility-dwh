@@ -1,5 +1,6 @@
 import os
 import sys
+import argparse
 from pyprojroot import here
 from util import log_message
 from seed_time_date import check_and_seed_time_date
@@ -12,16 +13,6 @@ from etl_employee import load_dim_employee
 from db_config import get_engine
 
 #Paden
-# project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-# FILE_I_CSV_DIM_LOCATION = os.path.join(project_root, "data", "DimLocation.csv")
-# FILE_I_CSV_DIM_BLUEBIKE_STATION = os.path.join(project_root, "data", "bluebike", "DimBlueBikeStation.csv")
-# FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY = os.path.join(project_root, "data", "bluebike", "FactBlueBikeAvailability.csv")
-# FILE_I_CSV_DIM_NMBS_STATION = os.path.join(project_root, "data", "nmbs", "DimNMBSStation.csv")
-# FILE_I_CSV_FACT_NMBS_Arrivals = os.path.join(project_root, "data", "nmbs", "FactNMBSArrivals.csv")
-# FILE_I_CSV_TELPALEN_COMPLEET_V4 = os.path.join(project_root, "data", "telpalen", "telpalen_compleet_v4.csv")
-# FILE_I_CSV_WEERDATA = os.path.join(project_root, "data", "weerdata", "weerdata.csv")
-# FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025 = os.path.join(project_root, "data", "fietsvergoedingen_personeel_HOGENT_2024_2025.csv")
-
 ROOT_DIR = here()
 FILE_I_CSV_DIM_LOCATION =                                   ROOT_DIR / "data" / "DimLocation.csv"
 FILE_I_CSV_DIM_BLUEBIKE_STATION =                           ROOT_DIR / "data" / "bluebike" / "DimBlueBikeStation.csv"
@@ -36,7 +27,7 @@ def run_dwh_update():
 
     engine = get_engine()
 
-    log_message("DWH update gestart...", "INFO", 0, 1)
+    log_message("DWH update gestart...", "INFO", newline_append=1)
     
     # DIM
     log_message("DimDate en DimTime Checken", "INFO")
@@ -73,9 +64,17 @@ def run_dwh_update():
     log_message(FILE_I_CSV_WEERDATA.name, "LADEN")
     load_fact_meteo(FILE_I_CSV_WEERDATA, engine)
     
-    log_message("DWH update voltooid", "SUCCES", 1)
+    log_message("DWH update voltooid", "SUCCES", newline_prepend=1)
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("-q", "--quiet", action="store_true")
+
+    args = parser.parse_args()
+
+    if args.quiet:
+        sys.stdout = open(os.devnull, 'w')
+
     run_dwh_update()
     
     # TODO

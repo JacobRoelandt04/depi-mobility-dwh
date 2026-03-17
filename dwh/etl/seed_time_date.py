@@ -1,5 +1,6 @@
 import pandas as pd
 import requests
+from util import log_message
 
 def fill_DimTime(engine):
     """Vult de DimTime tabel voor elke minuut van de dag"""
@@ -7,12 +8,12 @@ def fill_DimTime(engine):
         # Check of tabel al gevuld is
         aantal = pd.read_sql("SELECT COUNT(*) as count FROM DimTime", engine).iloc[0]['count']
         if aantal >= 1440:
-            print("   DimTime al gevuld. Overslaan!")
+            log_message("DimTime al gevuld: genereren overslaan", "INFO", tabs=1)
             return 
     except Exception as e:
-        print(f"   [INFO] Kon DimTime niet checken (misschien tabel leeg?): {e}")
+        log_message(f"Kon DimTime niet checken: {e}", "FOUT", tabs=1)
 
-    print("   DimTime genereren...")
+    log_message("DimTime genereren...", "INFO", tabs=1)
     tijden = pd.date_range("00:00:00", "23:59:59", freq="s")
     df_time = pd.DataFrame({
         'time_key': tijden.strftime('%H%M%S').astype(int), 
@@ -24,21 +25,21 @@ def fill_DimTime(engine):
         'hour12' : tijden.strftime('%I').astype(int)
     })
 
+    log_message("Schrijven naar DimTime...", "INFO", tabs=1)
     df_time.to_sql('DimTime', con=engine, if_exists='append', index=False)
-    print("   DimTime succesvol opgevuld via Pandas!")
-
+    log_message("DimTime opgevuld", "SUCCES", tabs=1)
 
 def fill_DimDate(engine):
     """Vult de DimDate tabel volledig zonder NULL-waarden door alle kolommen te berekenen"""
     try:
         aantal = pd.read_sql("SELECT COUNT(*) as count FROM DimDate", engine).iloc[0]['count']
         if aantal > 1000: 
-            print("   DimDate al gevuld. Overslaan!")
+            log_message("DimDate al gevuld: genereren overslaan", "INFO", tabs=1)
             return 
     except:
         pass
 
-    print("   Belgische feestdagen ophalen...")
+    log_message("Belgische feestdage ophalen...", "INFO", newline_prepend=1 ,tabs=1)
     belgische_feestdagen = set()
     for jaar in range(2016, 2031):
         try:
@@ -49,7 +50,13 @@ def fill_DimDate(engine):
         except: 
             continue
 
-    print("   DimDate genereren met alle velden...")
+    if len(belgische_feestdagen) != 0:
+        log_message(f"Aantal feestdagen: {len(belgische_feestdagen)}", "RESULTAAT", tabs=1)
+        log_message("Feestdage opgehaald", "SUCCES", tabs=1)
+    else:
+        log_message("Er werden geen feestdagen gevonden", "FOUT", newline_append=1 ,tabs=1)
+
+    log_message("Dimtime genereren...", "INFO", tabs=1)
     datums = pd.date_range(start="2015-01-01", end="2030-12-31")
     df_date = pd.DataFrame({'fullDate_alternate_key': datums})
 
@@ -103,8 +110,9 @@ def fill_DimDate(engine):
     df_date['fullDate_alternate_key'] = pd.to_datetime(df_date['fullDate_alternate_key']).dt.date
 
     # Wegschrijven naar DB
+    log_message("Schrijven naar DimDate...", "INFO", tabs=1)
     df_date.to_sql('DimDate', con=engine, if_exists='append', index=False)
-    print("   DimDate succesvol gevuld ZONDER NULL-waarden!")
+    log_message("DimDate opgevuld", "SUCCES", tabs=1)
 
 
 def check_and_seed_time_date(engine):

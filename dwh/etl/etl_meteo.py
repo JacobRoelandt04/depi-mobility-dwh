@@ -1,11 +1,13 @@
 import pandas as pd
 from sqlalchemy import text
+from util import log_message
 
 def load_dim_weatherstation(csv_path: str, engine):
     """Laadt de unieke weerstations uit de meetdata in DimWeatherStation"""
     
     df = pd.read_csv(csv_path)
     
+    log_message("Duplicaten voorkomen...", "INFO", tabs=1)
     df_stations = df[['FID', 'code', 'the_geom', 'Latitude', 'Longitude', 'Altitude', 'Zipcode']].drop_duplicates(subset=['FID']).copy()
     
     df_stations = df_stations.rename(columns={
@@ -14,6 +16,7 @@ def load_dim_weatherstation(csv_path: str, engine):
         'the_geom': 'Point'
     })
     
+    log_message("LocationKey entries opzoeken in DWH...", "INFO", tabs=1)
     db_locaties = pd.read_sql("SELECT LocationKey, Zipcode FROM DimLocation", engine)
     
     df_stations['Zipcode'] = df_stations['Zipcode'].astype(str).str.replace(r'\.0$', '', regex=True)
@@ -24,6 +27,7 @@ def load_dim_weatherstation(csv_path: str, engine):
     kolommen = ['WeatherStationID', 'Name', 'Point', 'Latitude', 'Longitude', 'Altitude', 'LocationKey']
     df_stations = df_stations[kolommen]
     
+    log_message(f"Schrijven naar {csv_path.stem}...", "INFO", tabs=1)
     with engine.begin() as conn:
         df_stations.to_sql('Stg_DimWeatherStation', conn, if_exists='replace', index=False)
         
@@ -38,6 +42,7 @@ def load_dim_weatherstation(csv_path: str, engine):
         """
         conn.execute(text(sql))
         conn.execute(text("DROP TABLE Stg_DimWeatherStation"))
+    log_message(f"{csv_path.stem} geupdatet", "SUCCES", tabs=1)
 
 def load_fact_meteo(csv_path: str, engine):
     """Laadt de wekelijkse weerdata in FactMeteo"""
@@ -52,6 +57,7 @@ def load_fact_meteo(csv_path: str, engine):
     
     df = df.merge(df_stations, left_on='FID', right_on='WeatherStationID', how='inner')
     
+    log_message("Duplicaten voorkomen...", "INFO", tabs=1)
     df = df.drop_duplicates(subset=['DateKey', 'WeatherStationKey'])
     
     mapping = {
@@ -79,6 +85,7 @@ def load_fact_meteo(csv_path: str, engine):
     
     df = df[list(mapping.keys())].rename(columns=mapping)
 
+    log_message(f"Schrijven naar {csv_path.stem}...", "INFO", tabs=1)
     with engine.begin() as conn:
         df.to_sql('Stg_FactMeteo', conn, if_exists='replace', index=False)
         
@@ -94,3 +101,4 @@ def load_fact_meteo(csv_path: str, engine):
         """
         conn.execute(text(sql))
         conn.execute(text("DROP TABLE Stg_FactMeteo"))
+    log_message(f"{csv_path.stem} geupdatet", "SUCCES", tabs=1)
