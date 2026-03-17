@@ -7,63 +7,26 @@ import math
 import time
 import re
 import json
+from pyprojroot import here
 from datetime import datetime
 from collections import defaultdict
 from geopy.geocoders import Nominatim
+from util import log_message, print_banner, print_seperator, Color
 
-class Color:
-    GREEN = '\033[92m'
-    RED = '\033[91m'
-    YELLOW = '\033[93m'
-    BLUE = '\033[94m'
-    PURPLE = '\033[95m'
-    CYAN = '\033[96m'
-    RESET = '\033[0m'
-    BOLD = '\033[1m'
+URL_I_JSON_IRAIL_STATIONS =     "https://api.irail.be/stations/?format=json"
+URL_I_JSON_IRAIL_LIVEBOARD =    "https://api.irail.be/liveboard/"
 
-project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT_DIR = here()
+FILE_I_CSV_DIM_LOCATION =           ROOT_DIR / "data" / "DimLocation.csv"
+FILE_I_CSV_DIM_BLUEBIKE_STATION =   ROOT_DIR / "data" / "bluebike"/ "DimBlueBikeStation.csv"
+FILE_O_CSV_FACT_NMBS_ARRIVALS =     ROOT_DIR / "data" / "nmbs" / "FactNMBSArrivals.csv"
+FILE_IO_CSV_DIM_NMBS_STATION =      ROOT_DIR / "data" / "nmbs" / "DimNMBSStation.csv"
+FILE_IO_JSON_TRAIN_CACHE =          ROOT_DIR / "data" / "nmbs" / "TrainCache.json"
 
 SEARCH_RADIUS_M = 500
 
-URL_I_JSON_IRAIL_STATIONS = "https://api.irail.be/stations/?format=json"
-URL_I_JSON_IRAIL_LIVEBOARD = "https://api.irail.be/liveboard/"
-
-FILE_I_CSV_DIM_BLUEBIKE_STATION = os.path.join(project_root, 'data', 'bluebike', 'DimBlueBikeStation.csv')
-FILE_I_CSV_DIM_LOCATION = os.path.join(project_root, 'data', 'DimLocation.csv')
-FILE_O_CSV_FACT_NMBS_ARRIVALS = os.path.join(project_root, 'data', 'nmbs', 'FactNMBSArrivals.csv')
-FILE_IO_CSV_DIM_NMBS_STATION = os.path.join(project_root, 'data', 'nmbs', 'DimNMBSStation.csv')
-FILE_IO_JSON_TRAIN_CACHE = os.path.join(project_root, 'data', 'nmbs', 'TrainCache.json')
-
 MATCH_EXCEPTIONS = {'st', 'ste', 'sint', 'saint', 'op', 'den', 'der', 'de', 'van', 'le', 'la', 'les', 'sur'}
-MATCH_ALIASSES   = {
-    'antwerp': 'antwerpen',
-    'brussels': 'brussel',
-    'bruxelles': 'brussel',
-    'ghent': 'gent',
-    'bruges': 'brugge',
-    'ostend': 'oostende',
-    'louvain': 'leuven',
-    'mechlin': 'mechelen',
-    'namur': 'namen',
-    'mons': 'bergen',
-    'tournai': 'doornik',
-    'liege': 'liège',
-    'luik': 'liège',
-    'airport': 'luchthaven',
-    'midi': 'zuid',
-    'central': 'centraal',
-    'north': 'noord',
-    'south': 'zuid'
-}
-
-def log_message(message, type="INFO", newline_prepend=0, newline_append=0):
-    colors = {"INFO": Color.BLUE, "FOUT": Color.RED, "WAARSCHUWING": Color.YELLOW, "SUCCES": Color.GREEN, "LADEN": Color.CYAN}
-    sys.stdout.write('\r' + ' ' * 80 + '\r')
-    sys.stdout.flush()
-    pre = '\n' * newline_prepend
-    post = '\n' * newline_append
-    color = colors.get(type, Color.RESET)
-    print(f"{pre}{color}[{type}]{Color.RESET} {message}{post}")
+MATCH_ALIASSES   = {'antwerp': 'antwerpen', 'brussels': 'brussel', 'bruxelles': 'brussel', 'ghent': 'gent', 'bruges': 'brugge', 'ostend': 'oostende', 'louvain': 'leuven', 'mechlin': 'mechelen',   'namur': 'namen', 'mons': 'bergen', 'tournai': 'doornik', 'liege': 'liège', 'luik': 'liège', 'airport': 'luchthaven', 'midi': 'zuid', 'central': 'centraal', 'north': 'noord', 'south': 'zuid'}
 
 def clean_nmbs_key(station_id):
     """Filtert prefix (BE.NMBS.) weg en behoudt leidende nullen."""
@@ -138,7 +101,7 @@ def load_dim_location(csv_path):
             for row in reader:
                 dim_cache.append(dict(zip(headers, [v.strip() for v in row])))
                 
-        log_message(f"DimLocation.csv ingeladen.", "SUCCES")
+        log_message("DimLocation.csv ingeladen.", "SUCCES")
     except Exception as e:
         log_message(f"DimLocation.csv inladen mislukt: {e}", "FOUT")
         
@@ -166,7 +129,7 @@ def load_bluebike_stations(csv_path):
                     'lon': float(row['Longitude'])
                 })
                 
-        log_message(f"DimBlueBikeStation.csv ingeladen.", "SUCCES")
+        log_message("DimBlueBikeStation.csv ingeladen.", "SUCCES")
     except Exception as e:
         log_message(f"DimBlueBikeStation.csv inladen mislukt: {e}", "FOUT")
         
@@ -184,7 +147,7 @@ def load_nmbs_cache(csv_path):
                 reader = csv.DictReader(f)
                 for row in reader:
                     cache[row['NMBSStationKey']] = row['LocationKey']
-            log_message(f"DimNMBSStation.csv ingeladen.", "SUCCES")
+            log_message("DimNMBSStation.csv ingeladen.", "SUCCES")
         except Exception as e:
             log_message(f"DimNMBSStation.csv inladen mislukt: {e}", "FOUT")
     return cache
@@ -197,7 +160,7 @@ def load_processed_trains(filepath, current_time):
             with open(filepath, 'r', encoding='utf-8') as f:
                 oud_geheugen = json.load(f)
                 processed = {k: v for k, v in oud_geheugen.items() if current_time - v < 10800}
-            log_message(f"TrainCache.json ingeladen.", "SUCCES")
+            log_message("TrainCache.json ingeladen.", "SUCCES")
         except Exception as e:
             log_message(f"TrainCache.json inladen mislukt: {e}", "FOUT")
     return processed
@@ -207,7 +170,7 @@ def fetch_train_stations():
     try:
         response = requests.get(URL_I_JSON_IRAIL_STATIONS, timeout=10)
         response.raise_for_status()
-        log_message(f"Alle NMBS-stations opgehaald.", "SUCCES")
+        log_message("Alle NMBS-stations opgehaald.", "SUCCES")
         return response.json().get('station', [])
     except Exception as e:
         log_message(f"Kan NMBS stations niet ophalen: {e}", "FOUT")
@@ -381,58 +344,55 @@ if __name__ == "__main__":
     if args.quiet:
         sys.stdout = open(os.devnull, 'w')
 
-    print(f"\n{Color.BLUE}+==============+\n| ╔╗╔╔╦╗╔╗ ╔═╗ |\n| ║║║║║║╠╩╗╚═╗ |\n| ╝╚╝╩ ╩╚═╝╚═╝ |\n+==============+{Color.RESET}\n")
+    print_banner("NMBS")
+
+    print_seperator("=", 70, title="VOORBEREIDING")
 
     log_message("Dimensiedata inladen...", "INFO")
     dim_location_cache = load_dim_location(FILE_I_CSV_DIM_LOCATION)
     bike_stations = load_bluebike_stations(FILE_I_CSV_DIM_BLUEBIKE_STATION)
     nmbs_station_cache = load_nmbs_cache(FILE_IO_CSV_DIM_NMBS_STATION)
-    log_message(f"Aantal locaties:                 {len(dim_location_cache)}", "RESULTAAT")
-    log_message(f"Aantal Blue-Bike-stations:       {len(bike_stations)}", "RESULTAAT")
-    log_message(f"Aantal NMBS-stations uit cache:  {len(nmbs_station_cache)}", "RESULTAAT")
-    print()
+    log_message(f"Aantal locaties", "RESULTAAT", result=len(dim_location_cache))
+    log_message(f"Aantal Blue-Bike-stations", "RESULTAAT", result=len(bike_stations))
+    log_message(f"Aantal NMBS-stations uit cache", "RESULTAAT", result=len(nmbs_station_cache) ,newline_append=1)
 
     log_message(f"Treinstations filteren (op straal van {SEARCH_RADIUS_M}m)...", "INFO")
     train_stations = fetch_train_stations()
     filtered_stations = filter_stations_by_radius(train_stations, bike_stations, SEARCH_RADIUS_M)
-    log_message(f"Aantal NMBS-stations:            {len(train_stations)}", "RESULTAAT")
-    log_message(f"Aantal geldige NMBS-stations:    {len(filtered_stations)}", "RESULTAAT")
-    print()
+    log_message(f"Aantal NMBS-stations", "RESULTAAT", result=len(train_stations))
+    log_message("Aantal geldige NMBS-stations", "RESULTAAT", result=len(filtered_stations), newline_append=1)
 
     current_station_keys = {clean_nmbs_key(s['id']) for s in filtered_stations}
     filtered_are_unknown = current_station_keys.issubset(set(nmbs_station_cache.keys()))
     
     log_message("Stations in cache controleren...", "INFO")
     if filtered_are_unknown and nmbs_station_cache:
-        log_message("Alle stations gekend in cache: adresberekening overslaan.", "SUCCES")
+        log_message("Alle stations gekend in cache: adresberekening overslaan.", "SUCCES", newline_append=1)
         needs_recalculating = False
     else:
-        log_message("Nieuwe/ontbrekende stations: alle locaties herberekenen...", "WAARSCHUWING")
+        log_message("Nieuwe/ontbrekende stations: alle locaties herberekenen...", "WAARSCHUWING", newline_append=1)
         needs_recalculating = True
-    print()
 
     current_time = script_start_time
     
     log_message("Aankomsten cache inladen...", "INFO")
     processed_trains_dict = load_processed_trains(FILE_IO_JSON_TRAIN_CACHE, current_time)
-    log_message(f"Aantal recente treinen in cache: {len(processed_trains_dict)}", "RESULTAAT")
+    log_message("Aantal recente treinen in cache", "RESULTAAT", result=len(processed_trains_dict))
 
     try:
         end_time = current_time + args.window
         start_str = datetime.fromtimestamp(current_time).strftime('%H:%M:%S')
         end_str = datetime.fromtimestamp(end_time).strftime('%H:%M:%S')
-        huidige_kloktijd_str = datetime.now().strftime('%H:%M:%S')
         
-        print(f"\n{Color.BOLD}==========================================================={Color.RESET}")
-        print(f"{Color.YELLOW}[{huidige_kloktijd_str}]{Color.RESET} Aankomsten zoeken tussen {start_str} en {end_str}...")
+        print_seperator("-", 70, title="ZOEKEN", newline_prepend=1)
+        log_message(f"Aankomsten zoeken tussen {start_str} en {end_str}...", "TIJD")
         
         new_grouping = defaultdict(int)
         new_train_count = 0
         unique_stations_to_write = {}
         
         for index, station in enumerate(filtered_stations, 1):
-            sys.stdout.write(f"\r{Color.CYAN}[{index}/{len(filtered_stations)}]{Color.RESET} Voortgang... ")
-            sys.stdout.flush()
+            log_message("Voortgang...", "VOORTGANG", current=index, max=len(filtered_stations))
 
             if station['id'] not in unique_stations_to_write:
                 station_key_clean = clean_nmbs_key(station['id'])
@@ -460,10 +420,9 @@ if __name__ == "__main__":
                     new_grouping[key] += 1
                 new_train_count += 1
 
-        print(f"\n{Color.BOLD}==========================================================={Color.RESET}")
-        print()
+        print_seperator("-", 70, newline_append=1)
         log_message("Data ophalen en verwerken voltooid.", "INFO")
-        log_message(f"Aantal nieuwe treinen verwerkt:  {new_train_count}", "RESULTAAT")
+        log_message("Aantal nieuwe treinen verwerkt", "RESULTAAT", result=new_train_count)
 
         processed_data = [{'date': d, 'time': t, 'station_id': sid, 'station_name': st, 'bluebike_id': bb_id, 'count': c} 
                             for (d, t, sid, st, bb_id), c in new_grouping.items()]
@@ -479,6 +438,8 @@ if __name__ == "__main__":
             log_message("Geen nieuwe treinen binnen tijdsvenster.", "INFO")
 
         export_processed_trains(FILE_IO_JSON_TRAIN_CACHE, processed_trains_dict)
+
+        print_seperator("=", 70)
 
     except KeyboardInterrupt:
         log_message("Script gestopt door gebruiker", "INFO")

@@ -5,28 +5,20 @@ import os
 import argparse
 import sys
 import re
+from pyprojroot import here
 from datetime import datetime
-
-class Color:
-    GREEN = '\033[92m'
-    RED = '\033[91m'
-    YELLOW = '\033[93m'
-    BLUE = '\033[94m'
-    PURPLE = '\033[95m'
-    CYAN = '\033[96m'
-    RESET = '\033[0m'
-    BOLD = '\033[1m'
-
-project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from util import log_message, print_banner, print_seperator, print_station_differences, Color
 
 URL_I_JSON_WEBSITE_LOCATIONS = "https://api.blue-bike.be/v4/location/website"
 URL_I_JSON_PUBLIC_LOCATIONS = "https://api.blue-bike.be/pub/location"
 URL_I_JSON_WP_LOCATIONS = "https://blue-bike.be/wp-json/v1/location"
 
-FILE_I_CSV_DIM_LOCATION = os.path.join(project_root, "data", "DimLocation.csv")
-FILE_O_CSV_DIM_BLUEBIKE_STATION = os.path.join(project_root, "data", "bluebike", "DimBlueBikeStation.csv")
-FILE_O_CSV_FACT_BLUEBIKE_AVAILABILITY = os.path.join(project_root, "data", "bluebike", "FactBlueBikeAvailability.csv")
-FILE_IO_CSV_LATEST_BLUEBIKE_DATA = os.path.join(project_root, "data", "bluebike", "LatestBlueBikeData.csv")
+ROOT_DIR = here()
+FILE_I_CSV_DIM_LOCATION =               ROOT_DIR / "data" / "DimLocation.csv"
+FILE_O_CSV_DIM_BLUEBIKE_STATION =       ROOT_DIR / "data" / "bluebike" / "DimBlueBikeStation.csv"
+FILE_O_CSV_FACT_BLUEBIKE_AVAILABILITY = ROOT_DIR / "data" / "bluebike" / "FactBlueBikeAvailability.csv"
+FILE_IO_CSV_LATEST_BLUEBIKE_DATA =      ROOT_DIR / "data" / "bluebike" / "LatestBlueBikeData.csv"
+
 
 def extract_zipcode_from_address(address):
     if isinstance(address, str):
@@ -51,19 +43,16 @@ def load_dim_location(csv_path):
         with open(csv_path, mode='r', encoding='utf-8') as file:
             reader = csv.DictReader(file)
             for row in reader:
-                # zipcode is gekend, dus LocationKey kan door dictionary lookup worden gevonden.
                 zipcode = str(row['Zipcode']).strip()
                 location_dict[zipcode] = row.get('LocationKey')
-                
     except Exception as error:
-        print(f"{Color.RED}[FOUT]{Color.RESET} Fout bij het lezen van DimLocation.csv: {error}")
+        log_message(f"Fout bij het lezen van DimLocation.csv: {error}", "FOUT")
+    log_message(f"{csv_path.name} succesvol uitgelezen", "SUCCES")
     return location_dict
 
 def fetch_and_process_stations():
     """Alle nodige data ophalen van de verschillende endpoints, samenvoegen tot 1 lijst van stations met alle relevante info."""
     try:
-        start_time = time.time()
-        
         website_data = fetch_json_data(URL_I_JSON_WEBSITE_LOCATIONS)
         public_data = {str(st.get('id', st.get('station_id', ''))): st for st in fetch_json_data(URL_I_JSON_PUBLIC_LOCATIONS)}
         wp_data = {str(st.get('id', st.get('station_id', ''))): st for st in fetch_json_data(URL_I_JSON_WP_LOCATIONS)}
@@ -72,7 +61,6 @@ def fetch_and_process_stations():
         current_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         for station in website_data:
-            # Website data (bikes_available kon ook uit public data komen, maar website data geeft ook ebikes beschikbaarheid, dus die als primaire bron voor beide)
             station_id = str(station.get('id', station.get('station_id', '')))
             if not station_id: continue
             station_name = station.get('name', f"Onbekend (ID: {station_id})")
@@ -84,10 +72,8 @@ def fetch_and_process_stations():
             bikes_available = int(station.get('total_bikes_available', 0))
             e_bikes_available = int(station.get('e_bikes_available', 0))
 
-            # Public data (enigste bron voor bikes_in_use)
             bikes_in_use = int(public_data.get(station_id, {}).get('bikes_in_use', 0))
 
-            # WP data (rates)
             wp_station = wp_data.get(station_id, {})
             wp_details_main = wp_station.get('details', {}) if isinstance(wp_station.get('details'), dict) else {}
             wp_lang = wp_details_main.get('nl', {}) if isinstance(wp_details_main.get('nl'), dict) else {}
@@ -111,77 +97,19 @@ def fetch_and_process_stations():
                 'min_rate': min_rate,
                 'min_rate_ebike': min_rate_ebike
             })
+        log_message(f"Aantal stations", "RESULTAAT", result=len(processed_stations), result_spacing=18)
             
-        elapsed_time = round(time.time() - start_time, 2)
-        print(f"{Color.PURPLE}[SNELHEID]{Color.RESET} {len(processed_stations)} stations opgehaald in {elapsed_time} seconden.")
         return processed_stations
 
     except requests.exceptions.HTTPError as error:
         error_msg = "Toegang geweigerd (401)" if error.response.status_code == 401 else "HTTP fout"
-        print(f"{Color.RED}[FOUT]{Color.RESET} {error_msg}: {error}")
+        log_message(f"{error_msg}: {error}", "FOUT")
         return []
     except Exception as error:
-        print(f"{Color.RED}[FOUT]{Color.RESET} data ophalen mislukt: {error}")
+        log_message(f"Data ophalen mislukt: {error}", "FOUT")
         return []
 
-def print_station_differences(current_stations):
-    """Enkel in verbose modus. Heeft verder geen functionele bijdrage."""
-    previous_dict = {}
-    
-    if os.path.isfile(FILE_IO_CSV_LATEST_BLUEBIKE_DATA):
-        try:
-            with open(FILE_IO_CSV_LATEST_BLUEBIKE_DATA, mode='r', encoding='utf-8') as file:
-                reader = csv.DictReader(file)
-                for row in reader:
-                    station_id = row.get("StationID")
-                    if station_id:
-                        previous_dict[station_id] = {
-                            'bikes_available': int(row.get("AvailableBikes", 0)),
-                            'capacity': int(row.get("Capacity", 0))
-                        }
-        except Exception as error:
-            print(f"{Color.RED}[FOUT]{Color.RESET} Fout bij het inlezen van de vorige data (LatestBlueBikeData.csv): {error}")
-
-    changes_data = []
-    
-    for current in current_stations:
-        station_id = current['id']
-        name = current['name']
-        new_count = current['bikes_available']
-        capacity = current['capacity']
-        
-        if station_id in previous_dict:
-            old_count = previous_dict[station_id]['bikes_available']
-            diff = new_count - old_count
-            
-            if diff > 0:
-                changes_data.append((name, '+', Color.GREEN, f"+{diff:<2} | {old_count:>3} / {capacity:<3} -> {new_count:>3} / {capacity:<3}"))
-            elif diff < 0:
-                changes_data.append((name, '-', Color.RED, f"+{diff:<2} | {old_count:>3} / {capacity:<3} -> {new_count:>3} / {capacity:<3}"))
-        else:
-            changes_data.append((name, '?', Color.CYAN, f"Nieuw station ({new_count:>3} fietsen / max {capacity:>3})"))
-            
-    changes_data.sort(key=lambda x: x[0].lower())
-    
-    if changes_data:
-        max_name_len = max(len(item[0]) for item in changes_data) if changes_data else 20
-        
-        print(f"{Color.BOLD}------------------------------------ WIJZIGINGEN ------------------------------------{Color.RESET}")
-        for name, prefix, color, values_str in changes_data:
-            print(f"{color}{prefix} {name:<{max_name_len}} :{Color.RESET} {color}{values_str}{Color.RESET}")
-            
-    total_available = sum(st['bikes_available'] for st in current_stations)
-    total_in_use = sum(st['bikes_in_use'] for st in current_stations)
-    total_capacity = sum(st['capacity'] for st in current_stations)
-
-    print(f"{Color.BOLD}------------------------------------- TOTALEN ---------------------------------------{Color.RESET}")
-    print(f" {Color.GREEN}{'Beschikbare fietsen':<20}{Color.RESET}: {total_available}")
-    print(f" {Color.RED}{'Gebruikte fietsen':<20}{Color.RESET}: {total_in_use}")
-    print(f" {Color.BLUE}{'Inzetbare fietsen':<20}{Color.RESET}: {total_available + total_in_use}")
-    print(f" {Color.PURPLE}{'Totale capaciteit':<20}{Color.RESET}: {total_capacity}")
-    print(f"{Color.BOLD}-------------------------------------------------------------------------------------{Color.RESET}")
-
-def export_dim_bluebike(stations, location_keys):
+def export_dim_bluebike(stations):
     file_exists = os.path.isfile(FILE_O_CSV_DIM_BLUEBIKE_STATION)
     try:
         with open(FILE_O_CSV_DIM_BLUEBIKE_STATION, mode='w', newline='', encoding='utf-8') as file:
@@ -190,9 +118,9 @@ def export_dim_bluebike(stations, location_keys):
                 writer.writerow(["BlueBikeStationKey", "Name", "Address", "Latitude", "Longitude", "Capacity", "MinRate", "MinRateEbike", "LocationKey"])
 
             writer.writerows([[st['id'], st['name'], st['address'], st['latitude'], st['longitude'], st['capacity'], st['min_rate'], st['min_rate_ebike'], LocationKeys[st['zipcode']]] for st in stations])
-        print(f"{Color.GREEN}[SUCCES]{Color.RESET} DimBlueBikeStation.csv bijgewerkt.")
+        log_message("DimBlueBikeStation.csv bijgewerkt", "SUCCES")
     except Exception as error:
-        print(f"{Color.RED}[FOUT]{Color.RESET} Schrijven naar DimBlueBikeStation.csv mislukt: {error}")
+        log_message(f"Schrijven naar DimBlueBikeStation.csv mislukt: {error}", "FOUT")
 
 def export_fact_bluebike(stations):
     file_exists = os.path.isfile(FILE_O_CSV_FACT_BLUEBIKE_AVAILABILITY)
@@ -206,9 +134,9 @@ def export_fact_bluebike(stations):
                 date_key = int(dt.strftime("%Y%m%d"))
                 time_key = int(dt.strftime("%H%M00"))
                 writer.writerow([st['id'], date_key, time_key, st['bikes_available'], st['e_bikes_available'], st['bikes_in_use']])
-        print(f"{Color.GREEN}[SUCCES]{Color.RESET} FactBlueBikeAvailability.csv bijgewerkt.")
+        log_message("FactBlueBikeAvailability.csv bijgewerkt", "SUCCES")
     except Exception as error:
-        print(f"{Color.RED}[FOUT]{Color.RESET} Schrijven naar FactBlueBikeAvailability.csv mislukt: {error}")
+        log_message(f"Schrijven naar FactBlueBikeAvailability.csv mislukt: {error}", "FOUT")
 
 def export_latest_bluebike_cache(stations):
     """Nodig voor print_station_differences()."""
@@ -218,9 +146,9 @@ def export_latest_bluebike_cache(stations):
             writer.writerow(["StationID", "Name", "Capacity", "AvailableBikes", "AvailableEBikes", "RentedBikes"])
             for st in stations:
                 writer.writerow([st['id'], st['name'], st['capacity'], st['bikes_available'], st['e_bikes_available'], st['bikes_in_use']])
-        print(f"{Color.GREEN}[SUCCES]{Color.RESET} LatestBlueBikeData.csv cache bijgewerkt.")
+        log_message("LatestBlueBikeData.csv cache bijgewerkt", "SUCCES")
     except Exception as error:
-        print(f"{Color.RED}[FOUT]{Color.RESET} Schrijven naar LatestBlueBikeData.csv mislukt: {error}")
+        log_message(f"Schrijven naar LatestBlueBikeData.csv mislukt: {error}", "FOUT")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
@@ -236,26 +164,29 @@ if __name__ == "__main__":
     if args.quiet:
         sys.stdout = open(os.devnull, 'w')
 
-    print(f"\n{Color.BLUE}+========================+\n| ╔╗ ╦  ╦ ╦╔═╗╔╗ ╦╦╔═╔═╗ |\n| ╠╩╗║  ║ ║║╣ ╠╩╗║╠╩╗║╣  |\n| ╚═╝╩═╝╚═╝╚═╝╚═╝╩╩ ╩╚═╝ |\n+========================+{Color.RESET}\n")
+    print_banner("BLUEBIKE")
     
     try:
-        print(f"{Color.BOLD}====================================================================================={Color.RESET}")
-        print(f"{Color.YELLOW}[{datetime.now().strftime('%H:%M:%S')}]{Color.RESET} Data ophalen bij Blue-bike...")
-        
+        print_seperator("=", 70)
+
+        log_message("Data ophalen bij Blue-Bike...", "TIJD")
         current_results = fetch_and_process_stations()
+
+        log_message(f"LocationKeys lezen uit {FILE_I_CSV_DIM_LOCATION.name}...", "INFO")
         LocationKeys = load_dim_location(FILE_I_CSV_DIM_LOCATION)
 
         if current_results:
             if args.verbose:
-                print_station_differences(current_results)
-            export_dim_bluebike(current_results, LocationKeys)
+                print_station_differences(current_results, FILE_IO_CSV_LATEST_BLUEBIKE_DATA)
+            export_dim_bluebike(current_results)
             export_fact_bluebike(current_results)
             export_latest_bluebike_cache(current_results)
         else:
-            print(f"{Color.RED}[FOUT]{Color.RESET} Geen resultaten ontvangen.")
+            log_message("Geen resultaten ontvangen", "FOUT")
             
-        print(f"{Color.BOLD}====================================================================================={Color.RESET}")
+        print_seperator("=", 70)
+
         sys.stdout.flush()
             
     except KeyboardInterrupt:
-        print(f"\n{Color.BLUE}[INFO]{Color.RESET} Script gestopt door gebruiker.")
+        log_message("Script gestopt door gebruiker", "INFO")
