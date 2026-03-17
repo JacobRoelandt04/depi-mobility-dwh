@@ -8,7 +8,7 @@ def fill_DimTime(engine):
         # Check of tabel al gevuld is
         aantal = pd.read_sql("SELECT COUNT(*) as count FROM DimTime", engine).iloc[0]['count']
         if aantal >= 1440:
-            log_message("DimTime al gevuld: genereren overslaan", "INFO", tabs=1)
+            log_message("DimTime al gevuld", "INFO", tabs=1)
             return 
     except Exception as e:
         log_message(f"Kon DimTime niet checken: {e}", "FOUT", tabs=1)
@@ -34,7 +34,7 @@ def fill_DimDate(engine):
     try:
         aantal = pd.read_sql("SELECT COUNT(*) as count FROM DimDate", engine).iloc[0]['count']
         if aantal > 1000: 
-            log_message("DimDate al gevuld: genereren overslaan", "INFO", tabs=1)
+            log_message("DimDate al gevuld", "INFO", tabs=1)
             return 
     except:
         pass

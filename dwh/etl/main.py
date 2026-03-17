@@ -30,6 +30,8 @@ def run_dwh_update():
     log_message("DWH update gestart...", "INFO")
     
     # DIM
+    print_banner("dim")
+
     log_message("DimDate en DimTime Checken", "INFO", 1)
     check_and_seed_time_date(engine)
 
@@ -52,6 +54,8 @@ def run_dwh_update():
     load_dim_employee(FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine)
 
     # FACT
+    print_banner("fact")
+
     log_message(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY.name, "LADEN", 1)
     load_fact_bluebike(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY, engine)
     
@@ -75,7 +79,7 @@ if __name__ == "__main__":
     if args.quiet:
         sys.stdout = open(os.devnull, 'w')
 
-    print_banner("etl")
+    print_banner("ETL")
     run_dwh_update()
     
     # TODO

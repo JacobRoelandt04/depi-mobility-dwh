@@ -20,10 +20,12 @@ def log_message(message, type="INFO", newline_prepend=0, newline_append=0, tabs=
     color = colors.get(type, Color.RESET)
     print(f"{pre}{tabs}{color}[{type}]{Color.RESET} {message}{post}")
 
-def print_banner(banner="default",  color=Color.BLUE):
+def print_banner(banner="DEFAULT",  color=Color.BLUE):
     banners = {
-        "etl": "\n+===========+\n| ╔═╗╔╦╗╦   |\n| ║╣  ║ ║   |\n| ╚═╝ ╩ ╩═╝ |\n+===========+\n",
-        "default": "\n+==============+\n| ╔╗╔╔═╗╔╗╔╔═╗ |\n| ║║║║ ║║║║║╣  |\n| ╝╚╝╚═╝╝╚╝╚═╝ |\n+==============+\n"
+        "ETL": "\n+===========+\n| ╔═╗╔╦╗╦   |\n| ║╣  ║ ║   |\n| ╚═╝ ╩ ╩═╝ |\n+===========+\n",
+        "dim":"\n+=========+\n| ┌┬┐┬┌┬┐ |\n|  ││││││ |\n| ─┴┘┴┴ ┴ |\n+=========+\n",
+        "fact":"\n+==============+\n| ┌─┐┌─┐┌─┐┌┬┐ |\n| ├┤ ├─┤│   │  |\n| └  ┴ ┴└─┘ ┴  |\n+==============+\n",
+        "DEFAULT": "\n+==============+\n| ╔╗╔╔═╗╔╗╔╔═╗ |\n| ║║║║ ║║║║║╣  |\n| ╝╚╝╚═╝╝╚╝╚═╝ |\n+==============+\n"
     }
 
     print(f"{color}{banners[banner]}{Color.RESET}")
