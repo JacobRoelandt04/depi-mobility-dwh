@@ -10,6 +10,7 @@ from etl_nmbs import load_dim_nmbs, load_fact_nmbs
 from etl_countings import load_dim_counting_point, load_fact_countings
 from etl_meteo import load_dim_weatherstation, load_fact_meteo
 from etl_employee import load_dim_employee
+from dim_weatherstation import  dimweatherstation
 from db_config import get_engine
 
 #Paden
@@ -22,6 +23,7 @@ FILE_I_CSV_FACT_NMBS_Arrivals =                             ROOT_DIR / "data" / 
 FILE_I_CSV_TELPALEN_COMPLEET_V4 =                           ROOT_DIR / "data" / "telpalen" / "telpalen_compleet_v4.csv" 
 FILE_I_CSV_WEERDATA =                                       ROOT_DIR / "data" / "weerdata" / "weerdata.csv"
 FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025 =   ROOT_DIR / "data" / "fietsvergoedingen_personeel_HOGENT_2024_2025.csv"
+FILE_I_CSV_STATION =   ROOT_DIR / "data" / "station.csv"
 
 def run_dwh_update():
 
@@ -52,6 +54,9 @@ def run_dwh_update():
 
     log_message(FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025.name, "LADEN", 1)
     load_dim_employee(FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine)
+
+
+    dimweatherstation(FILE_I_CSV_STATION)
 
     # FACT
     print_banner("fact")
