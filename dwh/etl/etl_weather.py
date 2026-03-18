@@ -21,9 +21,9 @@ def haal_stations(path):
 
     return df
 
-def voeg_locatie_toe_aan_nieuwe_stations(nieuwe_stations):
-    provincies = pd.read_excel('../../data/zipcodes_num_nl_2025.xls')
-    locaties = pd.read_csv('../../data/DimLocation.csv')
+def voeg_locatie_toe_aan_nieuwe_stations(nieuwe_stations, provincies_dir, locaties_dir):
+    provincies = pd.read_excel(provincies_dir)
+    locaties = pd.read_csv(locaties_dir)
 
     for i, row in nieuwe_stations.iterrows():
         # Zoek alle matches voor de huidige stationnaam
@@ -79,9 +79,9 @@ def voeg_toe_aan_databank(engine,df):
     log_message("DimWeatherStation geupdatet", "SUCCES", tabs=1)
 
 
-def load_dim_weatherstation(station_path, engine):
+def load_dim_weatherstation(station_path, provincies_dir, locaties_dir, engine):
     station=haal_stations(station_path)
-    stations_met_zipcode=voeg_locatie_toe_aan_nieuwe_stations(station)
+    stations_met_zipcode=voeg_locatie_toe_aan_nieuwe_stations(station, provincies_dir, locaties_dir)
     oude_stations=stations_in_db(engine)
 
     # controleer op dubbels

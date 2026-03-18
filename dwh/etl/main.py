@@ -15,6 +15,7 @@ from db_config import get_engine
 #Paden
 ROOT_DIR = here()
 FILE_I_CSV_DIM_LOCATION =                                   ROOT_DIR / "data" / "DimLocation.csv"
+FILE_I_XLS_ZIPCODES_NUM_NL_2025 =                           ROOT_DIR / "data" / "zipcodes_num_nl_2025.xls"
 FILE_I_CSV_DIM_BLUEBIKE_STATION =                           ROOT_DIR / "data" / "bluebike" / "DimBlueBikeStation.csv"
 FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY =                     ROOT_DIR / "data" / "bluebike" / "FactBlueBikeAvailability.csv"
 FILE_I_CSV_DIM_NMBS_STATION =                               ROOT_DIR / "data" / "nmbs" / "DimNMBSStation.csv"
@@ -49,7 +50,7 @@ def run_dwh_update():
     load_dim_counting_point(FILE_I_CSV_TELPALEN_COMPLEET_V4, engine)
 
     log_message(FILE_I_CSV_STATION.name, "LADEN", 1)
-    load_dim_weatherstation(FILE_I_CSV_STATION, engine)
+    load_dim_weatherstation(FILE_I_CSV_STATION, FILE_I_XLS_ZIPCODES_NUM_NL_2025, FILE_I_CSV_DIM_LOCATION, engine)
 
     log_message(FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025.name, "LADEN", 1)
     load_dim_employee(FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine)
