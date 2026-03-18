@@ -24,7 +24,7 @@ class Color:
     UNDERLINE = '\033[4m'
     ITALIC = '\033[3m'
 
-def log_message(message, type="INFO", newline_prepend=0, newline_append=0, color="", tabs=0, current=0, max=0, result=0, result_spacing=32):
+def log_message(message, type="INFO", newline_prepend=0, newline_append=0, color="", tabs=0, current=0, max=0, seperator=("", 0), result=0, result_spacing=32):
     if not hasattr(log_message, "active_progress"):
         log_message.active_progress = ""
 
@@ -41,12 +41,16 @@ def log_message(message, type="INFO", newline_prepend=0, newline_append=0, color
     if type == "VOORTGANG":
         progress = f"{current}/{max}"
         max_brackets_width = 8
-        
+        if seperator != ("", 0):
+            char, length = seperator
+            seperator_str = f"{print_seperator(char, length, get=True)}\n"
+        else:
+            seperator_str = ""
         progress_str = f"{pre}{indent}{color}[{progress:^{max_brackets_width}}]{Color.RESET}  {message}{post}"
         
-        log_message.active_progress = progress_str
+        log_message.active_progress = f"{seperator_str}{progress_str}"
 
-        sys.stdout.write(f"\r{CLEAR_LINE}{progress_str}")
+        sys.stdout.write(f"\r{CLEAR_LINE}{seperator_str}{progress_str}")
         sys.stdout.flush()
 
         if current == max and max > 0:
@@ -84,3 +88,19 @@ def print_banner(banner="DEFAULT", color=Color.BLUE):
     }
 
     print(f"{color}{banners[banner]}{Color.RESET}")
+
+def print_seperator(char="=", length=30, color=Color.BLACK, newline_prepend=0, newline_append=0, title=None, get=False):
+    sys.stdout.write('\r' + ' ' * 80 + '\r')
+    sys.stdout.flush()
+    
+    pre = '\n' * newline_prepend
+    post = '\n' * newline_append
+    
+    if title:
+        seperator = f" {title} ".center(length, char)
+    else:
+        seperator = char * length
+    if get:
+        return f"{pre}{color}{seperator}{Color.RESET}{post}"
+    else:
+        print(f"{pre}{color}{seperator}{Color.RESET}{post}")

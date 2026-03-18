@@ -8,7 +8,7 @@ from etl_location import load_dim_location
 from etl_bluebike import load_dim_bluebike, load_fact_bluebike
 from etl_nmbs import load_dim_nmbs, load_fact_nmbs
 from etl_countings import load_dim_counting_point, load_fact_countings
-from etl_employee import load_dim_employee
+from etl_employee import load_dim_employee, load_fact_employee
 from etl_weather import load_dim_weatherstation, load_fact_meteo
 from db_config import get_engine
 
@@ -43,10 +43,11 @@ def run_dwh_update():
     ]
 
     fact_tasks = [
-        (load_fact_bluebike,    [FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY, engine],    FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY.name),
-        (load_fact_nmbs,        [FILE_I_CSV_FACT_NMBS_Arrivals, engine],            FILE_I_CSV_FACT_NMBS_Arrivals.name),
-        (load_fact_countings,   [FILE_I_CSV_TELPALEN_COMPLEET_V4, engine],          FILE_I_CSV_TELPALEN_COMPLEET_V4.name),
-        (load_fact_meteo,       [FILE_I_CSV_WEERDATA, engine],                      FILE_I_CSV_WEERDATA.name),
+        (load_fact_bluebike,    [FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY, engine],                    FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY.name),
+        (load_fact_nmbs,        [FILE_I_CSV_FACT_NMBS_Arrivals, engine],                            FILE_I_CSV_FACT_NMBS_Arrivals.name),
+        (load_fact_countings,   [FILE_I_CSV_TELPALEN_COMPLEET_V4, engine],                          FILE_I_CSV_TELPALEN_COMPLEET_V4.name),
+        (load_fact_meteo,       [FILE_I_CSV_WEERDATA, engine],                                      FILE_I_CSV_WEERDATA.name),
+        (load_fact_employee,    [FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine],  FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025.name)
     ]
 
     def execute_tasks(tasks, section_name):
@@ -54,9 +55,9 @@ def run_dwh_update():
         total_tasks = len(tasks)
         
         for i, (func, args, msg) in enumerate(tasks, 1):
-            log_message(f"{section_name.upper()} bijwerken...", type="VOORTGANG", current=i, max=total_tasks)
+            log_message(f"{section_name.upper()} bijwerken...", type="VOORTGANG", current=i, max=total_tasks, newline_prepend=1, seperator=("=", 70))
             
-            log_message(msg, "LADEN", newline_prepend=1) 
+            log_message(msg, "TIJD", newline_prepend=1) 
             
             func(*args)
 
