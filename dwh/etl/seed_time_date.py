@@ -51,7 +51,7 @@ def fill_DimDate(engine):
             continue
 
     if len(belgische_feestdagen) != 0:
-        log_message(f"Aantal feestdagen: {len(belgische_feestdagen)}", "RESULTAAT", tabs=1)
+        log_message(f"Aantal feestdagen", "RESULTAAT", result=len(belgische_feestdagen),tabs=1)
         log_message("Feestdage opgehaald", "SUCCES", tabs=1)
     else:
         log_message("Er werden geen feestdagen gevonden", "FOUT", newline_append=1 ,tabs=1)

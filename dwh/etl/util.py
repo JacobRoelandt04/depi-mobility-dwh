@@ -24,7 +24,7 @@ class Color:
     UNDERLINE = '\033[4m'
     ITALIC = '\033[3m'
 
-def log_message(message, type="INFO", newline_prepend=0, newline_append=0, color="", tabs=0, current=0, max=0, result=0, result_spacing=32, sep_top=False, sep_bottom=False, sep_char="=", sep_length=30, sep_color=Color.BLACK, sep_title=None):
+def log_message(message, type="INFO", newline_prepend=0, newline_append=0, color="", tabs=0, current=0, max=0, result=0, result_spacing=29, sep_top=False, sep_bottom=False, sep_char="=", sep_length=30, sep_color="", sep_title=None):
     if not hasattr(log_message, "active_progress"):
         log_message.active_progress = ""
 
