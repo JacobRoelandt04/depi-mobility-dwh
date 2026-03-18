@@ -25,53 +25,48 @@ FILE_I_CSV_WEERDATA =                                       ROOT_DIR / "data" / 
 FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025 =   ROOT_DIR / "data" / "fietsvergoedingen_personeel_HOGENT_2024_2025.csv"
 FILE_I_CSV_STATION =                                        ROOT_DIR / "data" / "station.csv"
 
+AANTAL_OPERATIES = 11
+
 def run_dwh_update():
-
     engine = get_engine()
+    log_message("DWH update gestart...", "TIJD")
 
-    log_message("DWH update gestart...", "INFO")
+    # (Functie, [Argumenten], Log_Bericht)
+    dim_tasks = [
+        (check_and_seed_time_date,  [engine],                                                                               "DimDate en DimTime Checken"),
+        (load_dim_location,         [FILE_I_CSV_DIM_LOCATION, engine],                                                      FILE_I_CSV_DIM_LOCATION.name),
+        (load_dim_bluebike,         [FILE_I_CSV_DIM_BLUEBIKE_STATION, engine],                                              FILE_I_CSV_DIM_BLUEBIKE_STATION.name),
+        (load_dim_nmbs,             [FILE_I_CSV_DIM_NMBS_STATION, engine],                                                  FILE_I_CSV_DIM_NMBS_STATION.name),
+        (load_dim_counting_point,   [FILE_I_CSV_TELPALEN_COMPLEET_V4, engine],                                              FILE_I_CSV_TELPALEN_COMPLEET_V4.name),
+        (load_dim_weatherstation,   [FILE_I_CSV_STATION, FILE_I_XLS_ZIPCODES_NUM_NL_2025, FILE_I_CSV_DIM_LOCATION, engine], FILE_I_CSV_STATION.name),
+        (load_dim_employee,         [FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine],                      FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025.name),
+    ]
 
-    # DIM
-    print_banner("dim")
+    fact_tasks = [
+        (load_fact_bluebike,    [FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY, engine],    FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY.name),
+        (load_fact_nmbs,        [FILE_I_CSV_FACT_NMBS_Arrivals, engine],            FILE_I_CSV_FACT_NMBS_Arrivals.name),
+        (load_fact_countings,   [FILE_I_CSV_TELPALEN_COMPLEET_V4, engine],          FILE_I_CSV_TELPALEN_COMPLEET_V4.name),
+        (load_fact_meteo,       [FILE_I_CSV_WEERDATA, engine],                      FILE_I_CSV_WEERDATA.name),
+    ]
 
-    log_message("DimDate en DimTime Checken", "INFO")
-    check_and_seed_time_date(engine)
+    def execute_tasks(tasks, section_name):
+        print_banner(section_name)
+        total_tasks = len(tasks)
+        
+        for i, (func, args, msg) in enumerate(tasks, 1):
+            log_message(f"{section_name.upper()} bijwerken...", type="VOORTGANG", current=i, max=total_tasks)
+            
+            log_message(msg, "LADEN", newline_prepend=1) 
+            
+            func(*args)
 
-    log_message(FILE_I_CSV_DIM_LOCATION.name, "LADEN", 1)
-    load_dim_location(FILE_I_CSV_DIM_LOCATION, engine)
+    execute_tasks(dim_tasks, "dim")
+    execute_tasks(fact_tasks, "fact")
 
-    log_message(FILE_I_CSV_DIM_BLUEBIKE_STATION.name, "LADEN", 1)
-    load_dim_bluebike(FILE_I_CSV_DIM_BLUEBIKE_STATION, engine)
+    log_message("DWH update voltooid", "TIJD", 1)
 
-    log_message(FILE_I_CSV_DIM_NMBS_STATION.name, "LADEN", 1)
-    load_dim_nmbs(FILE_I_CSV_DIM_NMBS_STATION, engine)
-
-    log_message(FILE_I_CSV_TELPALEN_COMPLEET_V4.name, "LADEN", 1)
-    load_dim_counting_point(FILE_I_CSV_TELPALEN_COMPLEET_V4, engine)
-
-    log_message(FILE_I_CSV_STATION.name, "LADEN", 1)
-    load_dim_weatherstation(FILE_I_CSV_STATION, FILE_I_XLS_ZIPCODES_NUM_NL_2025, FILE_I_CSV_DIM_LOCATION, engine)
-
-    log_message(FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025.name, "LADEN", 1)
-    load_dim_employee(FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine)
-
-
-    # FACT
-    print_banner("fact")
-
-    log_message(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY.name, "LADEN")
-    load_fact_bluebike(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY, engine)
-
-    log_message(FILE_I_CSV_FACT_NMBS_Arrivals.name, "LADEN", 1)
-    load_fact_nmbs(FILE_I_CSV_FACT_NMBS_Arrivals, engine)
-
-    log_message(FILE_I_CSV_TELPALEN_COMPLEET_V4.name, "LADEN", 1)
-    load_fact_countings(FILE_I_CSV_TELPALEN_COMPLEET_V4, engine)
-
-    log_message(FILE_I_CSV_WEERDATA.name, "LADEN", 1)
-    load_fact_meteo(FILE_I_CSV_WEERDATA, engine)
-
-    log_message("DWH update voltooid", "SUCCES", 1)
+def voortgang(current):
+    log_message("Voortgang...", "VOORTGANG", current=current, max=AANTAL_OPERATIES)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

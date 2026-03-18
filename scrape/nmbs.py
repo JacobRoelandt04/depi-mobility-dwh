@@ -239,8 +239,7 @@ def match_station_location(station_name, lat, lon, dim_cache, current_idx=0, tot
         log_message(f"Fallback voor: {station_name} - {reason}", "WAARSCHUWING")
         
         if total_idx > 0:
-            sys.stdout.write(f"\r{Color.CYAN}[{current_idx}/{total_idx}]{Color.RESET} Voortgang... ")
-            sys.stdout.flush()
+            log_message("Voortgang...", "VOORTGANG", current=current_idx, max=total_idx)
         
         try:
             time.sleep(2) 

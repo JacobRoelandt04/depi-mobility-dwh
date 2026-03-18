@@ -27,33 +27,55 @@ class Color:
     ITALIC = '\033[3m'
 
 def log_message(message, type="INFO", newline_prepend=0, newline_append=0, color="", tabs=0, current=0, max=0, result=0, result_spacing=32):
+    if not hasattr(log_message, "active_progress"):
+        log_message.active_progress = ""
+
     colors = {"INFO": Color.BLUE, "FOUT": Color.RED, "WAARSCHUWING": Color.YELLOW, "SUCCES": Color.GREEN, "LADEN": Color.CYAN, "RESULTAAT": Color.MAGENTA, "TIJD": Color.YELLOW, "VOORTGANG": Color.CYAN}
-    sys.stdout.write('\r' + ' ' * 80 + '\r')
-    sys.stdout.flush()
+    
     pre = '\n' * newline_prepend
     post = '\n' * newline_append
     indent = " " * (tabs * 4)
     if color == "":
         color = colors.get(type, Color.RESET)
 
+    CLEAR_LINE = '\033[2K'
+
     if type == "VOORTGANG":
         progress = f"{current}/{max}"
         max_brackets_width = 8
-        sys.stdout.write(f"\r{pre}{indent}{color}[{progress:^{max_brackets_width}}]{Color.RESET}  {message}{post}")
+        
+        progress_str = f"{pre}{indent}{color}[{progress:^{max_brackets_width}}]{Color.RESET}  {message}{post}"
+        
+        log_message.active_progress = progress_str
+
+        sys.stdout.write(f"\r{CLEAR_LINE}{progress_str}")
         sys.stdout.flush()
-    elif type == "RESULTAAT":
-        compensation = len(type) % 2
-        max_brackets_width = 8 - compensation
-        print(f"{pre}{indent}{color}[{type:^{max_brackets_width}}]{Color.RESET}{' ' * (1 -compensation)} {f"{message}:":<{result_spacing}} {result:<4}{post}")
-    elif type == "TIJD":
-        nu = datetime.now().strftime('%H:%M:%S')
-        compensation = len(nu) % 2
-        max_brackets_width = 8 - compensation
-        print(f"{pre}{indent}{color}[{nu:^{max_brackets_width}}]{Color.RESET}{' ' * (1 -compensation)} {message}{post}")
+
+        if current == max and max > 0:
+            sys.stdout.write('\n')
+            log_message.active_progress = ""
+
     else:
-        compensation = len(type) % 2
-        max_brackets_width = 8 - compensation
-        print(f"{pre}{indent}{color}[{type:^{max_brackets_width}}]{Color.RESET}{' ' * (1 -compensation)} {message}{post}")
+        if type == "RESULTAAT":
+            compensation = len(type) % 2
+            max_brackets_width = 8 - compensation
+            output_str = f"{pre}{indent}{color}[{type:^{max_brackets_width}}]{Color.RESET}{' ' * (1 -compensation)} {f'{message}:':<{result_spacing}} {result:<4}{post}"
+        elif type == "TIJD":
+            nu = datetime.now().strftime('%H:%M:%S')
+            compensation = len(nu) % 2
+            max_brackets_width = 8 - compensation
+            output_str = f"{pre}{indent}{color}[{nu:^{max_brackets_width}}]{Color.RESET}{' ' * (1 -compensation)} {message}{post}"
+        else:
+            compensation = len(type) % 2
+            max_brackets_width = 8 - compensation
+            output_str = f"{pre}{indent}{color}[{type:^{max_brackets_width}}]{Color.RESET}{' ' * (1 -compensation)} {message}{post}"
+
+        sys.stdout.write(f"\r{CLEAR_LINE}{output_str}\n")
+        
+        if log_message.active_progress:
+            sys.stdout.write(f"\r{CLEAR_LINE}{log_message.active_progress}")
+            
+        sys.stdout.flush()
 
 def print_banner(banner="DEFAULT", color=Color.BLUE):
     banners = {
