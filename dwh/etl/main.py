@@ -55,7 +55,7 @@ def run_dwh_update():
         total_tasks = len(tasks)
         
         for i, (func, args, msg) in enumerate(tasks, 1):
-            log_message(f"{section_name.upper()} bijwerken...", type="VOORTGANG", current=i, max=total_tasks, newline_prepend=1, seperator=("=", 70))
+            log_message(f"{section_name.upper()} bijwerken...", type="VOORTGANG", current=i, max=total_tasks, newline_prepend=1, sep_top=True, sep_char="=", sep_length=70)
             
             log_message(msg, "TIJD", newline_prepend=1) 
             
