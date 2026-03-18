@@ -1,14 +1,9 @@
 import pandas as pd
-from sqlalchemy import text
 from util import log_message
 
 def load_dim_employee(csv_path: str, engine):
-    """Laadt de unieke werknemers in DimEmployee"""
-    
-    # string bij postcode om voorlopende nullen te behouden
     df_bron = pd.read_csv(csv_path, sep=';', dtype={'PersoneelsID': str, 'Postcode of postcode groep': str})
     
-    # unieke werknemers isoleren
     log_message("Duplicaten voorkomen...", "INFO", tabs=1)
     df_final = df_bron.drop_duplicates(subset=['PersoneelsID']).copy()
     
@@ -19,30 +14,26 @@ def load_dim_employee(csv_path: str, engine):
         'Postcode of postcode groep': 'Zipcode'
     })
     
-    # LocationKey komt uit db zelf
     log_message("LocationKey entries opzoeken in DWH...", "INFO", tabs=1)
-    db_locaties = pd.read_sql("SELECT LocationKey, Zipcode FROM DimLocation", engine)
-    
-    # Koppel de werknemer aan de juiste LocationKey via de postcode
+    try:
+        db_locaties = pd.read_sql_table('DimLocation', engine, columns=['LocationKey', 'Zipcode'])
+    except ValueError:
+        return
+        
     df_final = df_final.merge(db_locaties, on='Zipcode', how='inner')
     
     kolommen = ['EmployeeID', 'Faculty/Departement', 'Main Campus', 'LocationKey']
     df_final = df_final[kolommen]
     
     log_message("Schrijven naar DimEmployee...", "INFO", tabs=1)
-    with engine.begin() as conn:
-        # Staging tabel
-        df_final.to_sql('Stg_DimEmployee', conn, if_exists='replace', index=False)
+    try:
+        df_existing = pd.read_sql_table('DimEmployee', engine, columns=['EmployeeID'])
+        df_merged = df_final.merge(df_existing, on='EmployeeID', how='left', indicator=True)
+        df_new = df_merged[df_merged['_merge'] == 'left_only'].drop(columns=['_merge'])
+    except ValueError:
+        df_new = df_final
+
+    if not df_new.empty:
+        df_new.to_sql('DimEmployee', engine, if_exists='append', index=False)
         
-        sql = """
-        INSERT INTO DimEmployee (EmployeeID, [Faculty/Departement], [Main Campus], LocationKey)
-        SELECT s.EmployeeID, s.[Faculty/Departement], s.[Main Campus], s.LocationKey
-        FROM Stg_DimEmployee s
-        WHERE NOT EXISTS (
-            SELECT 1 FROM DimEmployee d
-            WHERE d.EmployeeID = s.EmployeeID
-        );
-        """
-        conn.execute(text(sql))
-        conn.execute(text("DROP TABLE Stg_DimEmployee"))
     log_message("DimEmployee geupdatet", "SUCCES", tabs=1)

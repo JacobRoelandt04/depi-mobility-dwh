@@ -1,59 +1,36 @@
 import pandas as pd
-from sqlalchemy import text
 from util import log_message
 
 def load_dim_bluebike(csv_path: str, engine):
-    """Laadt DimBlueBikeStation in de DWH (Upsert/Merge)"""
     df = pd.read_csv(csv_path)
     
-    with engine.begin() as conn:
-        # Staging tabel
-        df.to_sql('Stg_DimBlueBikeStation', conn, if_exists='replace', index=False)
+    log_message(f"Schrijven naar {csv_path.stem}...", "INFO", tabs=1)
+    try:
+        df_existing = pd.read_sql_table('DimBlueBikeStation', engine, columns=['BlueBikeStationKey'])
+        df_merged = df.merge(df_existing, on='BlueBikeStationKey', how='left', indicator=True)
+        df_new = df_merged[df_merged['_merge'] == 'left_only'].drop(columns=['_merge'])
+    except ValueError:
+        df_new = df
+
+    if not df_new.empty:
+        df_new.to_sql('DimBlueBikeStation', engine, if_exists='append', index=False)
         
-        # Merge data
-        sql = """
-        MERGE DimBlueBikeStation AS target
-        USING Stg_DimBlueBikeStation AS source
-        ON (target.BlueBikeStationKey = source.BlueBikeStationKey)
-        WHEN MATCHED THEN
-            UPDATE SET 
-                Name = source.Name, Address = source.Address,
-                Latitude = source.Latitude, Longitude = source.Longitude,
-                Capacity = source.Capacity, MinRate = source.MinRate,
-                MinRateEbike = source.MinRateEbike, LocationKey = source.LocationKey
-        WHEN NOT MATCHED THEN
-            INSERT (BlueBikeStationKey, Name, Address, Latitude, Longitude, Capacity, MinRate, MinRateEbike, LocationKey)
-            VALUES (source.BlueBikeStationKey, source.Name, source.Address, source.Latitude, source.Longitude, source.Capacity, source.MinRate, source.MinRateEbike, source.LocationKey);
-        """
-        log_message(f"Schrijven naar {csv_path.stem}...", "INFO", tabs=1)
-        conn.execute(text(sql))
-        log_message(f"{csv_path.stem} geupdatet", "SUCCES", tabs=1)
-        
-        # Staging tabel opruimen
-        conn.execute(text("DROP TABLE Stg_DimBlueBikeStation"))
+    log_message(f"{csv_path.stem} geupdatet", "SUCCES", tabs=1)
+
 
 def load_fact_bluebike(csv_path: str, engine):
-    """Laadt FactBlueBikeAvailability in de DWH (Insert Ignore Duplicates)"""
     df = pd.read_csv(csv_path)
     
     log_message("Duplicaten voorkomen...", "INFO", tabs=1)
     df = df.drop_duplicates(subset=['BlueBikeStationKey', 'DateKey', 'TimeKey'])
     
-    with engine.begin() as conn:
-        df.to_sql('Stg_FactBlueBikeAvailability', conn, if_exists='replace', index=False)
-        
-        sql = """
-        INSERT INTO FactBlueBikeAvailability (BlueBikeStationKey, DateKey, TimeKey, AvailableBikes, AvailableEBikes, RentedBikes)
-        SELECT s.BlueBikeStationKey, s.DateKey, s.TimeKey, s.AvailableBikes, s.AvailableEBikes, s.RentedBikes
-        FROM Stg_FactBlueBikeAvailability s
-        WHERE NOT EXISTS (
-            SELECT 1 FROM FactBlueBikeAvailability f
-            WHERE f.BlueBikeStationKey = s.BlueBikeStationKey
-              AND f.DateKey = s.DateKey
-              AND f.TimeKey = s.TimeKey
-        );
-        """
-        log_message(f"Schrijven naar {csv_path.stem}...", "INFO", tabs=1)
-        conn.execute(text(sql))
-        log_message(f"{csv_path.stem} geupdatet", "SUCCES", tabs=1)
-        conn.execute(text("DROP TABLE Stg_FactBlueBikeAvailability"))
+    log_message(f"Schrijven naar {csv_path.stem}...", "INFO", tabs=1)
+    try:
+        df_existing = pd.read_sql_table('FactBlueBikeAvailability', engine, columns=['BlueBikeStationKey', 'DateKey', 'TimeKey'])
+        df_merged = df.merge(df_existing, on=['BlueBikeStationKey', 'DateKey', 'TimeKey'], how='left', indicator=True)
+        df_new = df_merged[df_merged['_merge'] == 'left_only'].drop(columns=['_merge'])
+    except ValueError:
+        df_new = df
+
+    if not df_new.empty:
+        df_new.to_sql('FactBlueBikeAvailability', engine, if_exists='append', index=False)
