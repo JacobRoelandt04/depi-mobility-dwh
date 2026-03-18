@@ -45,32 +45,32 @@ def load_fact_employee(csv_path: str, engine):
     df_melt = df.melt(id_vars=['PersoneelsID', 'periode'], value_vars=day_cols, var_name='dag', value_name='KmAmount')
     
     df_melt = df_melt.dropna(subset=['KmAmount'])
-    df_melt = df_melt[df_melt['KmAmount'].astype(str).str.strip() != '']
-    df_melt['KmAmount'] = df_melt['KmAmount'].astype(str).str.replace(',', '.').astype(float)
-    df_melt = df_melt[df_melt['KmAmount'] > 0]
+    df_melt['KmAmount'] = pd.to_numeric(df_melt['KmAmount'].astype(str).str.replace(',', '.'), errors='coerce')
+    df_melt = df_melt[df_melt['KmAmount'] > 0].copy() # .copy() voorkomt memory waarschuwingen later
     
     maand_dict = {
         'jan': 1, 'feb': 2, 'mrt': 3, 'apr': 4, 'mei': 5, 'jun': 6,
         'jul': 7, 'aug': 8, 'sep': 9, 'okt': 10, 'nov': 11, 'dec': 12
     }
     
-    df_melt[['maand_str', 'jaar_str']] = df_melt['periode'].str.split('/', expand=True)
-    df_melt['month'] = df_melt['maand_str'].str.lower().map(maand_dict)
-    df_melt['year'] = 2000 + df_melt['jaar_str'].astype(int)
-    df_melt['day'] = df_melt['dag'].str.replace('dag ', '').astype(int)
+    maand_str = df_melt['periode'].str.slice(0, 3).str.lower()
+    jaar_str = df_melt['periode'].str.slice(-2) # Pakt de laatste 2 karakters
     
-    df_melt['date_str'] = df_melt['year'].astype(str) + '-' + df_melt['month'].astype(str).str.zfill(2) + '-' + df_melt['day'].astype(str).str.zfill(2)
-    df_melt['valid_date'] = pd.to_datetime(df_melt['date_str'], format='%Y-%m-%d', errors='coerce')
+    df_melt['month'] = maand_str.map(maand_dict)
+    df_melt['year'] = 2000 + jaar_str.astype(int)
+    df_melt['day'] = df_melt['dag'].str.slice(4).astype(int) 
+    
+    df_melt['valid_date'] = pd.to_datetime(df_melt[['year', 'month', 'day']], errors='coerce')
     df_melt = df_melt.dropna(subset=['valid_date'])
-    df_melt['DateKey'] = df_melt['valid_date'].dt.strftime('%Y%m%d').astype(int)
+    
+    df_melt['DateKey'] = df_melt['year'] * 10000 + df_melt['month'] * 100 + df_melt['day']
     
     log_message("Sleutels ophalen uit DimEmployee...", "INFO", tabs=1)
     try:
         df_emp = pd.read_sql_table('DimEmployee', engine, columns=['EmployeeKey', 'EmployeeID'])
+        df_melt = df_melt.merge(df_emp, left_on='PersoneelsID', right_on='EmployeeID', how='inner')
     except ValueError:
         return
-        
-    df_melt = df_melt.merge(df_emp, left_on='PersoneelsID', right_on='EmployeeID', how='inner')
     
     log_message("Sleutels ophalen uit DimTransport...", "INFO", tabs=1)
     try:
@@ -97,6 +97,7 @@ def load_fact_employee(csv_path: str, engine):
         return
 
     log_message(f"{len(df_new)} records schrijven naar FactEmployeeTravel...", "INFO", tabs=1)
-    df_new.to_sql('FactEmployeeTravel', engine, if_exists='append', index=False)
+    
+    df_new.to_sql('FactEmployeeTravel', engine, if_exists='append', index=False, chunksize=10000)
         
     log_message("FactEmployeeTravel geupdatet", "SUCCES", tabs=1)
