@@ -6,6 +6,7 @@ from util import log_message, print_banner, Color
 from seed_time_date import check_and_seed_time_date
 from etl_location import load_dim_location
 from etl_bluebike import load_dim_bluebike, load_fact_bluebike
+from etl_transport import load_dim_transport
 from etl_nmbs import load_dim_nmbs, load_fact_nmbs
 from etl_countings import load_dim_counting_point, load_fact_countings
 from etl_employee import load_dim_employee, load_fact_employee
@@ -20,6 +21,7 @@ FILE_I_CSV_DIM_BLUEBIKE_STATION =                           ROOT_DIR / "data" / 
 FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY =                     ROOT_DIR / "data" / "bluebike" / "FactBlueBikeAvailability.csv"
 FILE_I_CSV_DIM_NMBS_STATION =                               ROOT_DIR / "data" / "nmbs" / "DimNMBSStation.csv"
 FILE_I_CSV_FACT_NMBS_Arrivals =                             ROOT_DIR / "data" / "nmbs" / "FactNMBSArrivals.csv"
+FILE_I_TXT_UITSTOOT_IN_KG_CO2_PER_KM =                      ROOT_DIR / "data" / "uitstoot_in_kg_CO2_per_km"
 FILE_I_CSV_TELPALEN_COMPLEET_V4 =                           ROOT_DIR / "data" / "telpalen" / "telpalen_compleet_v4.csv"
 FILE_I_CSV_WEERDATA =                                       ROOT_DIR / "data" / "weerdata" / "weerdata.csv"
 FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025 =   ROOT_DIR / "data" / "fietsvergoedingen_personeel_HOGENT_2024_2025.csv"
@@ -40,6 +42,7 @@ def run_dwh_update():
         (load_dim_counting_point,   [FILE_I_CSV_TELPALEN_COMPLEET_V4, engine],                                              FILE_I_CSV_TELPALEN_COMPLEET_V4.name),
         (load_dim_weatherstation,   [FILE_I_CSV_STATION, FILE_I_XLS_ZIPCODES_NUM_NL_2025, FILE_I_CSV_DIM_LOCATION, engine], FILE_I_CSV_STATION.name),
         (load_dim_employee,         [FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine],                      FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025.name),
+        (load_dim_transport,        [FILE_I_TXT_UITSTOOT_IN_KG_CO2_PER_KM, engine],                                         FILE_I_TXT_UITSTOOT_IN_KG_CO2_PER_KM.name)
     ]
 
     fact_tasks = [
