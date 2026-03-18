@@ -27,7 +27,7 @@ def fill_DimTime(engine):
 
     log_message("Schrijven naar DimTime...", "INFO", tabs=1)
     df_time.to_sql('DimTime', con=engine, if_exists='append', index=False)
-    log_message("DimTime opgevuld", "SUCCES", tabs=1)
+    log_message("DimTime opgevuld", "SUCCES", newline_append=1, tabs=1)
 
 def fill_DimDate(engine):
     """Vult de DimDate tabel volledig zonder NULL-waarden door alle kolommen te berekenen"""
@@ -51,8 +51,8 @@ def fill_DimDate(engine):
             continue
 
     if len(belgische_feestdagen) != 0:
-        log_message(f"Aantal feestdagen", "RESULTAAT", result=len(belgische_feestdagen),tabs=1)
-        log_message("Feestdage opgehaald", "SUCCES", tabs=1)
+        log_message("Aantal feestdagen", "RESULTAAT", result=len(belgische_feestdagen),tabs=1)
+        log_message("Feestdagen opgehaald", "SUCCES", tabs=1)
     else:
         log_message("Er werden geen feestdagen gevonden", "FOUT", newline_append=1 ,tabs=1)
 

@@ -103,9 +103,23 @@ def log_message(message, type="INFO", newline_prepend=0, newline_append=0, color
 def print_banner(banner="DEFAULT", color=Color.BLUE):
     banners = {
         "ETL": "\n+===========+\n| ╔═╗╔╦╗╦   |\n| ║╣  ║ ║   |\n| ╚═╝ ╩ ╩═╝ |\n+===========+\n",
-        "dim":"\n+---------+\n| ┌┬┐┬┌┬┐ |\n|  ││││││ |\n| ─┴┘┴┴ ┴ |\n+---------+\n",
-        "fact":"\n+--------------+\n| ┌─┐┌─┐┌─┐┌┬┐ |\n| ├┤ ├─┤│   │  |\n| └  ┴ ┴└─┘ ┴  |\n+--------------+\n",
+        "dim":"\n+---------+\n| ┌┬┐┬┌┬┐ |\n|  ││││││ |\n| ─┴┘┴┴ ┴ |\n+---------+",
+        "fact":"\n+--------------+\n| ┌─┐┌─┐┌─┐┌┬┐ |\n| ├┤ ├─┤│   │  |\n| └  ┴ ┴└─┘ ┴  |\n+--------------+",
         "DEFAULT": "\n+==============+\n| ╔╗╔╔═╗╔╗╔╔═╗ |\n| ║║║║ ║║║║║╣  |\n| ╝╚╝╚═╝╝╚╝╚═╝ |\n+==============+\n"
     }
 
     print(f"{color}{banners[banner]}{Color.RESET}")
+
+def print_seperator(char="=", length=30, color="", newline_prepend=0, newline_append=0, title=None):
+    sys.stdout.write('\r' + ' ' * 80 + '\r')
+    sys.stdout.flush()
+    
+    pre = '\n' * newline_prepend
+    post = '\n' * newline_append
+    
+    if title:
+        seperator = f" {title} ".center(length, char)
+    else:
+        seperator = char * length
+        
+    print(f"{pre}{color}{seperator}{Color.RESET}{post}")

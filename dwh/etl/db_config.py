@@ -30,5 +30,5 @@ else:
     CONNECTION_STRING = f"mssql+pyodbc://{DB_USER}:{encoded_pass}@{DB_HOST}/{DB_NAME}?driver=ODBC+Driver+17+for+SQL+Server"
 
 def get_engine():
-    log_message(f"Driver {DRIVER} wordt gebruikt", "INFO")
+    log_message(f"ODBC Driver {DRIVER} wordt gebruikt", "INFO")
     return create_engine(CONNECTION_STRING, fast_executemany=True)

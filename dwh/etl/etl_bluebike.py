@@ -46,6 +46,6 @@ def load_fact_bluebike(csv_path: str, engine):
         log_message("Nieuwe entries", "RESULTAAT", result=len(df_new),tabs=1)
         log_message("Schrijven naar FactBlueBikeAvailability...", "INFO", tabs=1)
         df_new.to_sql('FactBlueBikeAvailability', engine, if_exists='append', index=False)
-        log_message("Schrijven naar FactBlueBikeAvailability...", "INFO", tabs=1)
+        log_message("FactBlueBikeAvailability geupdatet", "SUCCES", tabs=1)
     else:
         log_message("Geen nieuwe entries", "INFO", tabs=1)

@@ -113,7 +113,7 @@ def print_banner(banner="DEFAULT", color=Color.BLUE):
     print(f"{color}{banners[banner]}{Color.RESET}")
 
 
-def print_seperator(char="=", length=30, color=Color.BLACK, newline_prepend=0, newline_append=0, title=None):
+def print_seperator(char="=", length=30, color="", newline_prepend=0, newline_append=0, title=None):
     sys.stdout.write('\r' + ' ' * 80 + '\r')
     sys.stdout.flush()
     
