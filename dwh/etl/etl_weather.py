@@ -5,6 +5,7 @@ from time import sleep
 from util import log_message
 
 def haal_stations(path):
+    log_message(f"{path.name}...", "LADEN", tabs=1)
     df = pd.read_csv(path)
 
     # Hernoem kolommen
@@ -69,33 +70,34 @@ def voeg_toe_aan_databank(engine,df):
     df = df[["WeatherStationID", "Name", "Point", "Latitude", "Longitude", "Altitude", "LocationKey"]]
 
     # Insert in SQL Server
-    log_message("Schrijven naar DimWeatherStation...", "INFO", tabs=1)
     df.to_sql(
         name="DimWeatherStation",
         con=engine,
         if_exists="append",
         index=False
     )
-    log_message("DimWeatherStation geupdatet", "SUCCES", tabs=1)
-
 
 def load_dim_weatherstation(station_path, provincies_dir, locaties_dir, engine):
     station=haal_stations(station_path)
     stations_met_zipcode=voeg_locatie_toe_aan_nieuwe_stations(station, provincies_dir, locaties_dir)
     oude_stations=stations_in_db(engine)
 
-    # controleer op dubbels
     log_message("Duplicaten voorkomen...", "INFO", tabs=1)
     nieuwe_stations=stations_met_zipcode
     for i ,row in stations_met_zipcode.iterrows():
         if (oude_stations['WeatherStationID'] == row['WeatherStationID']).any():
             nieuwe_stations=nieuwe_stations.drop(index=i,axis=0)
-    voeg_toe_aan_databank(engine,nieuwe_stations)
+    if not nieuwe_stations.empty:
+        log_message("Nieuwe entries", "RESULTAAT", result=len(nieuwe_stations),tabs=1)
+        log_message("Schrijven naar DimWeatherStation...", "INFO", tabs=1)
+        voeg_toe_aan_databank(engine,nieuwe_stations)
+        log_message("DimWeatherStation geupdatet", "SUCCES", tabs=1)
+    else:
+        log_message("Geen nieuwe entries", "INFO", tabs=1)
 
 # Bijgevoegd voor in 1 script te zijn. Mijn vscode outliner is al te cluttered
 def load_fact_meteo(csv_path: str, engine):
-    """Laadt de wekelijkse weerdata uit weerdata.csv in FactMeteo (Volledig in Pandas, 0% SQL)"""
-    
+    log_message(f"{csv_path.name}...", "LADEN", tabs=1)
     df = pd.read_csv(csv_path)
     
     df['timestamp'] = pd.to_datetime(df['timestamp'], errors='coerce')
@@ -104,20 +106,17 @@ def load_fact_meteo(csv_path: str, engine):
     
     df['MatchCode'] = df['code'].astype(str).str.extract(r'(\d+)')[0]
     
-    log_message("Sleutels ophalen uit DimWeatherStation...", "INFO", tabs=1)
     try:
+        log_message("WeatherStationKeys uit DimWeatherStation halen...", "INFO", tabs=1)
         df_stations = pd.read_sql_table('DimWeatherStation', engine, columns=['WeatherStationKey', 'WeatherStationID'])
-    except ValueError:
-        log_message("DimWeatherStation niet gevonden in database!", "FOUT", tabs=1)
+    except ValueError as e:
+        log_message(f"Kon WeatherStationKeys niet uit DimWeatherStation halen: {e}", "FOUT", tabs=1)
         return
 
     df_stations['MatchCode'] = df_stations['WeatherStationID'].astype(str).str.extract(r'(\d+)')[0]
     
     df = df.merge(df_stations, on='MatchCode', how='inner')
     
-    if len(df) == 0:
-        return
-
     log_message("Duplicaten voorkomen...", "INFO", tabs=1)
     df = df.drop_duplicates(subset=['DateKey', 'WeatherStationKey'])
     
@@ -146,22 +145,23 @@ def load_fact_meteo(csv_path: str, engine):
     
     df = df[list(mapping.keys())].rename(columns=mapping)
 
-    log_message("Controleren op bestaande data in de DWH...", "INFO", tabs=1)
     try:
+        log_message("Bestaande entries in DWH opzoeken...", "INFO", tabs=1)
         df_existing = pd.read_sql_table('FactMeteo', engine, columns=['DateKey', 'WeatherStationKey'])
-        
         df_merged = df.merge(df_existing, on=['DateKey', 'WeatherStationKey'], how='left', indicator=True)
-        df_new = df_merged[df_merged['_merge'] == 'left_only'].drop(columns=['_merge'])
-        
-    except ValueError:
+        df_new = df_merged[df_merged['_merge'] == 'left_only'].drop(columns=['_merge'])        
+    except ValueError as e:
+        log_message(f"Bestaande entries ophalen mislukt: {e}", "FOUT", tabs=1)
         df_new = df
 
-    if len(df_new) == 0:
-        log_message("Geen nieuwe metingen gevonden", "INFO", tabs=1)
+    if not df_new.empty:
+        log_message("Nieuwe entries", "RESULTAAT", result=len(df_new),tabs=1)
+        log_message("Schrijven naar FactMeteo...", "INFO", tabs=1)
+        df_new.to_sql('FactMeteo', engine, if_exists='append', index=False)
+        log_message("FactMeteo geupdatet", "SUCCES", tabs=1)
+    else:
+        log_message("Geen nieuwe entries", "INFO", tabs=1)
         return
 
-    log_message("Schrijven naar FactMeteo...", "INFO", tabs=1)
     
-    df_new.to_sql('FactMeteo', engine, if_exists='append', index=False)
         
-    log_message("FactMeteo geupdatet", "SUCCES", tabs=1)
