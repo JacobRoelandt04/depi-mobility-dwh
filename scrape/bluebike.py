@@ -114,9 +114,7 @@ def export_dim_bluebike(stations):
     try:
         with open(FILE_O_CSV_DIM_BLUEBIKE_STATION, mode='w', newline='', encoding='utf-8') as file:
             writer = csv.writer(file)
-            if not file_exists:
-                writer.writerow(["BlueBikeStationKey", "Name", "Address", "Latitude", "Longitude", "Capacity", "MinRate", "MinRateEbike", "LocationKey"])
-
+            writer.writerow(["BlueBikeStationKey", "Name", "Address", "Latitude", "Longitude", "Capacity", "MinRate", "MinRateEbike", "LocationKey"])
             writer.writerows([[st['id'], st['name'], st['address'], st['latitude'], st['longitude'], st['capacity'], st['min_rate'], st['min_rate_ebike'], LocationKeys[st['zipcode']]] for st in stations])
         log_message("DimBlueBikeStation.csv bijgewerkt", "SUCCES")
     except Exception as error:
