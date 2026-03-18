@@ -30,6 +30,7 @@ FILE_I_CSV_WEERDATA =                                       ROOT_DIR / "data" / 
 FILE_I_CSV_STATION =                                        ROOT_DIR / "data" / "station.csv"
 
 def run_dwh_update():
+    print_seperator("─", 66)
     engine = get_engine()
     log_message("DWH update gestart...", "TIJD")
 
@@ -62,21 +63,23 @@ def run_dwh_update():
     def execute_tasks(tasks, section_name):
         print_banner(section_name)
         total_tasks = len(tasks)
-        log_message(f"{section_name.upper()} bijwerken...", type="VOORTGANG", current=0, max=total_tasks, newline_prepend=1, sep_top=True, sep_char="=", sep_length=60)
+        log_message(f"{section_name.upper()} bijwerken...", type="VOORTGANG", current=0, max=total_tasks, newline_prepend=1, sep_top=True, sep_char="═", sep_length=66)
         
         for i, (func, args, msg) in enumerate(tasks, 1):
             log_message(msg, "TIJD", newline_prepend=1) 
             
             func(*args)
             
-            log_message(f"{section_name.upper()} bijwerken...", type="VOORTGANG", current=i, max=total_tasks, newline_prepend=1, sep_top=True, sep_char="=", sep_length=60)
-            if i == total_tasks:
-                print_seperator("=", 60)
+            if i != total_tasks:
+                log_message(f"{section_name.upper()} bijwerken...", type="VOORTGANG", current=i, max=total_tasks, newline_prepend=1, sep_top=True, sep_char="═", sep_length=66)
+            else:
+                log_message(f"{section_name.upper()} bijgewerkt", type="VOORTGANG", current=i, max=total_tasks, newline_prepend=1, sep_top=True, sep_bottom=True, sep_char="═", sep_length=66)
 
     execute_tasks(dim_tasks, "dim")
     execute_tasks(fact_tasks, "fact")
 
     log_message("DWH update voltooid", "TIJD", 1)
+    print_seperator("─", 66)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
