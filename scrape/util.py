@@ -26,7 +26,7 @@ class Color:
     UNDERLINE = '\033[4m'
     ITALIC = '\033[3m'
 
-def log_message(message, type="INFO", newline_prepend=0, newline_append=0, color="", tabs=0, current=0, max=0, seperator=("", 0), result=0, result_spacing=32):
+def log_message(message, type="INFO", newline_prepend=0, newline_append=0, color="", tabs=0, current=0, max=0, result=0, result_spacing=32, sep_top=False, sep_bottom=False, sep_char="=", sep_length=30, sep_color=Color.BLACK, sep_title=None):
     if not hasattr(log_message, "active_progress"):
         log_message.active_progress = ""
 
@@ -39,20 +39,41 @@ def log_message(message, type="INFO", newline_prepend=0, newline_append=0, color
         color = colors.get(type, Color.RESET)
 
     CLEAR_LINE = '\033[2K'
+    CURSOR_UP = '\033[1A'
+
+    if log_message.active_progress:
+        lines_to_clear = log_message.active_progress.count('\n')
+        clear_seq = f"\r{CLEAR_LINE}" + f"{CURSOR_UP}\r{CLEAR_LINE}" * lines_to_clear
+        sys.stdout.write(clear_seq)
 
     if type == "VOORTGANG":
         progress = f"{current}/{max}"
         max_brackets_width = 8
-        if seperator != ("", 0):
-            char, length = seperator
-            seperator_str = f"{print_seperator(char, length, get=True)}\n"
-        else:
-            seperator_str = ""
-        progress_str = f"{pre}{indent}{color}[{progress:^{max_brackets_width}}]{Color.RESET}  {message}{post}"
         
-        log_message.active_progress = f"{seperator_str}{progress_str}"
+        progress_line = f"{indent}{color}[{progress:^{max_brackets_width}}]{Color.RESET}  {message}"
+        
+        block_lines = []
+        
+        if sep_top or sep_bottom:
+            if sep_title:
+                sep_str = f"{indent}{sep_color}{f' {sep_title} '.center(sep_length, sep_char)}{Color.RESET}"
+            else:
+                sep_str = f"{indent}{sep_color}{sep_char * sep_length}{Color.RESET}"
+        
+        if sep_top:
+            block_lines.append(sep_str)
+            
+        block_lines.append(progress_line)
+        
+        if sep_bottom:
+            block_lines.append(sep_str)
+            
+        core_block = "\n".join(block_lines)
+        progress_str = f"{pre}{core_block}{post}"
+        
+        log_message.active_progress = progress_str
 
-        sys.stdout.write(f"\r{CLEAR_LINE}{seperator_str}{progress_str}")
+        sys.stdout.write(f"\r{progress_str}")
         sys.stdout.flush()
 
         if current == max and max > 0:
@@ -74,10 +95,10 @@ def log_message(message, type="INFO", newline_prepend=0, newline_append=0, color
             max_brackets_width = 8 - compensation
             output_str = f"{pre}{indent}{color}[{type:^{max_brackets_width}}]{Color.RESET}{' ' * (1 -compensation)} {message}{post}"
 
-        sys.stdout.write(f"\r{CLEAR_LINE}{output_str}\n")
+        sys.stdout.write(f"\r{output_str}\n")
         
         if log_message.active_progress:
-            sys.stdout.write(f"\r{CLEAR_LINE}{log_message.active_progress}")
+            sys.stdout.write(f"\r{log_message.active_progress}")
             
         sys.stdout.flush()
 
@@ -92,7 +113,7 @@ def print_banner(banner="DEFAULT", color=Color.BLUE):
     print(f"{color}{banners[banner]}{Color.RESET}")
 
 
-def print_seperator(char="=", length=30, color=Color.BLACK, newline_prepend=0, newline_append=0, title=None, get=False):
+def print_seperator(char="=", length=30, color=Color.BLACK, newline_prepend=0, newline_append=0, title=None):
     sys.stdout.write('\r' + ' ' * 80 + '\r')
     sys.stdout.flush()
     
@@ -103,10 +124,8 @@ def print_seperator(char="=", length=30, color=Color.BLACK, newline_prepend=0, n
         seperator = f" {title} ".center(length, char)
     else:
         seperator = char * length
-    if get:
-        return f"{pre}{color}{seperator}{Color.RESET}{post}"
-    else:
-        print(f"{pre}{color}{seperator}{Color.RESET}{post}")
+        
+    print(f"{pre}{color}{seperator}{Color.RESET}{post}")
 
 def print_station_differences(current_stations, latest_data):
     """
