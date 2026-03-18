@@ -17,9 +17,9 @@ def load_dim_transport(file_path, engine):
 
     if not df_new.empty:
         log_message("Nieuwe entries", "RESULTAAT", result=len(df_new),tabs=1)
-        log_message("Schrijven naar DimLocation...", "INFO", tabs=1)
+        log_message("Schrijven naar DimTransport...", "INFO", tabs=1)
         df_new.to_sql('DimTransport', engine, if_exists='append', index=False)
-        log_message("DimLocation geupdatet", "SUCCES", tabs=1)
+        log_message("DimTransport geupdatet", "SUCCES", tabs=1)
     else:
         log_message("Geen nieuwe entries", "INFO", tabs=1)
         return
