@@ -75,10 +75,17 @@ def load_fact_employee(csv_path: str, engine):
     log_message("Sleutels ophalen uit DimTransport...", "INFO", tabs=1)
     try:
         df_trans = pd.read_sql_table('DimTransport', engine, columns=['transportKey', 'name'])
-        fiets_row = df_trans[df_trans['name'].str.lower().str.contains('fiets')]
-        t_key = int(fiets_row['transportKey'].iloc[0]) if not fiets_row.empty else 1
+        fiets_row = df_trans[df_trans['name'].str.lower().str.contains('fiets', na=False)]
+        
+        if not fiets_row.empty:
+            t_key = int(fiets_row['transportKey'].iloc[0])
+        else:
+            log_message("FOUT: 'fiets' niet gevonden in DimTransport!", "FOUT", tabs=1)
+            return
+            
     except ValueError:
-        t_key = 1
+        log_message("FOUT: Tabel DimTransport bestaat niet of kon niet gelezen worden!", "FOUT", tabs=1)
+        return
         
     df_melt['transportKey'] = t_key
     
