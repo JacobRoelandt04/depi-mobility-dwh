@@ -223,10 +223,10 @@ CREATE TABLE FactMeteo (
 );
 
 CREATE TABLE FactDepartment (
-    departmentKey INT FOREIGN KEY REFERENCES DimDepartment(departmentKey),
+    DepartmentKey INT FOREIGN KEY REFERENCES DimDepartment(DepartmentKey),
     DateKey INT FOREIGN KEY REFERENCES DimDate(DateKey),
     NumberOfEmployees INT,
-    PRIMARY KEY (departmentKey, DateKey)
+    PRIMARY KEY (DepartmentKey, DateKey)
 );
 
 CREATE TABLE FactNMBSArrivals (
