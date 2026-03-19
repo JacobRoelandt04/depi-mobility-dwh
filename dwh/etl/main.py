@@ -11,6 +11,7 @@ from etl_countings import load_dim_counting_point, load_fact_countings
 from etl_weather import load_dim_weatherstation, load_fact_meteo
 from etl_transport import load_dim_transport
 from etl_employee import load_dim_employee, load_fact_employee
+from dwh.etl.etl_department import load_dim_department, load_fact_department
 
 from db_config import get_engine
 from util import log_message, print_banner, print_seperator, Color
@@ -24,6 +25,7 @@ FILE_I_CSV_TELPALEN_COMPLEET_V4 =                           ROOT_DIR / "data" / 
 FILE_I_XLS_ZIPCODES_NUM_NL_2025 =                           ROOT_DIR / "data" / "zipcodes_num_nl_2025.xls"
 FILE_I_TXT_UITSTOOT_IN_KG_CO2_PER_KM =                      ROOT_DIR / "data" / "uitstoot_in_kg_CO2_per_km"
 FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025 =   ROOT_DIR / "data" / "fietsvergoedingen_personeel_HOGENT_2024_2025.csv"
+FILE_I_CSV_AANTALLEN_PER_ENTITEIT =                         ROOT_DIR / "data" / "Aantallen_per_Entiteit.csv"
 FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY =                     ROOT_DIR / "data" / "bluebike" / "FactBlueBikeAvailability.csv"
 FILE_I_CSV_FACT_NMBS_Arrivals =                             ROOT_DIR / "data" / "nmbs" / "FactNMBSArrivals.csv"
 FILE_I_CSV_WEERDATA =                                       ROOT_DIR / "data" / "weerdata" / "weerdata.csv"
@@ -43,10 +45,10 @@ def run_dwh_update():
         (load_dim_counting_point,   [FILE_I_CSV_TELPALEN_COMPLEET_V4, engine],                                              "DimCountingPoint Checken..."),
         (load_dim_weatherstation,   [FILE_I_CSV_STATION, FILE_I_XLS_ZIPCODES_NUM_NL_2025, FILE_I_CSV_DIM_LOCATION, engine], "DimWeatherStation Checken..."),
         (load_dim_transport,        [FILE_I_TXT_UITSTOOT_IN_KG_CO2_PER_KM, engine],                                         "DimTransport Checken..."),
-        (load_dim_employee,         [FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine],                      "DimEmployee Checken...")
+        (load_dim_employee,         [FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine],                      "DimEmployee Checken..."),
+        (load_dim_department,      [FILE_I_CSV_AANTALLEN_PER_ENTITEIT, engine],                                             "DimDepartment Checken...")
         # TODO
         # DimStudent
-        # DimDepartement
     ]
 
     fact_tasks = [
@@ -54,10 +56,10 @@ def run_dwh_update():
         (load_fact_nmbs,        [FILE_I_CSV_FACT_NMBS_Arrivals, engine],                            "FactNMBSArrivals Aanvullen..."),
         (load_fact_countings,   [FILE_I_CSV_TELPALEN_COMPLEET_V4, engine],                          "FactCountings Aanvullen..."),
         (load_fact_meteo,       [FILE_I_CSV_WEERDATA, engine],                                      "FactMeteo Aanvullen..."),
-        (load_fact_employee,    [FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine],  "FactEmployeeTravel Aanvullen...")
+        (load_fact_employee,    [FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine],  "FactEmployeeTravel Aanvullen..."),
+        (load_fact_department,  [FILE_I_CSV_AANTALLEN_PER_ENTITEIT, engine],                        "FactDepartment Aanvullen...")
         # TODO
         # FactStudentMobility
-        # FactDepartement
     ]
 
     def execute_tasks(tasks, section_name):
@@ -78,7 +80,7 @@ def run_dwh_update():
     execute_tasks(dim_tasks, "dim")
     execute_tasks(fact_tasks, "fact")
 
-    log_message("DWH update voltooid", "TIJD", 1)
+    log_message("DWH update voltooid", "TIJD")
     print_seperator("─", pos="bottom")
 
 if __name__ == "__main__":

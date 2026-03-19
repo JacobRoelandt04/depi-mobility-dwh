@@ -125,7 +125,7 @@ CREATE TABLE DimBlueBikeStation (
 CREATE TABLE DimEmployee (
     EmployeeKey INT IDENTITY(1,1) PRIMARY KEY,
     EmployeeID VARCHAR(50),
-    [Faculty/Departement] VARCHAR(255),
+    [Faculty/Departement] VARCHAR(255), -- TODO: Dit aanpassen naar DimDepartment FK
     [Main Campus] VARCHAR(255),
     LocationKey BIGINT FOREIGN KEY REFERENCES DimLocation(LocationKey)
 );
