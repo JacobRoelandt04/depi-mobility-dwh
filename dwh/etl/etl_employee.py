@@ -1,16 +1,17 @@
 import pandas as pd
 from util import log_message
 
-def load_dim_employee(csv_path: str, engine):
+def load_dim_employee(csv_path, engine):
     log_message(f"{csv_path.name}...", "LADEN", tabs=1)
     df_bron = pd.read_csv(csv_path, sep=';', dtype={'PersoneelsID': str, 'Postcode of postcode groep': str})
     
     log_message("Duplicaten voorkomen...", "INFO", tabs=1)
     df_final = df_bron.drop_duplicates(subset=['PersoneelsID']).copy()
     
+    df_final['Entiteit'] = df_final['Entiteit'].astype(str).str.strip()
+    
     df_final = df_final.rename(columns={
         'PersoneelsID': 'EmployeeID',
-        'Entiteit': 'Faculty/Departement',
         'Hoofdcampus': 'Main Campus',
         'Postcode of postcode groep': 'Zipcode'
     })
@@ -24,7 +25,18 @@ def load_dim_employee(csv_path: str, engine):
         
     df_final = df_final.merge(db_locaties, on='Zipcode', how='inner')
     
-    kolommen = ['EmployeeID', 'Faculty/Departement', 'Main Campus', 'LocationKey']
+    try:
+        log_message("DepartmentKeys uit DimDepartment halen...", "INFO", tabs=1)
+        db_departments = pd.read_sql_table('DimDepartment', engine, columns=['DepartmentKey', 'DepartmentName'])
+        db_departments['DepartmentName'] = db_departments['DepartmentName'].astype(str).str.strip()
+    except ValueError as e:
+        log_message(f"Kon DepartmentKey niet uit DimDepartment halen: {e}", "FOUT", tabs=1)
+        return
+        
+    df_final = df_final.merge(db_departments, left_on='Entiteit', right_on='DepartmentName', how='inner')
+    df_final = df_final.rename(columns={'DepartmentKey': 'DepartementKey'})
+    
+    kolommen = ['EmployeeID', 'DepartementKey', 'Main Campus', 'LocationKey']
     df_final = df_final[kolommen]
     
     try:

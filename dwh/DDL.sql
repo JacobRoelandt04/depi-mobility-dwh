@@ -85,8 +85,8 @@ CREATE TABLE DimTransport (
 );
 
 CREATE TABLE DimDepartment (
-    departmentKey INT IDENTITY(1,1) PRIMARY KEY,
-    departmentName VARCHAR(255)
+    DepartmentKey INT IDENTITY(1,1) PRIMARY KEY,
+    DepartmentName VARCHAR(255)
 );
 
 -- ==========================================
@@ -125,7 +125,7 @@ CREATE TABLE DimBlueBikeStation (
 CREATE TABLE DimEmployee (
     EmployeeKey INT IDENTITY(1,1) PRIMARY KEY,
     EmployeeID VARCHAR(50),
-    [Faculty/Departement] VARCHAR(255), -- TODO: Dit aanpassen naar DimDepartment FK
+    DepartementKey INT FOREIGN KEY REFERENCES DimDepartment(DepartmentKey),
     [Main Campus] VARCHAR(255),
     LocationKey BIGINT FOREIGN KEY REFERENCES DimLocation(LocationKey)
 );
