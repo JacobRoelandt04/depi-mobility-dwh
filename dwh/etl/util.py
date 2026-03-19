@@ -137,7 +137,7 @@ def log_message(message, type="INFO", newline_prepend=0, newline_append=0, color
             
         sys.stdout.flush()
 
-def print_banner(banner="DEFAULT", color=Color.BLUE, box_width=BOX_WIDTH):
+def print_banner(banner="DEFAULT", color=Color.BLUE, box_width=BOX_WIDTH, bordered=True):
     banners = {
         "ETL": "+===========+\n| ╔═╗╔╦╗╦   |\n| ║╣  ║ ║   |\n| ╚═╝ ╩ ╩═╝ |\n+===========+",
         "dim":"+---------+\n| ┌┬┐┬┌┬┐ |\n|  ││││││ |\n| ─┴┘┴┴ ┴ |\n+---------+",
@@ -145,12 +145,20 @@ def print_banner(banner="DEFAULT", color=Color.BLUE, box_width=BOX_WIDTH):
         "DEFAULT": "+==============+\n| ╔╗╔╔═╗╔╗╔╔═╗ |\n| ║║║║ ║║║║║╣  |\n| ╝╚╝╚═╝╝╚╝╚═╝ |\n+==============+"
     }
 
-    print()
+    if bordered:
+        print(apply_borders("", width=box_width))
+    else:
+        print()
+        
     banner_lines = banners[banner].split('\n')
     for line in banner_lines:
         colored_line = f" {color}{line}{Color.RESET}"
-        boxed_line = apply_borders(colored_line, width=box_width)
-        print(boxed_line)
+        if bordered:
+            boxed_line = apply_borders(colored_line, width=box_width)
+            print(boxed_line)
+        else:
+            # Print de banner gewoon zoals hij is
+            print(colored_line)
 
 def print_seperator(char="─", length=BOX_WIDTH, color="", newline_prepend=0, newline_append=0, title=None, pos="middle"):
     sys.stdout.write('\r' + ' ' * BOX_WIDTH + '\r')

@@ -63,7 +63,7 @@ def run_dwh_update():
     def execute_tasks(tasks, section_name):
         print_banner(section_name)
         total_tasks = len(tasks)
-        log_message(f"{section_name.upper()} bijwerken...", type="VOORTGANG", current=0, max=total_tasks, newline_prepend=1, sep_top=True, sep_char="═", sep_length=66)
+        log_message(f"{section_name.upper()} bijwerken...", type="VOORTGANG", current=0, max=total_tasks, newline_prepend=1, sep_top=True, sep_char="═")
         
         for i, (func, args, msg) in enumerate(tasks, 1):
             log_message(msg, "TIJD", newline_prepend=1) 
@@ -71,9 +71,9 @@ def run_dwh_update():
             func(*args)
             
             if i != total_tasks:
-                log_message(f"{section_name.upper()} bijwerken...", type="VOORTGANG", current=i, max=total_tasks, newline_prepend=1, sep_top=True, sep_char="═", sep_length=66)
+                log_message(f"{section_name.upper()} bijwerken...", type="VOORTGANG", current=i, max=total_tasks, newline_prepend=1, sep_top=True, sep_char="═")
             else:
-                log_message(f"{section_name.upper()} bijgewerkt", type="VOORTGANG", current=i, max=total_tasks, newline_prepend=1, sep_top=True, sep_bottom=True, sep_char="═", sep_length=66)
+                log_message(f"{section_name.upper()} bijgewerkt", type="VOORTGANG", current=i, max=total_tasks, newline_prepend=1, sep_top=True, sep_bottom=True, sep_char="═")
 
     execute_tasks(dim_tasks, "dim")
     execute_tasks(fact_tasks, "fact")
@@ -90,7 +90,7 @@ if __name__ == "__main__":
     if args.quiet:
         sys.stdout = open(os.devnull, 'w')
 
-    print_banner("ETL", color=Color.YELLOW)
+    print_banner("ETL", color=Color.YELLOW, bordered=False)
     run_dwh_update()
 
     # TODO
