@@ -25,11 +25,13 @@ class Color:
     UNDERLINE = '\033[4m'
     ITALIC = '\033[3m'
 
+BOX_WIDTH = 80
+
 def get_visible_length(text):
     ansi_escape = re.compile(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])')
     return len(ansi_escape.sub('', text))
 
-def apply_borders(text, width=66, left_char="│", right_char="│"):
+def apply_borders(text, width=BOX_WIDTH, left_char="│", right_char="│"):
     vis_len = get_visible_length(text)
     inner_width = width - len(left_char) - len(right_char)
     
@@ -39,15 +41,25 @@ def apply_borders(text, width=66, left_char="│", right_char="│"):
     else:
         return f"{left_char}{text}{right_char}"
 
-def log_message(message, type="INFO", newline_prepend=0, newline_append=0, color="", tabs=0, current=0, max=0, result=0, result_spacing=29, sep_top=False, sep_bottom=False, sep_char="=", sep_length=66, sep_color="", sep_title=None):
+def get_empty_lines(count, width=BOX_WIDTH):
+    if count <= 0:
+        return ""
+    empty_line = apply_borders("", width=width)
+    return "\n".join([empty_line for _ in range(count)])
+
+def log_message(message, type="INFO", newline_prepend=0, newline_append=0, color="", tabs=0, current=0, max=0, result=0, result_spacing=29, sep_top=False, sep_bottom=False, sep_char="=", sep_length=BOX_WIDTH, sep_color="", sep_title=None):
     if not hasattr(log_message, "active_progress"):
         log_message.active_progress = ""
 
     colors = {"INFO": Color.BLUE, "FOUT": Color.RED, "WAARSCHUWING": Color.YELLOW, "SUCCES": Color.GREEN, "LADEN": Color.CYAN, "RESULTAAT": Color.MAGENTA, "TIJD": Color.YELLOW, "VOORTGANG": Color.CYAN}
     
-    pre = '\n' * newline_prepend
-    post = '\n' * newline_append
-    indent = " " * (tabs * 4) + " "
+    pre_lines = get_empty_lines(newline_prepend, sep_length)
+    post_lines = get_empty_lines(newline_append, sep_length)
+    
+    pre = f"{pre_lines}\n" if pre_lines else ""
+    post = f"\n{post_lines}" if post_lines else ""
+    
+    indent = " " * (tabs * 4) + " " 
     if color == "":
         color = colors.get(type, Color.RESET)
 
@@ -69,10 +81,16 @@ def log_message(message, type="INFO", newline_prepend=0, newline_append=0, color
         block_lines = []
         
         if sep_top or sep_bottom:
+            left_edge = "╞" if sep_char == "═" else "├"
+            right_edge = "╡" if sep_char == "═" else "┤"
+            inner_w = sep_length - 2
+            
             if sep_title:
-                sep_str = f"{sep_color}{f' {sep_title} '.center(sep_length, sep_char)}{Color.RESET}"
+                inner_text = f" {sep_title} ".center(inner_w, sep_char)
             else:
-                sep_str = f"{sep_color}{sep_char * sep_length}{Color.RESET}"
+                inner_text = sep_char * inner_w
+                
+            sep_str = f"{sep_color}{left_edge}{inner_text}{right_edge}{Color.RESET}"
         
         if sep_top:
             block_lines.append(sep_str)
@@ -119,7 +137,7 @@ def log_message(message, type="INFO", newline_prepend=0, newline_append=0, color
             
         sys.stdout.flush()
 
-def print_banner(banner="DEFAULT", color=Color.BLUE, box_width=66):
+def print_banner(banner="DEFAULT", color=Color.BLUE, box_width=BOX_WIDTH):
     banners = {
         "ETL": "+===========+\n| ╔═╗╔╦╗╦   |\n| ║╣  ║ ║   |\n| ╚═╝ ╩ ╩═╝ |\n+===========+",
         "dim":"+---------+\n| ┌┬┐┬┌┬┐ |\n|  ││││││ |\n| ─┴┘┴┴ ┴ |\n+---------+",
@@ -134,16 +152,31 @@ def print_banner(banner="DEFAULT", color=Color.BLUE, box_width=66):
         boxed_line = apply_borders(colored_line, width=box_width)
         print(boxed_line)
 
-def print_seperator(char="─", length=66, color="", newline_prepend=0, newline_append=0, title=None):
-    sys.stdout.write('\r' + ' ' * 80 + '\r')
+def print_seperator(char="─", length=BOX_WIDTH, color="", newline_prepend=0, newline_append=0, title=None, pos="middle"):
+    sys.stdout.write('\r' + ' ' * BOX_WIDTH + '\r')
     sys.stdout.flush()
     
-    pre = '\n' * newline_prepend
-    post = '\n' * newline_append
+    pre_lines = get_empty_lines(newline_prepend, length)
+    post_lines = get_empty_lines(newline_append, length)
+    
+    pre = f"{pre_lines}\n" if pre_lines else ""
+    post = f"\n{post_lines}" if post_lines else ""
+    
+    left_char = "├"
+    right_char = "┤"
+    
+    if pos == "top":
+        left_char, right_char = "╭", "╮"
+    elif pos == "bottom":
+        left_char, right_char = "╰", "╯"
+        
+    inner_width = length - 2
     
     if title:
-        seperator = f" {title} ".center(length, char)
+        inner_str = f" {title} ".center(inner_width, char)
     else:
-        seperator = char * length
+        inner_str = char * inner_width
         
+    seperator = f"{left_char}{inner_str}{right_char}"
+    
     print(f"{pre}{color}{seperator}{Color.RESET}{post}")

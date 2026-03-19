@@ -30,7 +30,7 @@ FILE_I_CSV_WEERDATA =                                       ROOT_DIR / "data" / 
 FILE_I_CSV_STATION =                                        ROOT_DIR / "data" / "station.csv"
 
 def run_dwh_update():
-    print_seperator("─", 66)
+    print_seperator("─", pos="top")
     engine = get_engine()
     log_message("DWH update gestart...", "TIJD")
 
@@ -79,7 +79,7 @@ def run_dwh_update():
     execute_tasks(fact_tasks, "fact")
 
     log_message("DWH update voltooid", "TIJD", 1)
-    print_seperator("─", 66)
+    print_seperator("─", pos="bottom")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
