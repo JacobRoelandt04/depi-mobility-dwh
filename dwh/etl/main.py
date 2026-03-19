@@ -11,7 +11,7 @@ from etl_countings import load_dim_counting_point, load_fact_countings
 from etl_weather import load_dim_weatherstation, load_fact_meteo
 from etl_transport import load_dim_transport
 from etl_employee import load_dim_employee, load_fact_employee
-from dwh.etl.etl_department import load_dim_department, load_fact_department
+from etl_department import load_dim_department, load_fact_department
 
 from db_config import get_engine
 from util import log_message, print_banner, print_seperator, Color
