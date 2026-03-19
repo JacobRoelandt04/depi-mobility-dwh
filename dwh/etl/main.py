@@ -10,7 +10,7 @@ from etl_nmbs import load_dim_nmbs, load_fact_nmbs
 from etl_countings import load_dim_counting_point, load_fact_countings
 from etl_weather import load_dim_weatherstation, load_fact_meteo
 from etl_transport import load_dim_transport
-from etl_employee import load_dim_employee, load_fact_employee
+from etl_employee import load_dim_employee, load_fact_employee_travel
 from etl_department import load_dim_department, load_fact_department
 
 from db_config import get_engine
@@ -45,8 +45,8 @@ def run_dwh_update():
         (load_dim_counting_point,   [FILE_I_CSV_TELPALEN_COMPLEET_V4, engine],                                              "DimCountingPoint Checken..."),
         (load_dim_weatherstation,   [FILE_I_CSV_STATION, FILE_I_XLS_ZIPCODES_NUM_NL_2025, FILE_I_CSV_DIM_LOCATION, engine], "DimWeatherStation Checken..."),
         (load_dim_transport,        [FILE_I_TXT_UITSTOOT_IN_KG_CO2_PER_KM, engine],                                         "DimTransport Checken..."),
-        (load_dim_employee,         [FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine],                      "DimEmployee Checken..."),
-        (load_dim_department,      [FILE_I_CSV_AANTALLEN_PER_ENTITEIT, engine],                                             "DimDepartment Checken...")
+        (load_dim_department,      [FILE_I_CSV_AANTALLEN_PER_ENTITEIT, engine],                                             "DimDepartment Checken..."),
+        (load_dim_employee,         [FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine],                      "DimEmployee Checken...")
         # TODO
         # DimStudent
     ]
@@ -56,7 +56,7 @@ def run_dwh_update():
         (load_fact_nmbs,        [FILE_I_CSV_FACT_NMBS_Arrivals, engine],                            "FactNMBSArrivals Aanvullen..."),
         (load_fact_countings,   [FILE_I_CSV_TELPALEN_COMPLEET_V4, engine],                          "FactCountings Aanvullen..."),
         (load_fact_meteo,       [FILE_I_CSV_WEERDATA, engine],                                      "FactMeteo Aanvullen..."),
-        (load_fact_employee,    [FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine],  "FactEmployeeTravel Aanvullen..."),
+        (load_fact_employee_travel,    [FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine],  "FactEmployeeTravel Aanvullen..."),
         (load_fact_department,  [FILE_I_CSV_AANTALLEN_PER_ENTITEIT, engine],                        "FactDepartment Aanvullen...")
         # TODO
         # FactStudentMobility
