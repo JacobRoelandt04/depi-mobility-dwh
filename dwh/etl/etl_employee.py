@@ -34,9 +34,9 @@ def load_dim_employee(csv_path, engine):
         return
         
     df_final = df_final.merge(db_departments, left_on='Entiteit', right_on='DepartmentName', how='inner')
-    df_final = df_final.rename(columns={'DepartmentKey': 'DepartementKey'})
+    df_final = df_final.rename(columns={'DepartmentKey': 'DepartmentKey'})
     
-    kolommen = ['EmployeeID', 'DepartementKey', 'Main Campus', 'LocationKey']
+    kolommen = ['EmployeeID', 'DepartmentKey', 'Main Campus', 'LocationKey']
     df_final = df_final[kolommen]
     
     try:
