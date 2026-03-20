@@ -296,10 +296,10 @@ def export_dim_nmbs(stations):
     os.makedirs(os.path.dirname(FILE_IO_CSV_DIM_NMBS_STATION), exist_ok=True)
     with open(FILE_IO_CSV_DIM_NMBS_STATION, mode='w', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
-        writer.writerow(['NMBSStationKey', 'StationName', 'LocationKey'])
+        writer.writerow(['NMBSStationKey', 'StationName', 'Latitude', 'Longitude','LocationKey'])
         for st in stations:
             nmbs_key = clean_nmbs_key(st['id'])
-            writer.writerow([nmbs_key, st['name'], st.get('location_key', '')])
+            writer.writerow([nmbs_key, st['name'], st['lat'], st['lon'], st.get('location_key', '')])
 
 def export_fact_nmbs_arrivals(data):
     """
@@ -426,7 +426,7 @@ if __name__ == "__main__":
         processed_data = [{'date': d, 'time': t, 'station_id': sid, 'station_name': st, 'bluebike_id': bb_id, 'count': c} 
                             for (d, t, sid, st, bb_id), c in new_grouping.items()]
 
-        if needs_recalculating:
+        if needs_recalculating or True:
             export_dim_nmbs(list(unique_stations_to_write.values()))
             log_message("DimNMBSStation.csv geüpdatet.", "SUCCES")
             
