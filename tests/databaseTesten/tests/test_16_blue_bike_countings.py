@@ -7,8 +7,7 @@ TABLE_LEFT = 'DimBlueBikeStation'
 TABLE_RIGHT = 'FactBlueBikeAvailability'
 
 COLUMNS_LEFT = {
-    "bluebikelocation_key": "bluebikelocation_key",
-    "id": "id",
+    "bluebikelocation_key": "BlueBikeStationKey",
     "name": "Name",
     "latitude": "Latitude",
     "longitude": "Longitude"
