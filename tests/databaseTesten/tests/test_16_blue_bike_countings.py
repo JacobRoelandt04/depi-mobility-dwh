@@ -15,8 +15,8 @@ COLUMNS_LEFT = {
 }
 
 COLUMNS_RIGHT = {
-    "date_key": "Date_key",
-    "time_key": "Time_key",
+    "date_key": "DateKey",
+    "time_key": "TimeKey",
     "bluebikelocation_key": "BluebikeStationKey",
     "bikes_available": "AvailableBikes",
     "bikes_in_use": "RentedBikes"
