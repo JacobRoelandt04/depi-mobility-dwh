@@ -426,7 +426,7 @@ if __name__ == "__main__":
         processed_data = [{'date': d, 'time': t, 'station_id': sid, 'station_name': st, 'bluebike_id': bb_id, 'count': c} 
                             for (d, t, sid, st, bb_id), c in new_grouping.items()]
 
-        if needs_recalculating or True:
+        if needs_recalculating:
             export_dim_nmbs(list(unique_stations_to_write.values()))
             log_message("DimNMBSStation.csv geüpdatet.", "SUCCES")
             
