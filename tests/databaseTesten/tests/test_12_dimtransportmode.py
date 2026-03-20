@@ -26,14 +26,15 @@ def test_DimTransportMode(db, check_def):
 @pytest.mark.parametrize(
     "transport_mode, emission_CO2_per_km",
     [
-        ("Train", 0.02),
+        # naar nederlands vertaald...
+        ("Trein", 0.02),
         ("Bus", 0.03),
-        ("Car", 0.15),
-        ("Airplane - 700 km", 0.2),
-        ("Airplane + 700 km", 0.3),
-        ("Airplane + 2500 km", 0.4),                     
-        ("Bicycle", 0),       
-        ("Boat", 0)               
+        ("Auto", 0.15),
+        ("Vliegtuig - 700 km", 0.2),
+        ("Vliegtuig + 700 km", 0.3),
+        ("Vliegtuig + 2500 km", 0.4),                     
+        ("Fiets", 0),       
+        ("Boot", 0)               
     ]
 )
 
