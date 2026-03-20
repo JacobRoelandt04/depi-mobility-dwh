@@ -3,7 +3,7 @@ from conftest import run_check, run_custom_check, run_tolerance_check
 from validation_utils import table
 
 # Pas aan
-TABLE = 'DimTransportMode'
+TABLE = 'DimTransport'
 COLUMNS = {
     "transport_mode": "transportKey",
     "emission_CO2_per_km": "CO2perKm"
