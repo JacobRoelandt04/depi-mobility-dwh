@@ -16,7 +16,7 @@ COLUMNS = {
 check = table(TABLE)
 
 CHECKS = [
-    check("row_count", 252),
+    check("row_count", 254),        # er zijn intussen stations bijgekomen: stond op 252
     check("not_null", COLUMNS['name']),
     check("no_empty", COLUMNS['name']),
     check("unique_key", [COLUMNS["latitude"], COLUMNS["longitude"]]),
@@ -63,7 +63,10 @@ def test_blue_bike_locations_count_per_province(db, province, expected_count):
 @pytest.mark.parametrize(
     "zipcode, expected_count",
     [
-        (9000, 3),
+        # resultaten aangepast van 3 naar 4 omdat er waarschijnlijk een station is bijgekomen.
+        # Dit zijn alle bb stations op postcode 9000:
+        # Gent-Sint-Pieters Station St-Denijs, Gent-Sint-Pieters Station Hendrika, Gent-Dampoort Station, Evergem Gentweg
+        (9000, 4), 
         (9051, 1),
         (9800, 2),
         (8500, 2),       
