@@ -62,8 +62,8 @@ def test_trainstations_locations_count_per_province(db, province, expected_count
 
 @pytest.mark.parametrize(
     "trainstation_name, expected_count",
-    [
-        ("%Antwerpen%", 5),
+    [   
+        ("%Antwerp%", 5),   # Aangepast omdat stations beginnen met Antwerp i.p.v. Antwerpen
         ("%Ieper%", 1),
         ("%Lokeren%", 1),  
         ("%Lanaken%", 0),  
