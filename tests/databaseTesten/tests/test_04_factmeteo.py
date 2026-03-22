@@ -15,7 +15,7 @@ COLUMNS_LEFT = {
     "weatherstation_key": "WeatherStationKey",
     "weatherstation_name": "Name",
     "latitude": "Latitude",
-    "longitude": "Longitude"    
+    "longitude": "Longitude"
 }
 
 COLUMNS_RIGHT = {
@@ -23,7 +23,7 @@ COLUMNS_RIGHT = {
     "weatherstation_key": "WeatherStationKey",
     "precip_quantity": "PrecipQuantity",
     "avg_temp": "TempAVG",
-    "max_temp": "TempMax",    
+    "max_temp": "TempMax",
     "min_temp": "TempMin",
 }
 
@@ -68,7 +68,7 @@ def test_weatherstation_measurement_count(db, weatherstation_name, expected_coun
         COLUMNS_RIGHT["weatherstation_key"],
         COLUMNS_LEFT["weatherstation_key"],
         COLUMNS_LEFT["weatherstation_name"],
-        COLUMNS_RIGHT["date_key"],      
+        COLUMNS_RIGHT["date_key"],
     )
 
     run_custom_check(
@@ -93,7 +93,7 @@ WEATHERSTATION_STATS = [
         "avg_precip_quantity": 2.10691605839416,
     },
 
-   
+
 
     {
         "weatherstation_name": "ZEEBRUGGE",
@@ -127,7 +127,7 @@ def test_weatherstation_statistics(db, station):
             FROM {TABLE_RIGHT} f
             JOIN {TABLE_LEFT} d
                 ON f.{COLUMNS_RIGHT['weatherstation_key']} = d.{COLUMNS_LEFT['weatherstation_key']}
-            WHERE d.{COLUMNS_LEFT['weatherstation_name']} = ? AND date_key BETWEEN 20200101 AND 20251231
+            WHERE d.{COLUMNS_LEFT['weatherstation_name']} = ? AND dateKey BETWEEN 20200101 AND 20251231
             """,
             station["max_temp_avg"],
         ),
@@ -138,7 +138,7 @@ def test_weatherstation_statistics(db, station):
             FROM {TABLE_RIGHT} f
             JOIN {TABLE_LEFT} d
                 ON f.{COLUMNS_RIGHT['weatherstation_key']} = d.{COLUMNS_LEFT['weatherstation_key']}
-            WHERE d.{COLUMNS_LEFT['weatherstation_name']} = ? AND date_key BETWEEN 20200101 AND 20251231
+            WHERE d.{COLUMNS_LEFT['weatherstation_name']} = ? AND dateKey BETWEEN 20200101 AND 20251231
             """,
             station["min_temp_avg"],
         ),
@@ -149,7 +149,7 @@ def test_weatherstation_statistics(db, station):
             FROM {TABLE_RIGHT} f
             JOIN {TABLE_LEFT} d
                 ON f.{COLUMNS_RIGHT['weatherstation_key']} = d.{COLUMNS_LEFT['weatherstation_key']}
-            WHERE d.{COLUMNS_LEFT['weatherstation_name']} = ? AND date_key BETWEEN 20200101 AND 20251231
+            WHERE d.{COLUMNS_LEFT['weatherstation_name']} = ? AND dateKey BETWEEN 20200101 AND 20251231
             """,
             station["max_temp_min"],
         ),
@@ -160,7 +160,7 @@ def test_weatherstation_statistics(db, station):
             FROM {TABLE_RIGHT} f
             JOIN {TABLE_LEFT} d
                 ON f.{COLUMNS_RIGHT['weatherstation_key']} = d.{COLUMNS_LEFT['weatherstation_key']}
-            WHERE d.{COLUMNS_LEFT['weatherstation_name']} = ? AND date_key BETWEEN 20200101 AND 20251231
+            WHERE d.{COLUMNS_LEFT['weatherstation_name']} = ? AND dateKey BETWEEN 20200101 AND 20251231
             """,
             station["min_temp_min"],
         ),
@@ -171,7 +171,7 @@ def test_weatherstation_statistics(db, station):
             FROM {TABLE_RIGHT} f
             JOIN {TABLE_LEFT} d
                 ON f.{COLUMNS_RIGHT['weatherstation_key']} = d.{COLUMNS_LEFT['weatherstation_key']}
-            WHERE d.{COLUMNS_LEFT['weatherstation_name']} = ? AND date_key BETWEEN 20200101 AND 20251231
+            WHERE d.{COLUMNS_LEFT['weatherstation_name']} = ? AND dateKey BETWEEN 20200101 AND 20251231
             """,
             station["min_temp_max"],
         ),
@@ -182,11 +182,11 @@ def test_weatherstation_statistics(db, station):
             FROM {TABLE_RIGHT} f
             JOIN {TABLE_LEFT} d
                 ON f.{COLUMNS_RIGHT['weatherstation_key']} = d.{COLUMNS_LEFT['weatherstation_key']}
-            WHERE d.{COLUMNS_LEFT['weatherstation_name']} = ? AND date_key BETWEEN 20200101 AND 20251231
+            WHERE d.{COLUMNS_LEFT['weatherstation_name']} = ? AND dateKey BETWEEN 20200101 AND 20251231
             """,
             station["max_temp_max"],
         ),
-        
+
         (
             "gemiddelde neerslaghoeveelheid",
             f"""

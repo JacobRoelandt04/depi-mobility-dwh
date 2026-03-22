@@ -31,19 +31,19 @@ def test_DimEmployee(db, check_def):
         (3, 'AFD-C', 8000, 'West-Vlaanderen'),
         (4, 'AFD-D', 3000, 'Vlaams-Brabant'),
         (5, 'AFD-E', 3500, 'Limburg'),
-        (6, 'AFD-F', 9300, 'Oost-Vlaanderen'),                                
+        (6, 'AFD-F', 9300, 'Oost-Vlaanderen'),
     ]
 )
 def test_employees_attributes(db, employee_id, department_name, zipcode, province ):
-
     sql = f"""
         SELECT COUNT(*)
         FROM {TABLE} e
         INNER JOIN DimLocation loc ON e.{COLUMNS['location_key']} = loc.LocationKey
+        JOIN DimDepartment d ON d.DepartmentKey = e.DepartementKey
         WHERE e.{COLUMNS['employee_id']} = ?
-        AND e.{COLUMNS['department_name']} = ?
+        AND d.DepartmentName = ?
         AND loc.zipcode = ?
-        AND loc.province = ?      
+        AND loc.province = ?
     """
 
     run_custom_check(
