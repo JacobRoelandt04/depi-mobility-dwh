@@ -6,39 +6,31 @@ def load_dim_counting_point(csv_path, engine):
     df_bron = pd.read_csv(csv_path, sep=';', low_memory=False)
     
     log_message("Duplicaten voorkomen...", "INFO", tabs=1)
-    # We pakken de unieke lijst van 356 palen voor de Dimensie
     df_dim = df_bron.drop_duplicates(subset=['id']).copy()
 
     try:
         log_message("LocationKeys uit DimLocation halen...", "INFO", tabs=1)
         db_locs = pd.read_sql("SELECT LocationKey, Zipcode, Municipality FROM DimLocation", engine)
         
-        # Data opschonen voor de join
         df_dim['PostalCode'] = df_dim['PostalCode'].astype(str).str.replace('.0', '', regex=False).str.strip()
         db_locs['Zipcode'] = db_locs['Zipcode'].astype(str).str.replace('.0', '', regex=False).str.strip()
         df_dim['M_match'] = df_dim['Municipality'].astype(str).str.lower().str.strip()
         db_locs['M_match'] = db_locs['Municipality'].astype(str).str.lower().str.strip()
 
-        # De inner join die we nodig hebben voor de LocationKey
         df_final = df_dim.merge(db_locs, left_on=['PostalCode', 'M_match'], right_on=['Zipcode', 'M_match'], how='inner')
 
-        # Hernoemen naar database kolommen (DDL)
         df_final = df_final.rename(columns={
-            'id': 'counting_point_id', 
-            'customId': 'custom_id', 
-            'name': 'counting_point_name',
-            'latitude': 'Latitude', 
-            'longitude': 'Longitude', 
-            'granularity': 'Granularity',
-            'directionNameIN': 'Direction_name_in', 
-            'directionNameOUT': 'Direction_name_out',
-            'domain_id': 'Domain_id', 
-            'domain_name': 'Domain_name', 
-            'description': 'Description'
+            'id': 'counting_point_id', 'customId': 'custom_id', 'name': 'counting_point_name',
+            'latitude': 'Latitude', 'longitude': 'Longitude', 'granularity': 'Granularity',
+            'directionNameIN': 'Direction_name_in', 'directionNameOUT': 'Direction_name_out',
+            'domain_id': 'Domain_id', 'domain_name': 'Domain_name', 'description': 'Description'
         })
         
-        # Datum en Booleans fixen
-        df_final['First_data'] = pd.to_datetime(df_final['firstData'], errors='coerce').dt.strftime('%Y-%m-%d')
+        # --- DE FIX VOOR DE TIMEZONE FOUT ---
+        # We gebruiken utc=True om alle verschillende tijdzones gelijk te trekken
+        df_final['First_data'] = pd.to_datetime(df_final['firstData'], errors='coerce', utc=True).dt.strftime('%Y-%m-%d')
+        # ------------------------------------
+
         df_final['Directional'] = df_final['directional'].apply(lambda x: 1 if str(x).lower() in ['true', '1', 'yes'] else 0)
 
         target_cols = [
