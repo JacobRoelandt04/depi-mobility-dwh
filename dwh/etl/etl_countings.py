@@ -64,3 +64,45 @@ def load_dim_counting_point(csv_path, engine):
         log_message("DimCountingPoint geupdatet", "SUCCES", tabs=1)
     else:
         log_message("Geen nieuwe entries", "INFO", tabs=1)
+
+def load_fact_countings(csv_path, engine):
+    log_message(f"{csv_path.name}...", "LADEN", tabs=1)
+    df_bron = pd.read_csv(csv_path, sep=';', low_memory=False)
+
+    try:
+        log_message("Counting_point_keys uit DimCountingPoint halen...", "INFO", tabs=1)
+        df_dim = pd.read_sql("SELECT Counting_point_key, counting_point_id FROM DimCountingPoint", engine)
+    except ValueError as e:
+        log_message(f"Kon Counting_point_keys niet uit DimCountingPoint halen: {e}", "FOUT", tabs=1)
+        return
+    
+    df_bron['id_match'] = df_bron['id'].astype(str).str.strip()
+    df_dim['id_db_match'] = df_dim['counting_point_id'].astype(str).str.strip()
+    
+    df_fact = df_bron.merge(df_dim, left_on='id_match', right_on='id_db_match', how='inner')
+
+    df_fact['DateKey'] = pd.to_datetime(df_fact['date_registration']).dt.strftime('%Y%m%d').astype(int)
+    df_fact = df_fact.rename(columns={
+        'directionINCounts': 'Direction_in_counts', 
+        'directionOUTCounts': 'Direction_out_counts', 
+        'totalCounts': 'Total_counts'
+    })
+
+    try:
+        log_message("Bestaande countings opzoeken in DWH...", "INFO", tabs=1)
+        existing = pd.read_sql("SELECT Counting_point_key, DateKey FROM FactCountings", engine)
+        df_fact['comp'] = df_fact['Counting_point_key'].astype(str) + "_" + df_fact['DateKey'].astype(str)
+        existing['comp'] = existing['Counting_point_key'].astype(str) + "_" + existing['DateKey'].astype(str)
+        df_to_load = df_fact[~df_fact['comp'].isin(existing['comp'])]
+    except ValueError as e:
+        log_message(f"Bestaande entries ophalen mislukt: {e}", "FOUT", tabs=1)
+        df_to_load = df_fact
+
+    if not df_to_load.empty:
+        log_message("Nieuwe entries", "RESULTAAT", result=len(df_to_load),tabs=1)
+        log_message("Schrijven naar FactCountings...", "INFO", tabs=1)
+        target_cols = ['Counting_point_key', 'DateKey', 'Direction_in_counts', 'Direction_out_counts', 'Total_counts']
+        df_to_load[target_cols].to_sql('FactCountings', engine, if_exists='append', index=False, chunksize=5000)
+        log_message("FactCountings geupdatet", "SUCCES", tabs=1)
+    else:
+        log_message("Geen nieuwe entries", "INFO", tabs=1)
