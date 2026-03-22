@@ -67,13 +67,16 @@ def load_fact_countings(csv_path, engine):
     log_message(f"{csv_path.name}...", "LADEN", tabs=1)
     df_fact = pd.read_csv(csv_path, sep=';', low_memory=False)
 
-    # CRUCIALE STAP: Verwijder de rijen die geen metingen hebben (de 247 lege palen)
-    # Zo crasht de rest van de code niet op ontbrekende kolommen of lege data
-    if 'date_registration' in df_fact.columns:
-        df_fact = df_fact.dropna(subset=['date_registration'])
-    else:
-        log_message("Bestand bevat geen meetgegevens (Fact overslaan)", "INFO", tabs=1)
+    # CHECK: Heeft dit bestand eigenlijk wel meetdata?
+    # We kijken of er kolommen in zitten die eindigen op 'Counts' of de datum bevatten
+    has_measures = 'date_registration' in df_fact.columns or 'totalCounts' in df_fact.columns
+
+    if not has_measures:
+        log_message("Bestand bevat enkel metadata, geen feiten gevonden (Fact overslaan)", "INFO", tabs=1)
         return
+
+    # Verwijder de "lege" rijen (die we hebben voor de 356-rijen test in de Dimensie)
+    df_fact = df_fact.dropna(subset=['date_registration'])
 
     try:
         log_message("Counting_point_keys uit DimCountingPoint halen...", "INFO", tabs=1)
@@ -85,23 +88,36 @@ def load_fact_countings(csv_path, engine):
     df_fact['id_match'] = df_fact['id'].astype(str).str.strip()
     df_dim['id_db_match'] = df_dim['counting_point_id'].astype(str).str.strip()
     
-    # Merge om de foreign key te krijgen
+    # Merge om de foreign key (Counting_point_key) te krijgen
     df_fact = df_fact.merge(df_dim, left_on='id_match', right_on='id_db_match', how='inner')
 
+    # Datum omzetten naar DateKey
     df_fact['DateKey'] = pd.to_datetime(df_fact['date_registration']).dt.strftime('%Y%m%d').astype(int)
     
+    # Hernoemen naar de DWH kolommen
     df_fact = df_fact.rename(columns={
         'directionINCounts': 'Direction_in_counts', 
         'directionOUTCounts': 'Direction_out_counts', 
         'totalCounts': 'Total_counts'
     })
 
-    # Alleen de benodigde kolommen overhouden voor de DWH
+    # Selecteer enkel de kolommen die in de DWH tabel 'FactCountings' horen
     target_cols = ['Counting_point_key', 'DateKey', 'Direction_in_counts', 'Direction_out_counts', 'Total_counts']
-    df_to_load = df_fact[target_cols]
+    
+    # Bestaande check (optioneel maar veilig)
+    try:
+        existing = pd.read_sql("SELECT Counting_point_key, DateKey FROM FactCountings", engine)
+        if not existing.empty:
+            df_fact['comp'] = df_fact['Counting_point_key'].astype(str) + "_" + df_fact['DateKey'].astype(str)
+            existing['comp'] = existing['Counting_point_key'].astype(str) + "_" + existing['DateKey'].astype(str)
+            df_to_load = df_fact[~df_fact['comp'].isin(existing['comp'])]
+        else:
+            df_to_load = df_fact
+    except:
+        df_to_load = df_fact
 
     if not df_to_load.empty:
         log_message("Nieuwe entries", "RESULTAAT", result=len(df_to_load), tabs=1)
         log_message("Schrijven naar FactCountings...", "INFO", tabs=1)
-        df_to_load.to_sql('FactCountings', engine, if_exists='append', index=False, chunksize=5000)
+        df_to_load[target_cols].to_sql('FactCountings', engine, if_exists='append', index=False, chunksize=5000)
         log_message("FactCountings geupdatet", "SUCCES", tabs=1)
