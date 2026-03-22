@@ -43,7 +43,7 @@ def test_department_head_count_1(db):
 
 def test_department_head_count_2(db):
     sql = f"""
-        SELECT SUM(headcount)
+        SELECT SUM({COLUMNS['headcount']})
         FROM {TABLE}
         WHERE {COLUMNS['date_key']} BETWEEN 20240101 AND 20240131
     """
@@ -58,7 +58,7 @@ def test_department_head_count_2(db):
 
 def test_department_head_count_3(db):
     sql = f"""
-        SELECT SUM(headcount)
+        SELECT SUM({COLUMNS['headcount']})
         FROM {TABLE}
         WHERE {COLUMNS['date_key']} BETWEEN 20250401 AND 20250430
     """
