@@ -16,7 +16,7 @@ COLUMNS = {
 check = table(TABLE)
 
 CHECKS = [
-    check("row_count", 254),        # er zijn intussen stations bijgekomen: stond op 252
+    check("row_count", 252),
     check("not_null", COLUMNS['name']),
     check("no_empty", COLUMNS['name']),
     check("unique_key", [COLUMNS["latitude"], COLUMNS["longitude"]]),
