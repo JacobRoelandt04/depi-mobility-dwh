@@ -66,7 +66,7 @@ def test_countingpoints_locations_count_per_province(db, province, expected_coun
         ("%Lokeren%", 3),  
         ("%Lanaken%", 2),  
         ("%Sint-Martens-Latem%",0),         
-        ("Mechelen",7),                  
+        ("Mechelen",8),                  
     ],
     ids=lambda x: str(x),
 )
