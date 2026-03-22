@@ -3,6 +3,10 @@ from geopy.geocoders import Nominatim
 from geopy.extra.rate_limiter import RateLimiter
 from time import sleep
 from util import log_message
+import logging
+
+# Dempt
+logging.getLogger('geopy').setLevel(logging.ERROR)
 
 def haal_stations(path):
     log_message(f"{path.name}...", "LADEN", tabs=1)
@@ -29,7 +33,7 @@ def voeg_locatie_toe_aan_nieuwe_stations(nieuwe_stations, locaties_dir, engine):
     nieuwe_stations['LocationKey'] = -1 
     
     nieuwe_inferred_locaties = []
-    geolocator = Nominatim(user_agent="dwh_weather_pipeline")
+    geolocator = Nominatim(user_agent="depi-student-project") # email adress wordt aangeraden. Verhelp mogelijks ook ip bans
     
     reverse_geocode = RateLimiter(geolocator.reverse, min_delay_seconds=1)
 
