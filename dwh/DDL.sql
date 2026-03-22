@@ -107,6 +107,8 @@ CREATE TABLE DimWeatherStation (
 CREATE TABLE DimNMBSStation (
     NMBSStationKey INT PRIMARY KEY,
     StationName VARCHAR(255),
+    Latitude DECIMAL(9, 6),
+    Longitude DECIMAL(9, 6),
     LocationKey BIGINT FOREIGN KEY REFERENCES DimLocation(LocationKey)
 );
 
