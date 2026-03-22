@@ -1,7 +1,12 @@
 import sys
 import os
 import csv
+import zlib
+import pandas as pd
+from pyprojroot import here
 from datetime import datetime
+
+ROOT_DIR = here()
 
 class Color:
     BLACK = '\033[30m'
@@ -25,6 +30,19 @@ class Color:
     BOLD = '\033[1m'
     UNDERLINE = '\033[4m'
     ITALIC = '\033[3m'
+
+# LocationKey hashing parameters
+DEFAULT_INPUT_FILE =     ROOT_DIR / "data" / "zipcodes_num_nl_2025.xls"
+DEFAULT_OUTPUT_CSV =    ROOT_DIR / "data" / "DimLocation.csv"
+HASH_SEPARATOR = '|'
+TARGET_COLUMNS = ['LocationKey', 'Zipcode', 'Province', 'MainMunicipality', 'Municipality']
+HASH_FIELDS = ['Zipcode', 'Province', 'MainMunicipality', 'Municipality']
+DEFAULT_COLUMN_MAPPING = {
+    'Postcode': 'Zipcode',
+    'Provincie': 'Province',
+    'Hoofdgemeente': 'MainMunicipality',
+    'Plaatsnaam': 'Municipality'
+}
 
 def log_message(message, type="INFO", newline_prepend=0, newline_append=0, color="", tabs=0, current=0, max=0, result=0, result_spacing=32, sep_top=False, sep_bottom=False, sep_char="=", sep_length=30, sep_color=Color.BLACK, sep_title=None):
     if not hasattr(log_message, "active_progress"):
@@ -189,3 +207,85 @@ def print_station_differences(current_stations, latest_data):
     print(f" {Color.MAGENTA}{'Totale capaciteit':<20}{Color.RESET}: {total_capacity}")
     # print(f"{Color.BOLD}-------------------------------------------------------------------------------------{Color.RESET}")
     print_seperator("-", 70)
+
+# Hashing locationkey
+def generate_crc32_hash(row, fields=HASH_FIELDS, separator=HASH_SEPARATOR):
+    """
+    Genereert de CRC32 hash.
+    """
+    values = []
+    for field in fields:
+        val = row.get(field, '')
+        if pd.isna(val) or val is None:
+            val = ''
+        values.append(str(val).strip())
+        
+    combinatie = separator.join(values)
+    return zlib.crc32(combinatie.encode('utf-8'))
+
+def process_and_save_locations(data, output_file=DEFAULT_OUTPUT_CSV, mode='w', sep=',', return_df=False):
+    """
+    CORE FUNCTIE: Neemt locatie data (DataFrame of lijst met dicts), 
+    berekent de LocationKey, en slaat dit netjes op in het gewenste format.
+    
+    Parameters:
+    - data: Pandas DataFrame of een List van Dictionaries met tenminste de HASH_FIELDS.
+    - output_file: Pad naar het output CSV bestand.
+    - mode: 'w' (overwrite) of 'a' (append). Bij 'a' wordt de header enkel toegevoegd als de file niet bestaat.
+    - sep: Scheidingsteken voor de output CSV (standaard kommma).
+    - return_df: Indien True, geeft de functie ook de verwerkte DataFrame terug in plaats van alleen op te slaan.
+    """
+    if isinstance(data, list):
+        df = pd.DataFrame(data)
+    elif isinstance(data, pd.DataFrame):
+        df = data.copy()
+    else:
+        raise ValueError("Data moet een lijst van dicts of een Pandas DataFrame zijn.")
+    
+    missing_cols = [col for col in HASH_FIELDS if col not in df.columns]
+    if missing_cols:
+        raise KeyError(f"Input data mist de volgende verplichte kolommen: {missing_cols}")
+    
+    if 'Zipcode' in df.columns:
+        df['Zipcode'] = df['Zipcode'].apply(
+            lambda x: str(x).split('.')[0].zfill(4) if pd.notna(x) and str(x).strip() not in ('', 'nan', 'None') else ''
+        )
+        
+    df['LocationKey'] = df.apply(lambda row: generate_crc32_hash(row), axis=1)
+    
+    for col in TARGET_COLUMNS:
+        if col not in df.columns:
+            df[col] = ''
+            
+    df = df[TARGET_COLUMNS]
+    
+    write_header = True
+    if mode == 'a' and os.path.exists(output_file) and os.path.getsize(output_file) > 0:
+        write_header = False
+        
+    df.to_csv(output_file, mode=mode, sep=sep, index=False, header=write_header)
+    print(f"Succes: {len(df)} rijen weggeschreven naar {output_file} (mode: '{mode}')")
+    
+    if return_df:
+        return df
+
+def convert_raw_file_to_dimlocation(input_path=DEFAULT_INPUT_FILE, output_csv_path=DEFAULT_OUTPUT_CSV, mapping=DEFAULT_COLUMN_MAPPING, mode='w', sep=','):
+    try:
+        match input_path.suffix:
+            case ".csv":
+                df_raw = pd.read_csv(input_path, dtype={key: str for key in mapping.keys()})
+            case ".xls":
+                df_raw = pd.read_excel(input_path, dtype={key: str for key in mapping.keys()})
+            case _:
+                print(input_path.suffix)
+                return
+    except Exception as e:
+        print(e)
+        return
+    
+    df_mapped = df_raw.rename(columns=mapping)
+    
+    available_target_cols = [col for col in df_mapped.columns if col in HASH_FIELDS]
+    df_clean = df_mapped[available_target_cols]
+    
+    process_and_save_locations(data=df_clean, output_file=output_csv_path, mode=mode, sep=sep)

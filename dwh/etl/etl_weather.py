@@ -22,40 +22,72 @@ def haal_stations(path):
 
     return df
 
-def voeg_locatie_toe_aan_nieuwe_stations(nieuwe_stations, provincies_dir, locaties_dir):
-    provincies = pd.read_excel(provincies_dir)
-    locaties = pd.read_csv(locaties_dir)
+def voeg_locatie_toe_aan_nieuwe_stations(nieuwe_stations, locaties_dir, engine):
+    locaties = pd.read_csv(locaties_dir, dtype={'Zipcode': str})
+
+    # Fallback: staat voor onbekend
+    nieuwe_stations['LocationKey'] = -1 
+    
+    nieuwe_inferred_locaties = []
+    geolocator = Nominatim(user_agent="dwh_weather_pipeline")
 
     for i, row in nieuwe_stations.iterrows():
-        # Zoek alle matches voor de huidige stationnaam
-        matches = locaties[locaties['MainMunicipality'].str.lower() == row['Name'].lower()]
+        municipality_name = str(row['Name']).strip()
+        matches = locaties[locaties['MainMunicipality'].str.lower() == municipality_name.lower()]
 
         if not matches.empty:
-            # Als er matches zijn, pak de eerste LocationKey
-            zip_code = matches.iloc[0]['LocationKey']
-            nieuwe_stations.at[i, 'Zipcode'] = zip_code
+            nieuwe_stations.at[i, 'LocationKey'] = matches.iloc[0]['LocationKey']
         else:
-            # API niet overbelasten
             sleep(1)
+            lat, long = row['Latitude'], row['Longitude']
+            
+            try:
+                locatie = geolocator.reverse((lat, long), language='nl', timeout=5)
+                
+                if locatie and 'address' in locatie.raw:
+                    address = locatie.raw['address']
+                    postcode = str(address.get('postcode', ''))
+                    
+                    if not postcode:
+                        continue
+                        
+                    matches = locaties[locaties['Zipcode'] == postcode]
+                    
+                    if not matches.empty:
+                        nieuwe_stations.at[i, 'LocationKey'] = matches.iloc[0]['LocationKey']
+                    else:
+                        new_location_key = int(locaties['LocationKey'].max()) + 1
+                        
+                        new_municipality = address.get('city', address.get('town', address.get('village', municipality_name)))
+                        new_province = address.get('state', 'ONBEKEND')
+                        
+                        new_loc_row = {
+                            'LocationKey': new_location_key,
+                            'Zipcode': postcode,
+                            'Province': new_province.upper(),
+                            'MainMunicipality': new_municipality.upper(),
+                            'Municipality': new_municipality
+                        }
+                        
+                        locaties = pd.concat([locaties, pd.DataFrame([new_loc_row])], ignore_index=True)
+                        
+                        nieuwe_inferred_locaties.append(new_loc_row)
+                        
+                        nieuwe_stations.at[i, 'LocationKey'] = new_location_key
+                        log_message(f"Nieuwe locatie aangemaakt voor postcode {postcode} ({new_municipality})", "INFO", tabs=2)
+            
+            except Exception as e:
+                log_message(f"Geocoding gefaald voor {row['Name']}: {e}", "FOUT", tabs=1)
 
-            # zoek via nominatiem
-            geolocator = Nominatim(user_agent="provincies_dep")
-            geocode = RateLimiter(geolocator.reverse, min_delay_seconds=1)  # Max 1 verzoek per seconde
-            long,lat=row[['Latitude', 'Longitude']]
-            locatie=geolocator.reverse((long,lat),language='nl', timeout=1)
+    if nieuwe_inferred_locaties:
+        df_new_locs = pd.DataFrame(nieuwe_inferred_locaties)
+        
+        log_message(f"{len(df_new_locs)} inferred locaties naar DB schrijven...", "INFO", tabs=1)
+        df_new_locs.to_sql('DimLocation', engine, if_exists='append', index=False)
+        
+        log_message("DimLocation.csv updaten...", "INFO", tabs=1)
+        df_new_locs.to_csv(locaties_dir, mode='a', header=False, index=False)
 
-
-            postcode=locatie.raw['address'].get('postcode')
-            matches = locaties[locaties['Zipcode']== 9000]
-            if not matches.empty !=0:
-                zip_code = matches.iloc[0]['LocationKey']
-            else:
-                zip_code = None
-
-            nieuwe_stations.at[i, 'Zipcode'] = zip_code
-
-
-    nieuwe_stations['LocationKey'] = nieuwe_stations['Zipcode'].astype(int)
     return nieuwe_stations
 
 def stations_in_db(engine):
@@ -77,25 +109,29 @@ def voeg_toe_aan_databank(engine,df):
         index=False
     )
 
-def load_dim_weatherstation(station_path, provincies_dir, locaties_dir, engine):
-    station=haal_stations(station_path)
-    stations_met_zipcode=voeg_locatie_toe_aan_nieuwe_stations(station, provincies_dir, locaties_dir)
-    oude_stations=stations_in_db(engine)
+def load_dim_weatherstation(station_path, locaties_dir, engine):
+    station = haal_stations(station_path)
+    
+    stations_met_zipcode = voeg_locatie_toe_aan_nieuwe_stations(station, locaties_dir, engine)
+    
+    oude_stations = stations_in_db(engine)
 
     log_message("Duplicaten voorkomen...", "INFO", tabs=1)
-    nieuwe_stations=stations_met_zipcode
-    for i ,row in stations_met_zipcode.iterrows():
+    nieuwe_stations = stations_met_zipcode
+    
+    for i, row in stations_met_zipcode.iterrows():
         if (oude_stations['WeatherStationID'] == row['WeatherStationID']).any():
-            nieuwe_stations=nieuwe_stations.drop(index=i,axis=0)
+            nieuwe_stations = nieuwe_stations.drop(index=i, axis=0)
+            
     if not nieuwe_stations.empty:
-        log_message("Nieuwe entries", "RESULTAAT", result=len(nieuwe_stations),tabs=1)
+        log_message("Nieuwe entries", "RESULTAAT", result=len(nieuwe_stations), tabs=1)
         log_message("Schrijven naar DimWeatherStation...", "INFO", tabs=1)
-        voeg_toe_aan_databank(engine,nieuwe_stations)
+        voeg_toe_aan_databank(engine, nieuwe_stations)
         log_message("DimWeatherStation geupdatet", "SUCCES", tabs=1)
     else:
         log_message("Geen nieuwe entries", "INFO", tabs=1)
 
-# Bijgevoegd voor in 1 script te zijn. Mijn vscode outliner is al te cluttered
+#fact
 def load_fact_meteo(csv_path: str, engine):
     log_message(f"{csv_path.name}...", "LADEN", tabs=1)
     df = pd.read_csv(csv_path)

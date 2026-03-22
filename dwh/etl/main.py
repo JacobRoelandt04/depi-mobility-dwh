@@ -38,26 +38,26 @@ def run_dwh_update():
 
     # (Functie, [Argumenten], Log_Bericht)
     dim_tasks = [
-        (check_and_seed_time_date,  [engine],                                                                               "DimDate en DimTime Checken..."),
-        (load_dim_location,         [FILE_I_CSV_DIM_LOCATION, engine],                                                      "DimLocation Checken..."),
-        (load_dim_bluebike,         [FILE_I_CSV_DIM_BLUEBIKE_STATION, engine],                                              "DimBlueBikeStation Checken..."),
-        (load_dim_nmbs,             [FILE_I_CSV_DIM_NMBS_STATION, engine],                                                  "DimNMBSStation Checken..."),
-        (load_dim_counting_point,   [FILE_I_CSV_TELPALEN_COMPLEET_V4, engine],                                              "DimCountingPoint Checken..."),
-        (load_dim_weatherstation,   [FILE_I_CSV_STATION, FILE_I_XLS_ZIPCODES_NUM_NL_2025, FILE_I_CSV_DIM_LOCATION, engine], "DimWeatherStation Checken..."),
-        (load_dim_transport,        [FILE_I_TXT_UITSTOOT_IN_KG_CO2_PER_KM, engine],                                         "DimTransport Checken..."),
-        (load_dim_department,      [FILE_I_CSV_AANTALLEN_PER_ENTITEIT, engine],                                             "DimDepartment Checken..."),
-        (load_dim_employee,         [FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine],                      "DimEmployee Checken...")
+        (check_and_seed_time_date,      [engine],                                                           "DimDate en DimTime Checken..."),
+        (load_dim_location,             [FILE_I_CSV_DIM_LOCATION, engine],                                  "DimLocation Checken..."),
+        (load_dim_bluebike,             [FILE_I_CSV_DIM_BLUEBIKE_STATION, engine],                          "DimBlueBikeStation Checken..."),
+        (load_dim_nmbs,                 [FILE_I_CSV_DIM_NMBS_STATION, engine],                              "DimNMBSStation Checken..."),
+        (load_dim_counting_point,       [FILE_I_CSV_TELPALEN_COMPLEET_V4, engine],                          "DimCountingPoint Checken..."),
+        (load_dim_weatherstation,       [FILE_I_CSV_STATION, FILE_I_CSV_DIM_LOCATION, engine],              "DimWeatherStation Checken..."),
+        (load_dim_transport,            [FILE_I_TXT_UITSTOOT_IN_KG_CO2_PER_KM, engine],                     "DimTransport Checken..."),
+        (load_dim_department,           [FILE_I_CSV_AANTALLEN_PER_ENTITEIT, engine],                        "DimDepartment Checken..."),
+        (load_dim_employee,             [FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine],  "DimEmployee Checken...")
         # TODO
         # DimStudent
     ]
 
     fact_tasks = [
-        (load_fact_bluebike,    [FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY, engine],                    "FactBlueBikeAvailability Aanvullen..."),
-        (load_fact_nmbs,        [FILE_I_CSV_FACT_NMBS_Arrivals, engine],                            "FactNMBSArrivals Aanvullen..."),
-        (load_fact_countings,   [FILE_I_CSV_TELPALEN_COMPLEET_V4, engine],                          "FactCountings Aanvullen..."),
-        (load_fact_meteo,       [FILE_I_CSV_WEERDATA, engine],                                      "FactMeteo Aanvullen..."),
-        (load_fact_employee_travel,    [FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine],  "FactEmployeeTravel Aanvullen..."),
-        (load_fact_department,  [FILE_I_CSV_AANTALLEN_PER_ENTITEIT, engine],                        "FactDepartment Aanvullen...")
+        (load_fact_bluebike,            [FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY, engine],                    "FactBlueBikeAvailability Aanvullen..."),
+        (load_fact_nmbs,                [FILE_I_CSV_FACT_NMBS_Arrivals, engine],                            "FactNMBSArrivals Aanvullen..."),
+        (load_fact_countings,           [FILE_I_CSV_TELPALEN_COMPLEET_V4, engine],                          "FactCountings Aanvullen..."),
+        (load_fact_meteo,               [FILE_I_CSV_WEERDATA, engine],                                      "FactMeteo Aanvullen..."),
+        (load_fact_employee_travel,     [FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine],  "FactEmployeeTravel Aanvullen..."),
+        (load_fact_department,          [FILE_I_CSV_AANTALLEN_PER_ENTITEIT, engine],                        "FactDepartment Aanvullen...")
         # TODO
         # FactStudentMobility
     ]
