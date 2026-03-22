@@ -30,6 +30,8 @@ def voeg_locatie_toe_aan_nieuwe_stations(nieuwe_stations, locaties_dir, engine):
     
     nieuwe_inferred_locaties = []
     geolocator = Nominatim(user_agent="dwh_weather_pipeline")
+    
+    reverse_geocode = RateLimiter(geolocator.reverse, min_delay_seconds=1)
 
     for i, row in nieuwe_stations.iterrows():
         municipality_name = str(row['Name']).strip()
@@ -38,11 +40,10 @@ def voeg_locatie_toe_aan_nieuwe_stations(nieuwe_stations, locaties_dir, engine):
         if not matches.empty:
             nieuwe_stations.at[i, 'LocationKey'] = matches.iloc[0]['LocationKey']
         else:
-            sleep(1)
             lat, long = row['Latitude'], row['Longitude']
             
             try:
-                locatie = geolocator.reverse((lat, long), language='nl', timeout=5)
+                locatie = reverse_geocode((lat, long), language='nl', timeout=5)
                 
                 if locatie and 'address' in locatie.raw:
                     address = locatie.raw['address']

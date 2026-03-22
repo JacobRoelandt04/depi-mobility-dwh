@@ -24,7 +24,7 @@ def test_FactDepartmentHeadcount(db, check_def):
     run_check(db, check_def)
 
 
-# Ter info: Bij het uitvoeren van de tests merkte ik dat de aantallen hieronder telkens dubbel waren van wat er effectief in onze tabel stond. Ik ga er dus van uit dat de oorspronkelijke waarden gebaseerd zijn op een tabel waar alle data dubbel in stond. Ik heb gezocht naar nieuwe brondata, maar vond niets op Chamillo. Het zou dan ook toevallig zijn dat de missende data exact evenveel records is als de bestaande data. 
+# Ter info: Bij het uitvoeren van de tests merkte ik dat de aantallen hieronder telkens dubbel waren van wat er effectief in onze tabel stond. Ik ga er dus van uit dat de oorspronkelijke waarden gebaseerd zijn op een tabel waar alle data dubbel in stond. Ik heb gezocht naar nieuwe brondata, maar vond niets op Chamillo. Het zou dan ook toevallig zijn dat de missende data exact evenveel records is als de bestaande data.2 
 def test_department_head_count_1(db):
     sql = f"""
         SELECT COUNT(*)
