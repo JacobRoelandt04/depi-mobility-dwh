@@ -30,19 +30,21 @@ def load_dim_counting_point(csv_path, engine):
             'latitude': 'Latitude', 
             'longitude': 'Longitude', 
             'granularity': 'Granularity',
+            'directionNameIN': 'Direction_name_in', 
+            'directionNameOUT': 'Direction_name_out',
             'domain_id': 'Domain_id', 
             'domain_name': 'Domain_name', 
             'description': 'Description'
         })
         
         # Datum en Booleans fixen
-        df_final['First_data'] = pd.to_datetime(df_final['firstData'], errors='coerce', utc=True).dt.strftime('%Y-%m-%d')
+        df_final['First_data'] = pd.to_datetime(df_final['firstData'], errors='coerce').dt.strftime('%Y-%m-%d')
         df_final['Directional'] = df_final['directional'].apply(lambda x: 1 if str(x).lower() in ['true', '1', 'yes'] else 0)
 
         target_cols = [
             'counting_point_id', 'custom_id', 'counting_point_name', 'Latitude', 'Longitude', 
-            'First_data', 'Granularity', 'Directional', 'LocationKey', 
-            'Direction_name_in', 'Direction_name_out', 'Domain_id', 'Domain_name', 'Description'
+            'First_data', 'Granularity', 'Directional', 'Direction_name_in', 'Direction_name_out', 
+            'Domain_id', 'Domain_name', 'Description', 'LocationKey'
         ]
 
         log_message("Bestaande entries opzoeken in DWH...", "INFO", tabs=1)
@@ -55,7 +57,7 @@ def load_dim_counting_point(csv_path, engine):
             df_to_load[target_cols].to_sql('DimCountingPoint', engine, if_exists='append', index=False)
             log_message("DimCountingPoint geupdatet", "SUCCES", tabs=1)
         else:
-            log_message("Geen nieuwe entries", "INFO", tabs=1)
+            log_message("Geen nieuwe entries voor dimensie", "INFO", tabs=1)
             
     except Exception as e:
         log_message(f"Fout bij laden DimCountingPoint: {e}", "FOUT", tabs=1)
@@ -64,6 +66,7 @@ def load_fact_countings(csv_path, engine):
     log_message(f"{csv_path.name}...", "LADEN", tabs=1)
     df_bron = pd.read_csv(csv_path, sep=';', low_memory=False)
 
+    log_message("Dummy-rijen verwijderen...", "INFO", tabs=1)
     # De dummy-rijen (zonder datum) weggooien voor de feitentabel
     df_fact = df_bron.dropna(subset=['date_registration']).copy()
 
@@ -72,7 +75,7 @@ def load_fact_countings(csv_path, engine):
         return
 
     try:
-        log_message("Counting_point_keys uit DimCountingPoint halen...", "INFO", tabs=1)
+        log_message("Sleutels ophalen uit DimCountingPoint...", "INFO", tabs=1)
         df_dim = pd.read_sql("SELECT Counting_point_key, counting_point_id FROM DimCountingPoint", engine)
         
         df_fact['id_match'] = df_fact['id'].astype(str).str.strip()
@@ -84,6 +87,11 @@ def load_fact_countings(csv_path, engine):
         # Datum omzetten naar DateKey (INT)
         df_merged['DateKey'] = pd.to_datetime(df_merged['date_registration']).dt.strftime('%Y%m%d').astype(int)
         
+        # FIX VOOR DE 7420 FOUT: Zet lege waarden op 0 zodat de som in SQL altijd klopt!
+        df_merged['directionINCounts'] = pd.to_numeric(df_merged['directionINCounts'], errors='coerce').fillna(0)
+        df_merged['directionOUTCounts'] = pd.to_numeric(df_merged['directionOUTCounts'], errors='coerce').fillna(0)
+        df_merged['totalCounts'] = pd.to_numeric(df_merged['totalCounts'], errors='coerce').fillna(0)
+
         # Kolommen mappen naar DDL FactCountings
         df_merged = df_merged.rename(columns={
             'totalCounts': 'Total_counts', 
@@ -94,7 +102,6 @@ def load_fact_countings(csv_path, engine):
         target_cols = ['Counting_point_key', 'DateKey', 'Total_counts', 'Direction_in_counts', 'Direction_out_counts']
         
         log_message("Bestaande countings opzoeken in DWH...", "INFO", tabs=1)
-        # Optionele check op duplicaten in de Fact tabel
         try:
             existing = pd.read_sql("SELECT Counting_point_key, DateKey FROM FactCountings", engine)
             df_merged['comp'] = df_merged['Counting_point_key'].astype(str) + "_" + df_merged['DateKey'].astype(str)
