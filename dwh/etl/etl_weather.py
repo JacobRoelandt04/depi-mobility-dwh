@@ -29,11 +29,10 @@ def haal_stations(path):
 def voeg_locatie_toe_aan_nieuwe_stations(nieuwe_stations, locaties_dir, engine):
     locaties = pd.read_csv(locaties_dir, dtype={'Zipcode': str})
 
-    # Fallback: staat voor onbekend
     nieuwe_stations['LocationKey'] = -1 
     
     nieuwe_inferred_locaties = []
-    geolocator = Nominatim(user_agent="depi-student-project") # email adress wordt aangeraden. Verhelp mogelijks ook ip bans
+    geolocator = Nominatim(user_agent="depi-student-project") # email adress wordt aangeraden. Verhelpt mogelijks ook ip bans
     
     reverse_geocode = RateLimiter(geolocator.reverse, min_delay_seconds=1)
 
@@ -100,13 +99,9 @@ def stations_in_db(engine):
     df = pd.read_sql(query, engine)
     return df
 
-
-
 def voeg_toe_aan_databank(engine,df):
-    # Selecteer alleen de kolommen die in SQL tabel bestaan
     df = df[["WeatherStationID", "Name", "Point", "Latitude", "Longitude", "Altitude", "LocationKey"]]
 
-    # Insert in SQL Server
     df.to_sql(
         name="DimWeatherStation",
         con=engine,
@@ -117,24 +112,25 @@ def voeg_toe_aan_databank(engine,df):
 def load_dim_weatherstation(station_path, locaties_dir, engine):
     station = haal_stations(station_path)
     
-    stations_met_zipcode = voeg_locatie_toe_aan_nieuwe_stations(station, locaties_dir, engine)
-    
     oude_stations = stations_in_db(engine)
 
-    log_message("Duplicaten voorkomen...", "INFO", tabs=1)
-    nieuwe_stations = stations_met_zipcode
+    log_message("Controleren op nieuwe weerstations...", "INFO", tabs=1)
     
-    for i, row in stations_met_zipcode.iterrows():
-        if (oude_stations['WeatherStationID'] == row['WeatherStationID']).any():
-            nieuwe_stations = nieuwe_stations.drop(index=i, axis=0)
-            
-    if not nieuwe_stations.empty:
-        log_message("Nieuwe entries", "RESULTAAT", result=len(nieuwe_stations), tabs=1)
-        log_message("Schrijven naar DimWeatherStation...", "INFO", tabs=1)
-        voeg_toe_aan_databank(engine, nieuwe_stations)
-        log_message("DimWeatherStation geupdatet", "SUCCES", tabs=1)
+    if not oude_stations.empty:
+        nieuwe_stations = station[~station['WeatherStationID'].isin(oude_stations['WeatherStationID'])].copy()
     else:
-        log_message("Geen nieuwe entries", "INFO", tabs=1)
+        nieuwe_stations = station.copy()
+
+    if nieuwe_stations.empty:
+        log_message("Geen nieuwe stations gevonden. Geocoding wordt overgeslagen.", "INFO", tabs=1)
+        return # Script stopt hier voor de Dimensie, bespaart enorm veel tijd!
+
+    log_message("Nieuwe entries gevonden, geocoding starten...", "RESULTAAT", result=len(nieuwe_stations), tabs=1)
+    stations_met_zipcode = voeg_locatie_toe_aan_nieuwe_stations(nieuwe_stations, locaties_dir, engine)
+    
+    log_message("Schrijven naar DimWeatherStation...", "INFO", tabs=1)
+    voeg_toe_aan_databank(engine, stations_met_zipcode)
+    log_message("DimWeatherStation geupdatet", "SUCCES", tabs=1)
 
 #fact
 def load_fact_meteo(csv_path: str, engine):
