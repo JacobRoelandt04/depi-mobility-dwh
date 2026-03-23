@@ -32,6 +32,7 @@ def fetch_weather_data(days=7):
     log_message(f"Ophalen weerdata tussen [{start_str_log}] en [{end_str_log}]...", "INFO")
     
     base_url = "https://opendata.meteo.be/service/ows"
+    #Bounding Box over België, anders ongewenster resultaten
     bbox = "BBOX(the_geom,3.074,49.620,6.073,51.348,'EPSG:4326')"
     cql_filter = f"({bbox}) AND (timestamp DURING {start_str}/{end_str})"
     
@@ -85,12 +86,15 @@ def extract_unique_stations(df):
     log_message("Unieke stations", "RESULTAAT", result=len(unique_stations), result_spacing=RESTULTAAT_SPACING, newline_append=1)
     return unique_stations
 
+# Altitude komt niet mee met de data, moet worden achterhaald obv lat en lon
 def fetch_altitudes(unique_stations):
     log_message("Altitude ophalen...", "INFO")
     lats = unique_stations['Latitude'].tolist()
     lons = unique_stations['Longitude'].tolist()
     
     altitudes = []
+    # in groepen van 40 sturen om API niet te overbelasten of IP banned te worden
+    # bij nader inzien zijn er maar 14 stations, maar het werkt nu, dus pas ik niets aan...
     for i in range(0, len(lats), 40):
         chunk_lats = lats[i:i+40]
         chunk_lons = lons[i:i+40]
@@ -115,6 +119,7 @@ def fetch_altitudes(unique_stations):
         
     return unique_stations
 
+# Zipcodes achterhalen via Nominatim. Nodig voor LocationKey tekunnen koppelen
 def fetch_zipcodes(unique_stations):
     log_message("Postcodes ophalen...", "INFO")
     geolocator = Nominatim(user_agent="dwh_vlaanderen_meteo_scraper_v3")

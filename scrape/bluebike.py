@@ -1,6 +1,5 @@
 import requests
 import csv
-import time
 import os
 import argparse
 import sys
@@ -19,25 +18,27 @@ FILE_O_CSV_DIM_BLUEBIKE_STATION =       ROOT_DIR / "data" / "bluebike" / "DimBlu
 FILE_O_CSV_FACT_BLUEBIKE_AVAILABILITY = ROOT_DIR / "data" / "bluebike" / "FactBlueBikeAvailability.csv"
 FILE_IO_CSV_LATEST_BLUEBIKE_DATA =      ROOT_DIR / "data" / "bluebike" / "LatestBlueBikeData.csv"
 
-
+# Zipcode in address string, uithalen met regex
 def extract_zipcode_from_address(address):
     if isinstance(address, str):
         matches = re.findall(r'\b[1-9][0-9]{3}\b', address)
         return matches[-1] if matches else ""
     return ""
 
+# Rate is een string als "x,xx euro", alleen getallen overhouden met regex
 def extract_rate(rate_string):
     match = re.search(r'([\d,.]+)', str(rate_string))
     return float(match.group(1).replace(',', '.')) if match else 0.0
 
+# Algemene fetch helperfunctie
 def fetch_json_data(url):
     response = requests.get(url, timeout=10)
     response.raise_for_status()
     payload = response.json()
     return payload.get('data', []) if isinstance(payload, dict) else payload
 
+# LocationKey (prehashed) wordt uit DimLocation.csv gehaald
 def load_dim_location(csv_path):
-    """DimLocation.csv gebruikt voor LocationKey te achterhalen."""
     location_dict = {}
     try:
         with open(csv_path, mode='r', encoding='utf-8') as file:
@@ -50,8 +51,8 @@ def load_dim_location(csv_path):
     log_message(f"{csv_path.name} succesvol uitgelezen", "SUCCES")
     return location_dict
 
+# Alle endpoint gebruiken voor alle nodige data op te halen. Wordt opgeslagen in een lijst
 def fetch_and_process_stations():
-    """Alle nodige data ophalen van de verschillende endpoints, samenvoegen tot 1 lijst van stations met alle relevante info."""
     try:
         website_data = fetch_json_data(URL_I_JSON_WEBSITE_LOCATIONS)
         public_data = {str(st.get('id', st.get('station_id', ''))): st for st in fetch_json_data(URL_I_JSON_PUBLIC_LOCATIONS)}
@@ -109,8 +110,8 @@ def fetch_and_process_stations():
         log_message(f"Data ophalen mislukt: {error}", "FOUT")
         return []
 
+# Dimensie csv overschrijven in elke omstandigheid
 def export_dim_bluebike(stations):
-    file_exists = os.path.isfile(FILE_O_CSV_DIM_BLUEBIKE_STATION)
     try:
         with open(FILE_O_CSV_DIM_BLUEBIKE_STATION, mode='w', newline='', encoding='utf-8') as file:
             writer = csv.writer(file)
@@ -120,6 +121,7 @@ def export_dim_bluebike(stations):
     except Exception as error:
         log_message(f"Schrijven naar DimBlueBikeStation.csv mislukt: {error}", "FOUT")
 
+# Fact csv appenden in elke omstandigheid, dubbele data is onmogelijk door de aard van de data (tijdkey)
 def export_fact_bluebike(stations):
     file_exists = os.path.isfile(FILE_O_CSV_FACT_BLUEBIKE_AVAILABILITY)
     try:
@@ -136,8 +138,8 @@ def export_fact_bluebike(stations):
     except Exception as error:
         log_message(f"Schrijven naar FactBlueBikeAvailability.csv mislukt: {error}", "FOUT")
 
+# json cache voor verbose mode, verder geen nut 
 def export_latest_bluebike_cache(stations):
-    """Nodig voor print_station_differences()."""
     try:
         with open(FILE_IO_CSV_LATEST_BLUEBIKE_DATA, mode='w', newline='', encoding='utf-8') as file:
             writer = csv.writer(file)

@@ -59,20 +59,14 @@ def load_fact_bluebike(csv_path: str, engine):
     df = df.drop_duplicates(subset=['BlueBikeStationKey', 'DateKey', 'TimeKey'])
     
     try:
-        # --- DIT IS DE CRUCIALE STAP TEGEN DE ERROR ---
         log_message("Geldige stations verifiëren in DWH...", "INFO", tabs=1)
-        # We halen de lijst met stations op die ECHT in de database staan
         df_stations_in_db = pd.read_sql("SELECT BlueBikeStationKey FROM DimBlueBikeStation", engine)
         
-        # We houden alleen de rijen over waarvan de stationKey in de DB staat
         df = df.merge(df_stations_in_db, on='BlueBikeStationKey', how='inner')
-        # ----------------------------------------------
 
         log_message("Bestaande entries in DWH opzoeken...", "INFO", tabs=1)
-        # We checken op stations, datum én tijd
         df_existing = pd.read_sql("SELECT BlueBikeStationKey, DateKey, TimeKey FROM FactBlueBikeAvailability", engine)
         
-        # Vergelijken om alleen nieuwe data over te houden
         df_merged = df.merge(df_existing, on=['BlueBikeStationKey', 'DateKey', 'TimeKey'], how='left', indicator=True)
         df_new = df_merged[df_merged['_merge'] == 'left_only'].drop(columns=['_merge'])
         

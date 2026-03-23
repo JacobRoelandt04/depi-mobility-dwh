@@ -28,15 +28,15 @@ SEARCH_RADIUS_M = 500
 MATCH_EXCEPTIONS = {'st', 'ste', 'sint', 'saint', 'op', 'den', 'der', 'de', 'van', 'le', 'la', 'les', 'sur'}
 MATCH_ALIASSES   = {'antwerp': 'antwerpen', 'brussels': 'brussel', 'bruxelles': 'brussel', 'ghent': 'gent', 'bruges': 'brugge', 'ostend': 'oostende', 'louvain': 'leuven', 'mechlin': 'mechelen',   'namur': 'namen', 'mons': 'bergen', 'tournai': 'doornik', 'liege': 'liège', 'luik': 'liège', 'airport': 'luchthaven', 'midi': 'zuid', 'central': 'centraal', 'north': 'noord', 'south': 'zuid'}
 
+# "BE.NMBS" prefix weghalen, key is nog altijd uniek binnen België
 def clean_nmbs_key(station_id):
-    """Filtert prefix (BE.NMBS.) weg en behoudt leidende nullen."""
     match = re.search(r'(?:BE\.NMBS\.|NMBS/)(\d+)', station_id)
     if match:
         return match.group(1)
     return re.sub(r'\D', '', station_id)
 
+# Haversine formule (afstand tussen 2 punten op rond object)
 def calculate_distance(lat1, lon1, lat2, lon2):
-    """Haversine formule (afstand tussen 2 punten op rond object)"""
     radius_earth = 6371000 
     phi1, phi2 = math.radians(lat1), math.radians(lat2)
     delta_phi = math.radians(lat2 - lat1)
@@ -138,7 +138,7 @@ def load_bluebike_stations(csv_path):
 def load_nmbs_cache(csv_path):
     """
     Leest DimNMBSStation in geheugen.
-    Nodig om te voorkomen dat we bij elke run van het script onnodig de locatie van elk station moeten herberekenen, aangezien deze zelden verandert.
+    Nodig om te voorkomen dat we bij elke run van het script onnodig de locatie van elk station moeten herberekenen, aangezien deze zelden veranderen.
     """
     cache = {}
     if os.path.exists(csv_path):
@@ -153,7 +153,10 @@ def load_nmbs_cache(csv_path):
     return cache
 
 def load_processed_trains(filepath, current_time):
-    """Leest de recent verwerkte treinen in en verwijdert data ouder dan 3 uur."""
+    """
+    Leest de recent verwerkte treinen in en verwijdert data ouder dan 3 uur.
+    Anders groeit cache file oneindig lang 
+    """
     processed = {}
     if os.path.exists(filepath):
         try:
