@@ -99,3 +99,8 @@ def fill_DimDate(engine):
     # Schrijf de volledige kalender naar SQL
     df_date.to_sql('DimDate', con=engine, if_exists='append', index=False)
     log_message("DimDate opgevuld", "SUCCES", tabs=1)
+
+def check_and_seed_time_date(engine):
+    """Hoofdfunctie die wordt aangeroepen vanuit main.py"""
+    fill_DimTime(engine)
+    fill_DimDate(engine)
