@@ -16,7 +16,7 @@ from etl_department import load_dim_department, load_fact_department
 from db_config import get_engine
 from util import log_message, print_banner, print_seperator, Color
 
-#Paden
+# Paden
 ROOT_DIR = here()
 FILE_I_CSV_DIM_LOCATION =                                   ROOT_DIR / "data" / "DimLocation.csv"
 FILE_I_CSV_DIM_BLUEBIKE_STATION =                           ROOT_DIR / "data" / "bluebike" / "DimBlueBikeStation.csv"
@@ -31,12 +31,25 @@ FILE_I_CSV_FACT_NMBS_Arrivals =                             ROOT_DIR / "data" / 
 FILE_I_CSV_WEERDATA =                                       ROOT_DIR / "data" / "weerdata" / "weerdata.csv"
 FILE_I_CSV_STATION =                                        ROOT_DIR / "data" / "station.csv"
 
+def stage_file_for_processing(filepath):
+    """Hernoemt bestand om race conditions met scrapers te vermijden."""
+    if not filepath.exists():
+        return None
+    processing_path = filepath.with_suffix(filepath.suffix + '.processing')
+    if processing_path.exists():
+        processing_path.unlink()
+    os.rename(filepath, processing_path)
+    return processing_path
+
 def run_dwh_update():
     print_seperator("─", pos="top")
     engine = get_engine()
     log_message("DWH update gestart...", "TIJD")
 
-    # (Functie, [Argumenten], Log_Bericht)
+    staged_bluebike = stage_file_for_processing(FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY)
+    staged_nmbs = stage_file_for_processing(FILE_I_CSV_FACT_NMBS_Arrivals)
+    staged_weer = stage_file_for_processing(FILE_I_CSV_WEERDATA)
+
     dim_tasks = [
         (check_and_seed_time_date,      [engine],                                                           "DimDate en DimTime Checken..."),
         (load_dim_location,             [FILE_I_CSV_DIM_LOCATION, engine],                                  "DimLocation Checken..."),
@@ -47,29 +60,37 @@ def run_dwh_update():
         (load_dim_transport,            [FILE_I_TXT_UITSTOOT_IN_KG_CO2_PER_KM, engine],                     "DimTransport Checken..."),
         (load_dim_department,           [FILE_I_CSV_AANTALLEN_PER_ENTITEIT, engine],                        "DimDepartment Checken..."),
         (load_dim_employee,             [FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine],  "DimEmployee Checken...")
-        # TODO
-        # DimStudent
     ]
 
     fact_tasks = [
-        (load_fact_bluebike,            [FILE_I_CSV_FACT_BLUEBIKE_AVAILABILITY, engine],                    "FactBlueBikeAvailability Aanvullen..."),
-        (load_fact_nmbs,                [FILE_I_CSV_FACT_NMBS_Arrivals, engine],                            "FactNMBSArrivals Aanvullen..."),
+        (load_fact_bluebike,            [staged_bluebike, engine],                                          "FactBlueBikeAvailability Aanvullen..."),
+        (load_fact_nmbs,                [staged_nmbs, engine],                                              "FactNMBSArrivals Aanvullen..."),
         (load_fact_countings,           [FILE_I_CSV_TELPALEN_COMPLEET_V4, engine],                          "FactCountings Aanvullen..."),
-        (load_fact_meteo,               [FILE_I_CSV_WEERDATA, engine],                                      "FactMeteo Aanvullen..."),
+        (load_fact_meteo,               [staged_weer, engine],                                              "FactMeteo Aanvullen..."),
         (load_fact_employee_travel,     [FILE_I_CSV_FIETSVERGOEDINGEN_PERSONEEL_HOGENT_2024_2025, engine],  "FactEmployeeTravel Aanvullen..."),
         (load_fact_department,          [FILE_I_CSV_AANTALLEN_PER_ENTITEIT, engine],                        "FactDepartment Aanvullen...")
-        # TODO
-        # FactStudentMobility
     ]
 
+    # Dynamisch afbouwen
+    fact_tasks_to_run = []
+    for task in fact_tasks:
+        func, args, msg = task
+        # Controleer of het eerste argument (het bestand) None is
+        if args[0] is None:
+            log_message(f"Bestand ontbreekt, overgeslagen: {msg.replace(' Aanvullen...', '')}", "INFO")
+        else:
+            fact_tasks_to_run.append(task)
+
     def execute_tasks(tasks, section_name):
+        if not tasks:
+            return
+            
         print_banner(section_name)
         total_tasks = len(tasks)
         log_message(f"{section_name.upper()} bijwerken...", type="VOORTGANG", current=0, max=total_tasks, newline_prepend=1, sep_top=True, sep_char="═")
         
         for i, (func, args, msg) in enumerate(tasks, 1):
             log_message(msg, "TIJD", newline_prepend=1) 
-            
             func(*args)
             
             if i != total_tasks:
@@ -78,7 +99,14 @@ def run_dwh_update():
                 log_message(f"{section_name.upper()} bijgewerkt", type="VOORTGANG", current=i, max=total_tasks, newline_prepend=1, sep_top=True, sep_bottom=True, sep_char="═")
 
     execute_tasks(dim_tasks, "dim")
-    execute_tasks(fact_tasks, "fact")
+    execute_tasks(fact_tasks_to_run, "fact")
+
+    # Cleanup na succesvolle afronding
+    files_to_clean = [staged_bluebike, staged_nmbs, staged_weer]
+    for f in files_to_clean:
+        if f and f.exists():
+            f.unlink()
+            log_message(f"Opgeschoond: {f.name}", "INFO")
 
     log_message("DWH update voltooid", "TIJD")
     print_seperator("─", pos="bottom")
@@ -94,6 +122,3 @@ if __name__ == "__main__":
 
     print_banner("ETL", color=Color.YELLOW, bordered=False)
     run_dwh_update()
-
-    # TODO
-    # sommige csv bestanden wipen als dwh succesvol is geupdated
