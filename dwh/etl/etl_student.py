@@ -18,6 +18,19 @@ def load_fact_studentMobility(path:str,engine ):
     df = df[['Name', 'Start time', 'Vervoermiddel', 'Aantal km']]
     df = df.rename(columns={'Name': 'StudentName', 'Vervoermiddel': 'name', 'Aantal km': 'Distance', 'Start time': 'DateKey'})
 
+    data_mapping = {
+    'Fiets': 'Fiets',
+    'Openbaar vervoer - trein': 'Trein',
+    'Auto': 'Auto',
+    'Te voet': 'Te voet',
+    'Openbaar vervoer - bus': 'Bus',
+    'Openbaar vervoer - tram': 'Tram',
+    'Elektrische wagen': 'Elektrische wagen',
+    'Elektrische fiets / step': 'Elektrische fiets / step'
+    }
+
+    df['name'] = df['name'].map(data_mapping)
+
     df['DateKey'] = pd.to_datetime(df['DateKey'])
     df['DateKey'] = df['DateKey'].dt.strftime('%Y%m%d')
     df['DateKey'] = df['DateKey'].astype(int)
@@ -67,5 +80,4 @@ def load_dim_student(path: str, engine):
 
 path='../../data/vervoerStudenten.xlsx'
 if __name__ == '__main__':
-    #fill_DimStudent(path,engine)
-    fill_FactstudentMobility(path,engine)
+    load_fact_studentMobility(path,engine )
