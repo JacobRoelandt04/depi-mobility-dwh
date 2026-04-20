@@ -6,3 +6,5 @@
 !Aantallen_per_Entiteit.csv
 !DimLocation.csv
 !TrainCache.json
+# Logs
+logs/

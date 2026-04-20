@@ -122,8 +122,57 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
 
-    if args.quiet:
-        sys.stdout = open(os.devnull, 'w')
+    import datetime
+    import re
+
+    log_dir = ROOT_DIR / "logs" / "etl"
+    log_dir.mkdir(parents=True, exist_ok=True)
+
+    timestamp = datetime.datetime.now().strftime("%d-%m-%Y_%H-%M")
+    log_file_path = log_dir / f"main_{timestamp}.log"
+
+    log_file = open(log_file_path, 'w', encoding='utf-8')
+
+    class Logger:
+        def __init__(self, terminal, log_file):
+            self.terminal = terminal
+            self.log_file = log_file
+            # Regex to strip ANSI escape codes for clean log files
+            self.ansi_escape = re.compile(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])')
+
+        def write(self, obj):
+            if self.terminal:
+                self.terminal.write(obj)
+                self.terminal.flush()
+            if self.log_file:
+                clean_obj = self.ansi_escape.sub('', obj)
+                self.log_file.write(clean_obj)
+                self.log_file.flush()
+
+        def flush(self):
+            if self.terminal:
+                self.terminal.flush()
+            if self.log_file:
+                self.log_file.flush()
+
+        def __getattr__(self, attr):
+            if self.terminal:
+                return getattr(self.terminal, attr)
+            return getattr(self.log_file, attr)
+
+    terminal_out = None if args.quiet else sys.stdout
+    terminal_err = None if args.quiet else sys.stderr
+
+    sys.stdout = Logger(terminal_out, log_file)
+    sys.stderr = Logger(terminal_err, log_file)
+
+    # Keep only the 5 latest logs
+    log_files = sorted(log_dir.glob("main_*.log"), key=lambda p: p.stat().st_mtime, reverse=True)
+    for old_log in log_files[5:]:
+        try:
+            old_log.unlink()
+        except OSError:
+            pass
 
     print_banner("ETL", color=Color.YELLOW, bordered=False)
     run_dwh_update()
