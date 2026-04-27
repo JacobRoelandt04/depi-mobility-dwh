@@ -404,6 +404,10 @@ if __name__ == "__main__":
 
     log_message(f"Treinstations filteren (op straal van {SEARCH_RADIUS_M}m)...", "INFO")
     train_stations = fetch_train_stations()
+    if not train_stations:
+        log_message("Geen NMBS-stations opgehaald (mogelijk DNS/netwerkprobleem). Script afgebroken.", "FOUT")
+        print_seperator("=", 70)
+        sys.exit(1)
     filtered_stations = filter_stations_by_radius(train_stations, bike_stations, SEARCH_RADIUS_M)
     log_message(f"Aantal NMBS-stations", "RESULTAAT", result=len(train_stations))
     log_message("Aantal geldige NMBS-stations", "RESULTAAT", result=len(filtered_stations), newline_append=1)
