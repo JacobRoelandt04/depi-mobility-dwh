@@ -161,13 +161,10 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
 
-    import datetime
-    import re
-
     log_dir = ROOT_DIR / "logs" / "bluebike"
     log_dir.mkdir(parents=True, exist_ok=True)
 
-    timestamp = datetime.datetime.now().strftime("%d-%m-%Y_%H-%M")
+    timestamp = datetime.now().strftime("%d-%m-%Y_%H-%M")
     log_file_path = log_dir / f"bluebike_{timestamp}.log"
 
     log_file = open(log_file_path, 'w', encoding='utf-8')
