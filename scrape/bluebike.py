@@ -61,12 +61,16 @@ def fetch_and_process_stations():
         processed_stations = []
         current_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
+        skipped_test = []
         for station in website_data:
             station_id = str(station.get('id', station.get('station_id', '')))
             if not station_id: continue
             station_name = station.get('name', f"Onbekend (ID: {station_id})")
             address = station.get('address', '')
-            zipcode = extract_zipcode_from_address(address)            
+            zipcode = extract_zipcode_from_address(address)
+            if zipcode == "9999" or "test" in station_name.lower():
+                skipped_test.append(f"{station_name} (zipcode={zipcode!r})")
+                continue
             latitude = station.get('latitude', station.get('lat', ''))
             longitude = station.get('longitude', station.get('lon', ''))
             capacity = int(station.get('max_capacity', 0))
@@ -98,8 +102,10 @@ def fetch_and_process_stations():
                 'min_rate': min_rate,
                 'min_rate_ebike': min_rate_ebike
             })
+        if skipped_test:
+            log_message(f"{len(skipped_test)} teststation(s) genegeerd: {', '.join(skipped_test)}", "WAARSCHUWING")
         log_message(f"Aantal stations", "RESULTAAT", result=len(processed_stations), result_spacing=18)
-            
+
         return processed_stations
 
     except requests.exceptions.HTTPError as error:
