@@ -99,7 +99,7 @@ if st.session_state.intentie:
 
     model = intentie.get("model")
     locatie = intentie.get("locatie")
-    dagen = intentie.get("dagen", 1)
+    dagen = max(1, min(7, intentie.get("dagen", 1))) #max 7
 
     st.write("---")
     st.subheader("voorspelling")

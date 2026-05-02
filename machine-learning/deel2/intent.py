@@ -43,7 +43,10 @@ def bepaal_intentie(tekst: str) -> dict:
     resultaat = response.choices[0].message.content.strip()
 
     try:
-        return json.loads(resultaat)
+        intentie = json.loads(resultaat)
+        # Zorg dat dagen tussen 1 en 7 blijft
+        intentie["dagen"] = max(1, min(7, intentie.get("dagen", 1)))
+        return intentie
     except json.JSONDecodeError:
         return {"model": None, "locatie": None, "dagen": 1}
     
