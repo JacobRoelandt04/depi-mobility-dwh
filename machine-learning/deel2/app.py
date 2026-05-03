@@ -145,10 +145,14 @@ if st.session_state.intentie:
 
         if st.button("Bereken voorspelling"):
             with st.spinner("Model berekent voorspelling..."):
-                df = voorspel_bluebike(locatie, dagen)
-            st.warning("Blue Bike model is nog een placeholder.")
-            st.dataframe(df, use_container_width=True)
-
+                try:
+                    df = voorspel_bluebike(locatie, dagen)
+                    st.success("Voorspelling blue bikes voor **{locatie}**")
+                    st.dataframe(df, use_container_width=True)
+                    st.bar_chart(df.set_index("datum")["voorspelling_bluebikes"])
+                except Exception as e:
+                    st.error(f"{e}")
+            
 
     else:
         st.error("Intentie niet herkend. Probeer opnieuw.")
