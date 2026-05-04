@@ -202,6 +202,11 @@ def schedule_update() -> None:
 @client.event
 async def on_ready():
     log.info("logged in as %s (id=%s)", client.user, client.user.id)
+    log.info("connected to %d guild(s):", len(client.guilds))
+    for g in client.guilds:
+        log.info("  guild %s (id=%s) — %d channels visible", g.name, g.id, len(g.channels))
+        for c in g.channels:
+            log.info("    channel %s (id=%s, type=%s)", c.name, c.id, c.type)
     await update_status()
 
 
