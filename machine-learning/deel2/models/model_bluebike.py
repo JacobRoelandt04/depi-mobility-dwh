@@ -3,6 +3,11 @@ import os, sys
 import joblib
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# Klasse registreren zodat joblib hem kan vinden
+import bluebike_forecaster_class
+sys.modules['__main__'].BlueBikeForecaster = bluebike_forecaster_class.BlueBikeForecaster
+
 from db import get_engine
 from bluebike_forecaster_class import BlueBikeForecaster
 
