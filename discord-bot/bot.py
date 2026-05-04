@@ -39,17 +39,12 @@ client = discord.Client(intents=intents)
 _pending: asyncio.Task | None = None
 
 
-def is_letter_emoji(s: str) -> bool:
-    if not s:
-        return False
-    cp = ord(s[0])
-    if 0x1F1E6 <= cp <= 0x1F1FF:  # regional indicators 🇦-🇿
-        return True
-    if 0x1F170 <= cp <= 0x1F19A:  # squared / negative squared Latin
-        return True
-    if 0x24B6 <= cp <= 0x24E9:    # circled Latin Ⓐ-ⓩ
-        return True
-    return False
+PEOPLE = {
+    "\U0001F1EF": "Jacob",   # 🇯
+    "2\uFE0F\u20E3": "lid2",    # 2
+    "1\uFE0F\u20E3": "lid1",  # 1
+}
+EMOJI_BY_NAME = {name: emoji for emoji, name in PEOPLE.items()}
 
 
 def is_separator(content: str) -> bool:
@@ -94,17 +89,17 @@ async def collect_categories(channel: discord.TextChannel, separator: discord.Me
             cur_sub = None
             cats.setdefault(cur_cat, {})
         elif text.startswith("- ") and cur_cat is not None:
-            assigned = False
+            assignees: set[str] = set()
             done = False
             for r in msg.reactions:
                 e = str(r.emoji)
                 if e == DONE_EMOJI:
                     done = True
-                elif is_letter_emoji(e):
-                    assigned = True
+                elif e in PEOPLE:
+                    assignees.add(PEOPLE[e])
             sub_key = cur_sub or ""
             cats.setdefault(cur_cat, {}).setdefault(sub_key, []).append(
-                {"assigned": assigned, "done": done}
+                {"assignees": assignees, "done": done}
             )
     return cats
 
@@ -115,9 +110,10 @@ def format_status(cats: dict[str, dict[str, list[dict]]]) -> str:
 
     out = [STATUS_HEADER, ""]
     g_a = g_d = g_n = 0
+    person_stats = {name: {"assigned": 0, "done": 0} for name in PEOPLE.values()}
 
     for cat, subs in cats.items():
-        c_a = sum(1 for tasks in subs.values() for t in tasks if t["assigned"])
+        c_a = sum(1 for tasks in subs.values() for t in tasks if t["assignees"])
         c_d = sum(1 for tasks in subs.values() for t in tasks if t["done"])
         c_n = sum(len(tasks) for tasks in subs.values())
         c_r = c_n - c_d
@@ -126,11 +122,16 @@ def format_status(cats: dict[str, dict[str, list[dict]]]) -> str:
             if not tasks:
                 continue
             n = len(tasks)
-            a = sum(1 for t in tasks if t["assigned"])
+            a = sum(1 for t in tasks if t["assignees"])
             d = sum(1 for t in tasks if t["done"])
             r = n - d
             label = sub or "_(uncategorized)_"
             out.append(f"> *{label}* — {a}a · {d}d · {r}r (of {n})")
+            for t in tasks:
+                for name in t["assignees"]:
+                    person_stats[name]["assigned"] += 1
+                    if t["done"]:
+                        person_stats[name]["done"] += 1
         out.append("")
         g_a += c_a
         g_d += c_d
@@ -138,6 +139,13 @@ def format_status(cats: dict[str, dict[str, list[dict]]]) -> str:
 
     g_r = g_n - g_d
     out.append(f"**Totals** — assigned **{g_a}** · done **{g_d}** · remaining **{g_r}** (of {g_n})")
+    out.append("")
+    out.append("**Per person**")
+    for name in PEOPLE.values():
+        s = person_stats[name]
+        rem = s["assigned"] - s["done"]
+        out.append(f"> {EMOJI_BY_NAME[name]} **{name}** — {s['assigned']} assigned ({s['done']} done · {rem} remaining)")
+    out.append("")
     out.append(f"-# Updated <t:{int(discord.utils.utcnow().timestamp())}:R>")
     return "\n".join(out)
 
