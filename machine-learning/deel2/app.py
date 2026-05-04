@@ -133,10 +133,13 @@ if st.session_state.intentie:
 
         if st.button("Bereken voorspelling"):
             with st.spinner("Model berekent voorspelling..."):
-                df = voorspel_temperatuur(locatie, dagen)
-            st.warning("Temperatuurmodel is nog een placeholder.")
-            st.dataframe(df, use_container_width=True)
-
+                try:
+                    df = voorspel_temperatuur(locatie, dagen)
+                    st.success(f"Voorspelling temperatuur voor **{locatie}**")
+                    st.dataframe(df, use_container_width=True)
+                    st.line_chart(df.set_index("datum")["voorspelling_temperatuur"])
+                except Exception as e:
+                    st.error(f"{e}")
 
     elif model == "bluebike":
         opties = get_bluebike_stations()
