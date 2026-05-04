@@ -13,6 +13,9 @@ from db import get_engine, get_telpalen, get_weerstations, get_bluebike_stations
 
 from difflib import get_close_matches #beter matches voor zoals hoofdletters en zo streepjes enzo
 
+from bluebike_forecaster_class import BlueBikeForecaster #classe van analyse bluebikes
+
+
 #state
 if "intentie" not in st.session_state:
     st.session_state.intentie = None
