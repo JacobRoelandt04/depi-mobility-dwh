@@ -130,9 +130,9 @@ if st.session_state.intentie:
 
 
     elif model == "temperatuur":
-        opties = get_weerstations()
-        default = beste_match(locatie, opties)
-        locatie = st.selectbox("Bevestig weerstation:", opties, index=default)
+        from models.model_temperatuur import BESCHIKBARE_STATIONS
+        default = beste_match(locatie, BESCHIKBARE_STATIONS)
+        locatie = st.selectbox("Bevestig weerstation:", BESCHIKBARE_STATIONS, index=default)
 
         if st.button("Bereken voorspelling"):
             with st.spinner("Model berekent voorspelling..."):

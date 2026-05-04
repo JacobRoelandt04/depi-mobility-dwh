@@ -1,6 +1,5 @@
 import pandas as pd
 import sys, os
-import numpy as np
 import joblib
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -8,17 +7,24 @@ from db import get_engine
 
 #model laden:
 BASE = os.path.dirname(os.path.dirname(__file__))
-model_data = joblib.load(os.path.join(BASE, "saved_models", "poly_temperatuur.joblib"))
-model = model_data["model"]
-poly = model_data["poly"]
-feature_columns = model_data["feature_columns"]
+alle_modellen = joblib.load(os.path.join(BASE, "saved_models", "poly_temperatuur_alle_stations.joblib"))
+
+BESCHIKBARE_STATIONS = list(alle_modellen.keys())
 
 
 
 def voorspel_temperatuur(station_naam: str, dagen: int) -> pd.DataFrame:
     
-    engine = get_engine()
+    if station_naam not in alle_modellen:
+        raise ValueError(f"Geen model voor '{station_naam}'. BESCHIKBAAR: {BESCHIKBARE_STATIONS}")
+    
+    model_data = alle_modellen[station_naam]
+    model = model_data["model"]
+    poly = model_data["poly"]
+    feature_columns = model_data["feature_columns"]
 
+
+    engine = get_engine()
     df = pd.read_sql(f"""
         SELECT * FROM FactMeteo m 
         JOIN DimWeatherStation w ON m.WeatherStationKey = w.WeatherStationKey 
@@ -28,13 +34,16 @@ def voorspel_temperatuur(station_naam: str, dagen: int) -> pd.DataFrame:
 
     df.drop(columns=["WindSpeed10m", "SunIntAVG", "TempSoilAVG50cm", "SunDuration",
                      "WeatherStationKey", "WeatherStationID", "Name", "Point",
-                     "Latitude", "Longitude", "Altitude", "LocationKey"],
-            inplace=True, errors="ignore")
-    
+                     "Latitude", "Longitude", "Altitude", "LocationKey",
+                     "TempGrassPt100AVG", "TempSoilAVG", "TempSoilAVG5cm",
+                     "TempSoilAVG10cm", "TempSoilAVG20cm", "WindSpeed30m",
+                     "WindGustsSpeed", "HumidityRelShelterAvg", "Pressure",
+                     "ShortWaveFromSkyAVG"], inplace=True, errors="ignore")
     df.dropna(inplace=True)
     df = df.sort_values("DateKey")
     df["Temp_prev"] = df["TempAVG"].shift(1)
     df.dropna(inplace=True)
+
 
     laatste_rij = df[feature_columns].iloc[-1].copy()
 
@@ -52,3 +61,5 @@ def voorspel_temperatuur(station_naam: str, dagen: int) -> pd.DataFrame:
 
 if __name__ == "__main__":
     print(voorspel_temperatuur("UCCLE", 3))
+    print(voorspel_temperatuur("MELLE", 3))
+    print(voorspel_temperatuur("ZEEBRUGGE", 3))
