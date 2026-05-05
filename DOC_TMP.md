@@ -1,0 +1,3 @@
+  sqlcmd -S localhost -U sa -P "$DB_PASS" -d DWH -i dwh/stored_procedures.sql                                                                                                                                                                                       
+  docker build -t depi-api -f api/Dockerfile .                                                                                                                                                                                                                      
+  docker run -d --restart unless-stopped --env-file api/.env -p 8000:8000 -v "$(pwd)/logs:/srv/logs" --name depi-api depi-api

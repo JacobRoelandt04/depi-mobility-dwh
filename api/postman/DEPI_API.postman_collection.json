@@ -1,0 +1,244 @@
+{
+  "info": {
+    "_postman_id": "depi-api-collection",
+    "name": "DEPI Web API",
+    "description": "Voorbeeldrequests voor de DEPI REST API. Stel de variabelen `base_url` en `api_key` in via Postman environments.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Meta",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/health"
+          }
+        },
+        {
+          "name": "GET /metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/metrics"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Counting points",
+      "item": [
+        {
+          "name": "GET /counting-points",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/counting-points"
+          }
+        },
+        {
+          "name": "GET /counting-points/{id}/counts?period=day",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/counting-points/{{counting_point_id}}/counts?period=day",
+              "host": ["{{base_url}}"],
+              "path": ["counting-points", "{{counting_point_id}}", "counts"],
+              "query": [{ "key": "period", "value": "day" }]
+            }
+          }
+        },
+        {
+          "name": "GET /counting-points/{id}/counts?period=week",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/counting-points/{{counting_point_id}}/counts?period=week",
+              "host": ["{{base_url}}"],
+              "path": ["counting-points", "{{counting_point_id}}", "counts"],
+              "query": [{ "key": "period", "value": "week" }]
+            }
+          }
+        },
+        {
+          "name": "GET /counting-points/{id}/counts?period=month",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/counting-points/{{counting_point_id}}/counts?period=month",
+              "host": ["{{base_url}}"],
+              "path": ["counting-points", "{{counting_point_id}}", "counts"],
+              "query": [{ "key": "period", "value": "month" }]
+            }
+          }
+        },
+        {
+          "name": "GET /counting-points/{id}/counts?period=year",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/counting-points/{{counting_point_id}}/counts?period=year",
+              "host": ["{{base_url}}"],
+              "path": ["counting-points", "{{counting_point_id}}", "counts"],
+              "query": [{ "key": "period", "value": "year" }]
+            }
+          }
+        },
+        {
+          "name": "GET /counting-points/{id}/counts?date=...",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/counting-points/{{counting_point_id}}/counts?date=2026-04-15",
+              "host": ["{{base_url}}"],
+              "path": ["counting-points", "{{counting_point_id}}", "counts"],
+              "query": [{ "key": "date", "value": "2026-04-15" }]
+            }
+          }
+        },
+        {
+          "name": "GET /counting-points/{id}/counts/range",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/counting-points/{{counting_point_id}}/counts/range?from_date=2026-04-01&to_date=2026-04-30",
+              "host": ["{{base_url}}"],
+              "path": ["counting-points", "{{counting_point_id}}", "counts", "range"],
+              "query": [
+                { "key": "from_date", "value": "2026-04-01" },
+                { "key": "to_date",   "value": "2026-04-30" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Weather stations",
+      "item": [
+        {
+          "name": "GET /weather-stations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/weather-stations"
+          }
+        },
+        {
+          "name": "GET /weather-stations/{id}/measurements?date=...",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/weather-stations/{{weather_station_id}}/measurements?date=2026-04-15",
+              "host": ["{{base_url}}"],
+              "path": ["weather-stations", "{{weather_station_id}}", "measurements"],
+              "query": [{ "key": "date", "value": "2026-04-15" }]
+            }
+          }
+        },
+        {
+          "name": "GET /weather-stations/{id}/measurements/range",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/weather-stations/{{weather_station_id}}/measurements/range?from_date=2026-04-01&to_date=2026-04-30",
+              "host": ["{{base_url}}"],
+              "path": ["weather-stations", "{{weather_station_id}}", "measurements", "range"],
+              "query": [
+                { "key": "from_date", "value": "2026-04-01" },
+                { "key": "to_date",   "value": "2026-04-30" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Blue Bike",
+      "item": [
+        {
+          "name": "GET /bluebike-stations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/bluebike-stations"
+          }
+        },
+        {
+          "name": "GET /bluebike-stations/availability/extremes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/bluebike-stations/availability/extremes"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NMBS (bonus)",
+      "item": [
+        {
+          "name": "GET /nmbs-stations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/nmbs-stations"
+          }
+        },
+        {
+          "name": "GET /nmbs-stations/{key}/arrivals",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nmbs-stations/{{nmbs_station_key}}/arrivals?date=2026-04-15",
+              "host": ["{{base_url}}"],
+              "path": ["nmbs-stations", "{{nmbs_station_key}}", "arrivals"],
+              "query": [{ "key": "date", "value": "2026-04-15" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "DWH",
+      "item": [
+        {
+          "name": "POST /dwh/refresh (vereist API key)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-API-Key", "value": "{{api_key}}" }
+            ],
+            "url": "{{base_url}}/dwh/refresh"
+          }
+        },
+        {
+          "name": "GET /dwh/stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/dwh/stats"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "base_url",            "value": "http://localhost:8000" },
+    { "key": "api_key",             "value": "change-me" },
+    { "key": "counting_point_id",   "value": "GTL2" },
+    { "key": "weather_station_id",  "value": "GENT" },
+    { "key": "nmbs_station_key",    "value": "1" }
+  ]
+}

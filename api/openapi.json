@@ -1,0 +1,1815 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DEPI Web API",
+    "description": "REST API voor het Data Engineering Project I — DEPI 2025-2026.\n\nOntsluit de data uit het MS SQL DWH (fietstellingen, weer, Blue Bike, NMBS) via stored procedures. Beveiligde endpoints vereisen een `X-API-Key` header.\n\nVoor interactieve documentatie: zie /docs (Swagger) of /redoc.",
+    "contact": {
+      "name": "Jacob Roelandt, lid1, lid2",
+      "url": "https://github.com/JacobRoelandt04/DEPI"
+    },
+    "license": {
+      "name": "Educational use",
+      "url": "https://example.com/"
+    },
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "summary": "Liveness + DB-ping",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "summary": "Functionele metrics: count + avg/max ms per operatie",
+        "operationId": "metrics_metrics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dwh/stats": {
+      "get": {
+        "tags": [
+          "meta",
+          "dwh"
+        ],
+        "summary": "Aantal rijen per (dim/fact) tabel — bonus",
+        "operationId": "dwh_stats_dwh_stats_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DwhStatsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/counting-points": {
+      "get": {
+        "tags": [
+          "counting-points"
+        ],
+        "summary": "Lijst alle telpalen op",
+        "operationId": "list_counting_points_counting_points_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CountingPoint"
+                  },
+                  "type": "array",
+                  "title": "Response List Counting Points Counting Points Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/counting-points/{counting_point_id}/counts": {
+      "get": {
+        "tags": [
+          "counting-points"
+        ],
+        "summary": "Tellingen voor een telpaal",
+        "description": "Twee modi (één van beide query parameters is verplicht):\n\n* `period=day|week|month|year` → totaal sinds begin van periode tot nu.\n* `date=YYYY-MM-DD` → totaal voor één specifieke dag in het verleden.",
+        "operationId": "get_counts_counting_points__counting_point_id__counts_get",
+        "parameters": [
+          {
+            "name": "counting_point_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Natuurlijke ID van de telpaal.",
+              "title": "Counting Point Id"
+            },
+            "description": "Natuurlijke ID van de telpaal."
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Period"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Periode sinds begin van.",
+              "title": "Period"
+            },
+            "description": "Periode sinds begin van."
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Specifieke dag in verleden.",
+              "title": "Date"
+            },
+            "description": "Specifieke dag in verleden."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/CountsByPeriodResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CountsByDateResponse"
+                    }
+                  ],
+                  "title": "Response Get Counts Counting Points  Counting Point Id  Counts Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Telpaal niet gevonden."
+          },
+          "422": {
+            "description": "Ongeldige invoer (bv. datum in toekomst, of beide/geen parameter)."
+          }
+        }
+      }
+    },
+    "/counting-points/{counting_point_id}/counts/range": {
+      "get": {
+        "tags": [
+          "counting-points"
+        ],
+        "summary": "Tellingen voor een datumrange (bonus)",
+        "operationId": "get_counts_range_counting_points__counting_point_id__counts_range_get",
+        "parameters": [
+          {
+            "name": "counting_point_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Counting Point Id"
+            }
+          },
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Inclusief startdatum.",
+              "title": "From Date"
+            },
+            "description": "Inclusief startdatum."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Inclusief einddatum.",
+              "title": "To Date"
+            },
+            "description": "Inclusief einddatum."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountsRangeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/weather-stations": {
+      "get": {
+        "tags": [
+          "weather-stations"
+        ],
+        "summary": "Lijst alle weerstations op",
+        "operationId": "list_stations_weather_stations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WeatherStation"
+                  },
+                  "type": "array",
+                  "title": "Response List Stations Weather Stations Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/weather-stations/{weather_station_id}/measurements": {
+      "get": {
+        "tags": [
+          "weather-stations"
+        ],
+        "summary": "Wind op een specifieke dag (avg 10m + max windvlaag)",
+        "operationId": "get_weather_by_day_weather_stations__weather_station_id__measurements_get",
+        "parameters": [
+          {
+            "name": "weather_station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Weather Station Id"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Dag waarvoor we metingen willen.",
+              "title": "Date"
+            },
+            "description": "Dag waarvoor we metingen willen."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeatherDayResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Weerstation niet gevonden."
+          },
+          "422": {
+            "description": "Datum in toekomst of ongeldige invoer."
+          }
+        }
+      }
+    },
+    "/weather-stations/{weather_station_id}/measurements/range": {
+      "get": {
+        "tags": [
+          "weather-stations"
+        ],
+        "summary": "Meerdere dagen meteo data (bonus)",
+        "operationId": "get_weather_range_weather_stations__weather_station_id__measurements_range_get",
+        "parameters": [
+          {
+            "name": "weather_station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Weather Station Id"
+            }
+          },
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "From Date"
+            }
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "To Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeatherRangeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bluebike-stations": {
+      "get": {
+        "tags": [
+          "bluebike-stations"
+        ],
+        "summary": "Lijst alle Blue Bike-locaties op",
+        "operationId": "list_stations_bluebike_stations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BlueBikeStation"
+                  },
+                  "type": "array",
+                  "title": "Response List Stations Bluebike Stations Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bluebike-stations/availability/extremes": {
+      "get": {
+        "tags": [
+          "bluebike-stations"
+        ],
+        "summary": "Hoogste/laagste beschikbaarheid per station — afgelopen 7 dagen",
+        "description": "Voor elke Blue Bike-locatie het minimum en maximum aantal beschikbare fietsen tijdens een rolling window van 7 dagen tegenover het huidige tijdstip. Geen invoer vereist.",
+        "operationId": "get_extremes_bluebike_stations_availability_extremes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueBikeExtremesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nmbs-stations": {
+      "get": {
+        "tags": [
+          "nmbs-stations"
+        ],
+        "summary": "Lijst alle NMBS-stations op (bonus)",
+        "operationId": "list_stations_nmbs_stations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NMBSStation"
+                  },
+                  "type": "array",
+                  "title": "Response List Stations Nmbs Stations Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nmbs-stations/{nmbs_station_key}/arrivals": {
+      "get": {
+        "tags": [
+          "nmbs-stations"
+        ],
+        "summary": "Aantal aankomsten op een dag (bonus)",
+        "operationId": "get_arrivals_by_day_nmbs_stations__nmbs_station_key__arrivals_get",
+        "parameters": [
+          {
+            "name": "nmbs_station_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Nmbs Station Key"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NMBSArrivalsByDayResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dwh/refresh": {
+      "post": {
+        "tags": [
+          "dwh"
+        ],
+        "summary": "Forceer een volledige DWH-update (vereist API key)",
+        "description": "Trigger handmatig de volledige ETL-pipeline (alle dim + fact tabellen). Synchroon: de response volgt pas wanneer de ETL klaar is. Beschermd met `X-API-Key`.",
+        "operationId": "refresh_dwh_dwh_refresh_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DwhRefreshResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key ontbreekt of is ongeldig."
+          },
+          "409": {
+            "description": "Refresh loopt reeds."
+          },
+          "500": {
+            "description": "Onverwachte fout in ETL."
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BlueBikeExtremesResponse": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window Start"
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window End"
+          },
+          "stations": {
+            "items": {
+              "$ref": "#/components/schemas/BlueBikeExtremesRow"
+            },
+            "type": "array",
+            "title": "Stations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "window_start",
+          "window_end",
+          "stations"
+        ],
+        "title": "BlueBikeExtremesResponse",
+        "example": {
+          "days": 7,
+          "stations": [
+            {
+              "bluebike_station_key": 12,
+              "capacity": 80,
+              "max_available_bikes": 72,
+              "max_available_ebikes": 12,
+              "min_available_bikes": 3,
+              "min_available_ebikes": 0,
+              "sample_count": 10080,
+              "station_address": "Koningin Maria Hendrikaplein",
+              "station_name": "Gent-Sint-Pieters",
+              "window_end": "2026-05-05T12:00:00",
+              "window_start": "2026-04-28T12:00:00"
+            }
+          ],
+          "window_end": "2026-05-05T12:00:00",
+          "window_start": "2026-04-28T12:00:00"
+        }
+      },
+      "BlueBikeExtremesRow": {
+        "properties": {
+          "bluebike_station_key": {
+            "type": "integer",
+            "title": "Bluebike Station Key"
+          },
+          "station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Name"
+          },
+          "station_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Address"
+          },
+          "capacity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity"
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window Start"
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window End"
+          },
+          "min_available_bikes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Available Bikes"
+          },
+          "max_available_bikes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Available Bikes"
+          },
+          "min_available_ebikes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Available Ebikes"
+          },
+          "max_available_ebikes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Available Ebikes"
+          },
+          "sample_count": {
+            "type": "integer",
+            "title": "Sample Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bluebike_station_key",
+          "window_start",
+          "window_end",
+          "sample_count"
+        ],
+        "title": "BlueBikeExtremesRow"
+      },
+      "BlueBikeStation": {
+        "properties": {
+          "bluebike_station_key": {
+            "type": "integer",
+            "title": "Bluebike Station Key"
+          },
+          "station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Name"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "capacity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity"
+          },
+          "min_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Rate"
+          },
+          "min_rate_ebike": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Rate Ebike"
+          },
+          "municipality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Municipality"
+          },
+          "province": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Province"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bluebike_station_key"
+        ],
+        "title": "BlueBikeStation"
+      },
+      "CountingPoint": {
+        "properties": {
+          "counting_point_id": {
+            "type": "string",
+            "title": "Counting Point Id"
+          },
+          "counting_point_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counting Point Name"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "first_data": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Data"
+          },
+          "granularity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granularity"
+          },
+          "directional": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Directional"
+          },
+          "direction_name_in": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction Name In"
+          },
+          "direction_name_out": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction Name Out"
+          },
+          "municipality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Municipality"
+          },
+          "province": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Province"
+          }
+        },
+        "type": "object",
+        "required": [
+          "counting_point_id"
+        ],
+        "title": "CountingPoint"
+      },
+      "CountsByDateResponse": {
+        "properties": {
+          "counting_point_id": {
+            "type": "string",
+            "title": "Counting Point Id"
+          },
+          "counting_point_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counting Point Name"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "total_counts": {
+            "type": "integer",
+            "title": "Total Counts"
+          },
+          "direction_in_counts": {
+            "type": "integer",
+            "title": "Direction In Counts"
+          },
+          "direction_out_counts": {
+            "type": "integer",
+            "title": "Direction Out Counts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "counting_point_id",
+          "date",
+          "total_counts",
+          "direction_in_counts",
+          "direction_out_counts"
+        ],
+        "title": "CountsByDateResponse"
+      },
+      "CountsByPeriodResponse": {
+        "properties": {
+          "counting_point_id": {
+            "type": "string",
+            "title": "Counting Point Id"
+          },
+          "counting_point_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counting Point Name"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Start"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "total_counts": {
+            "type": "integer",
+            "title": "Total Counts"
+          },
+          "direction_in_counts": {
+            "type": "integer",
+            "title": "Direction In Counts"
+          },
+          "direction_out_counts": {
+            "type": "integer",
+            "title": "Direction Out Counts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "counting_point_id",
+          "period",
+          "period_start",
+          "period_end",
+          "total_counts",
+          "direction_in_counts",
+          "direction_out_counts"
+        ],
+        "title": "CountsByPeriodResponse",
+        "example": {
+          "counting_point_id": "GTL2",
+          "counting_point_name": "Coupure Links",
+          "direction_in_counts": 1820,
+          "direction_out_counts": 1601,
+          "period": "week",
+          "period_end": "2026-05-05",
+          "period_start": "2026-05-04",
+          "total_counts": 3421
+        }
+      },
+      "CountsRangeResponse": {
+        "properties": {
+          "counting_point_id": {
+            "type": "string",
+            "title": "Counting Point Id"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CountsRangeRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "counting_point_id",
+          "from_date",
+          "to_date",
+          "rows"
+        ],
+        "title": "CountsRangeResponse"
+      },
+      "CountsRangeRow": {
+        "properties": {
+          "counting_point_id": {
+            "type": "string",
+            "title": "Counting Point Id"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "total_counts": {
+            "type": "integer",
+            "title": "Total Counts"
+          },
+          "direction_in_counts": {
+            "type": "integer",
+            "title": "Direction In Counts"
+          },
+          "direction_out_counts": {
+            "type": "integer",
+            "title": "Direction Out Counts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "counting_point_id",
+          "date",
+          "total_counts",
+          "direction_in_counts",
+          "direction_out_counts"
+        ],
+        "title": "CountsRangeRow"
+      },
+      "DwhRefreshResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Finished At"
+          },
+          "duration_ms": {
+            "type": "number",
+            "title": "Duration Ms"
+          },
+          "log_file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log File"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "started_at",
+          "finished_at",
+          "duration_ms",
+          "message"
+        ],
+        "title": "DwhRefreshResponse"
+      },
+      "DwhStatsResponse": {
+        "properties": {
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/DwhStatsRow"
+            },
+            "type": "array",
+            "title": "Tables"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tables"
+        ],
+        "title": "DwhStatsResponse"
+      },
+      "DwhStatsRow": {
+        "properties": {
+          "table_name": {
+            "type": "string",
+            "title": "Table Name"
+          },
+          "row_count": {
+            "type": "integer",
+            "title": "Row Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "table_name",
+          "row_count"
+        ],
+        "title": "DwhStatsRow"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "ok"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment"
+          },
+          "db_reachable": {
+            "type": "boolean",
+            "title": "Db Reachable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "environment",
+          "db_reachable"
+        ],
+        "title": "HealthResponse"
+      },
+      "MetricsResponse": {
+        "properties": {
+          "uptime_seconds": {
+            "type": "number",
+            "title": "Uptime Seconds"
+          },
+          "operation_count": {
+            "type": "integer",
+            "title": "Operation Count"
+          },
+          "operations": {
+            "items": {
+              "$ref": "#/components/schemas/OperationMetric"
+            },
+            "type": "array",
+            "title": "Operations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uptime_seconds",
+          "operation_count",
+          "operations"
+        ],
+        "title": "MetricsResponse"
+      },
+      "NMBSArrivalsByDayResponse": {
+        "properties": {
+          "nmbs_station_key": {
+            "type": "integer",
+            "title": "Nmbs Station Key"
+          },
+          "station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Name"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "total_arrivals": {
+            "type": "integer",
+            "title": "Total Arrivals"
+          },
+          "sample_count": {
+            "type": "integer",
+            "title": "Sample Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nmbs_station_key",
+          "date",
+          "total_arrivals",
+          "sample_count"
+        ],
+        "title": "NMBSArrivalsByDayResponse"
+      },
+      "NMBSStation": {
+        "properties": {
+          "nmbs_station_key": {
+            "type": "integer",
+            "title": "Nmbs Station Key"
+          },
+          "station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Name"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "municipality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Municipality"
+          },
+          "province": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Province"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nmbs_station_key"
+        ],
+        "title": "NMBSStation"
+      },
+      "OperationMetric": {
+        "properties": {
+          "operation": {
+            "type": "string",
+            "title": "Operation"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "route": {
+            "type": "string",
+            "title": "Route"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "avg_ms": {
+            "type": "number",
+            "title": "Avg Ms"
+          },
+          "max_ms": {
+            "type": "number",
+            "title": "Max Ms"
+          },
+          "errors": {
+            "type": "integer",
+            "title": "Errors"
+          },
+          "last_status": {
+            "type": "integer",
+            "title": "Last Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "operation",
+          "method",
+          "route",
+          "count",
+          "avg_ms",
+          "max_ms",
+          "errors",
+          "last_status"
+        ],
+        "title": "OperationMetric"
+      },
+      "Period": {
+        "type": "string",
+        "enum": [
+          "day",
+          "week",
+          "month",
+          "year"
+        ],
+        "title": "Period"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WeatherDayResponse": {
+        "properties": {
+          "weather_station_id": {
+            "type": "string",
+            "title": "Weather Station Id"
+          },
+          "weather_station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weather Station Name"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "wind_speed_avg_10m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wind Speed Avg 10M"
+          },
+          "wind_gusts_speed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wind Gusts Speed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weather_station_id",
+          "date"
+        ],
+        "title": "WeatherDayResponse",
+        "example": {
+          "date": "2026-04-15",
+          "weather_station_id": "GENT_HOG",
+          "weather_station_name": "Gent",
+          "wind_gusts_speed": 11.7,
+          "wind_speed_avg_10m": 4.2
+        }
+      },
+      "WeatherRangeResponse": {
+        "properties": {
+          "weather_station_id": {
+            "type": "string",
+            "title": "Weather Station Id"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/WeatherRangeRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weather_station_id",
+          "from_date",
+          "to_date",
+          "rows"
+        ],
+        "title": "WeatherRangeResponse"
+      },
+      "WeatherRangeRow": {
+        "properties": {
+          "weather_station_id": {
+            "type": "string",
+            "title": "Weather Station Id"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "temp_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp Avg"
+          },
+          "temp_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp Min"
+          },
+          "temp_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp Max"
+          },
+          "wind_speed_avg_10m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wind Speed Avg 10M"
+          },
+          "wind_gusts_speed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wind Gusts Speed"
+          },
+          "precip_quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precip Quantity"
+          },
+          "humidity_rel_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Humidity Rel Avg"
+          },
+          "pressure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pressure"
+          },
+          "sun_duration": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sun Duration"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weather_station_id",
+          "date"
+        ],
+        "title": "WeatherRangeRow"
+      },
+      "WeatherStation": {
+        "properties": {
+          "weather_station_id": {
+            "type": "string",
+            "title": "Weather Station Id"
+          },
+          "weather_station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weather Station Name"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "altitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Altitude"
+          },
+          "municipality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Municipality"
+          },
+          "province": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Province"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weather_station_id"
+        ],
+        "title": "WeatherStation"
+      }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "type": "apiKey",
+        "description": "API key vereist voor beschermde operaties (zoals POST /dwh/refresh).",
+        "in": "header",
+        "name": "X-API-Key"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "counting-points",
+      "description": "Fietstelpalen — Stad Gent."
+    },
+    {
+      "name": "weather-stations",
+      "description": "Weerstations & meteo data."
+    },
+    {
+      "name": "bluebike-stations",
+      "description": "Blue Bike beschikbaarheid."
+    },
+    {
+      "name": "nmbs-stations",
+      "description": "NMBS-aankomsten (bonus)."
+    },
+    {
+      "name": "dwh",
+      "description": "Data Warehouse beheer."
+    },
+    {
+      "name": "meta",
+      "description": "Health, metrics."
+    }
+  ]
+}

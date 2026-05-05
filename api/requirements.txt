@@ -1,0 +1,25 @@
+# Web framework
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+
+# Validation / settings
+pydantic==2.10.4
+pydantic-settings==2.7.0
+
+# Database
+SQLAlchemy==2.0.36
+pyodbc==5.2.0
+
+# .env support
+python-dotenv==1.0.1
+
+# Testing
+pytest==8.3.4
+httpx==0.28.1
+
+# ETL deps (zodat /dwh/refresh werkt) — gespiegeld vanuit project root
+pandas==2.2.3
+requests==2.32.3
+openpyxl==3.1.5
+xlrd==2.0.1
+pyprojroot==0.3.0

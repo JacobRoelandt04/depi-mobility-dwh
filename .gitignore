@@ -9,3 +9,15 @@
 !TrainCache.json
 # Logs
 logs/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# API local
+api/.env
+api/logs/
+api/.venv/
