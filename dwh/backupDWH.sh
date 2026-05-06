@@ -2,7 +2,7 @@
 
 # Instellingen
 CONTAINER_NAME="sqlserver-db"
-BACKUP_DIR_ON_HOST="/home/user/repository/backups"
+BACKUP_DIR_ON_HOST="/home/user/repository/dwh/backups"
 BACKUP_PATH_IN_CONTAINER="/var/opt/mssql/backup"
 DATE=$(date +%Y%m%d_%H%M%S)
 
