@@ -1,7 +1,3 @@
-  sqlcmd -S localhost -U su -P "$DB_PASS" -d DWH -i dwh/stored_procedures.sql                                                                                                                                                                                       
-  docker build -t depi-api -f api/Dockerfile .                                                                                                                                                                                                                      
-  docker run -d --restart unless-stopped --env-file api/.env -p 8000:8000 -v "$(pwd)/logs:/srv/logs" --name depi-api depi-api
-
 ## API
 
   API opereert via een docker container met eigen environment
@@ -76,3 +72,19 @@ curl -X POST http://localhost:8000/dwh/refresh
 ```bash
 curl -X POST -H "X-API-Key: <api-key>" http://localhost:8000/dwh/refresh
 ```
+
+### 7 - handige commands
+
+  logs docker API container volgen
+
+```bash
+docker logs -f depi-api
+```
+
+  container stoppen en verwijderen (voor redeploy)
+
+```bash
+docker stop depi-api && docker rm depi-api
+```
+
+  rebuilden na aa
