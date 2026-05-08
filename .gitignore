@@ -1,15 +1,32 @@
+# Environment
 .env
+.env.*
+!.env.example
+
+# Editor / IDE
 .vscode
 
-*.csv
-*.json
+# Secrets / credentials
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*credentials*.json
+*client_secret*.json
+*token*.json
+*secret*.json
+
+# Data files
+data/**/*.csv
+data/**/*.json
 *.db
 *.bak
-
 
 !Aantallen_per_Entiteit.csv
 !DimLocation.csv
 !TrainCache.json
+
 # Logs
 logs/
 
@@ -19,8 +36,3 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
-
-# API local
-api/.env
-api/logs/
-api/.venv/
