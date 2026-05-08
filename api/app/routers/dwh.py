@@ -38,8 +38,10 @@ def _project_root() -> Path:
 
 def _import_etl():
     """
-    Laat `dwh/etl/main.py` laden met de juiste sys.path zodat zijn
-    sibling-imports (db_config, util, etl_*) blijven werken.
+    Laat `dwh/etl/main.py` laden met de juiste sys.path én cwd zodat
+    sibling-imports (db_config, util, etl_*) blijven werken én
+    `pyprojroot.here()` de project root correct resolved naar /srv
+    (en niet naar /srv/api waar requirements.txt als marker fungeert).
     """
     etl_dir = _project_root() / "dwh" / "etl"
     if not etl_dir.exists():
@@ -51,10 +53,17 @@ def _import_etl():
     if str(etl_dir) not in sys.path:
         sys.path.insert(0, str(etl_dir))
 
-    # Forceer een fresh import zodat path/state telkens correct is
-    if "main" in sys.modules:
-        importlib.reload(sys.modules["main"])
-    return importlib.import_module("main")
+    # CRUCIAAL: chdir vóór de import zodat pyprojroot.here()
+    # vanuit etl/ omhoog wandelt (etl -> dwh -> /srv) en de .here
+    # marker pakt i.p.v. requirements.txt in /srv/api.
+    prev = os.getcwd()
+    os.chdir(etl_dir)
+    try:
+        if "main" in sys.modules:
+            importlib.reload(sys.modules["main"])
+        return importlib.import_module("main")
+    finally:
+        os.chdir(prev)
 
 
 def _acquire_lock(lock_path: Path) -> int:
