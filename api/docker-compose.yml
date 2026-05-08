@@ -1,0 +1,43 @@
+# Docker Compose voor de DEPI Web API.
+#
+# Build context = project root (een niveau hoger dan deze file) omdat
+# de Dockerfile zowel api/ als dwh/ kopieert.
+#
+# Gebruik (vanuit api/):
+#   docker compose up -d --build           # bouwen + starten
+#   docker compose logs -f api             # live logs van de container
+#   docker compose down                    # stoppen + verwijderen
+#   docker compose restart api             # snelle restart na .env-wijziging
+#
+# Vanuit project root kan ook:
+#   docker compose -f api/docker-compose.yml up -d --build
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: api/Dockerfile
+    image: depi-api
+    container_name: depi-api
+    restart: unless-stopped
+
+    # Host networking zodat DB_HOST=localhost in api/.env de SQL Server op
+    # de VM bereikt zonder bridge-magie. Publiceert ook poort 8000 direct
+    # op de host — geen `ports:` nodig.
+    network_mode: host
+
+    env_file:
+      - .env
+
+    volumes:
+      # Logs en data persisteren én delen met de host (scrapers schrijven
+      # naar ../data, ETL leest ze hier).
+      - ../logs:/srv/logs
+      - ../data:/srv/data
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health',timeout=3).status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3

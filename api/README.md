@@ -41,22 +41,39 @@ Surf naar [http://localhost:8000/docs](http://localhost:8000/docs) voor de
 interactieve Swagger UI of [http://localhost:8000/redoc](http://localhost:8000/redoc)
 voor ReDoc.
 
-### Met Docker
+### Met Docker Compose (aangeraden)
 
-Vanuit de **project root** (`DEPI/repository`):
+Vanuit de `api/` map:
 
 ```bash
-docker build -t depi-api -f api/Dockerfile .
-docker run --rm \
-    --env-file api/.env \
-    -p 8000:8000 \
-    -v "$(pwd)/logs:/srv/logs" \
-    --name depi-api \
-    depi-api
+cp .env.example .env             # vul DB_PASS en API_KEY aan
+docker compose up -d --build     # bouwen + starten in achtergrond
+docker compose logs -f api       # live logs
+docker compose ps                # status
+docker compose down              # stoppen + verwijderen
+```
+
+Of vanuit de project root:
+
+```bash
+docker compose -f api/docker-compose.yml up -d --build
 ```
 
 > De ODBC driver (`msodbcsql18`) wordt in de image geïnstalleerd; je hoeft
 > dus niets op de host te installeren.
+
+### Met losse `docker run`
+
+Als je geen Compose hebt, vanuit de **project root**:
+
+```bash
+docker build -t depi-api -f api/Dockerfile .
+docker run -d --name depi-api --restart unless-stopped --network host \
+    --env-file api/.env \
+    -v "$(pwd)/logs:/srv/logs" \
+    -v "$(pwd)/data:/srv/data" \
+    depi-api
+```
 
 ---
 
@@ -264,7 +281,7 @@ api/
 │   ├── main.py                  # FastAPI app factory
 │   ├── core/
 │   │   ├── config.py            # Settings via pydantic-settings
-│   │   ├── db.py                # Engine, get_connection, call_sp helper
+│   │   ├── db.py                # Engine, get_db, call_sp helper
 │   │   ├── auth.py              # X-API-Key dependency
 │   │   ├── errors.py            # Centrale fout-envelopen
 │   │   ├── logging.py           # File-based log setup (3 categorieën, rotatie)
@@ -282,8 +299,10 @@ api/
 │   └── DEPI_API.postman_collection.json
 ├── scripts/
 │   └── dump_openapi.py
+├── docker-compose.yml           # Compose service definitie
 ├── Dockerfile
 ├── .dockerignore
+├── .env.example
 ├── requirements.txt
 ├── openapi.json                 # gegenereerde snapshot
 └── README.md
@@ -295,25 +314,28 @@ api/
 
 1. SSH naar de Ubuntu VM en zorg dat MS SQL Server bereikbaar is.
 2. `git pull` op de repository.
-3. Vul `api/.env` in met productie-credentials.
-4. Pas de stored procedures eerst toe:
+3. Vul `api/.env` in met productie-credentials (`cp api/.env.example api/.env`).
+4. Pas de stored procedures eerst toe (zelf-signed cert → `-C`):
 
    ```bash
-   sqlcmd -S localhost -U sa -P "$DB_PASS" -d DWH -i dwh/stored_procedures.sql
+   sqlcmd -S localhost -U sa -P "$DB_PASS" -d DWH -C -i dwh/stored_procedures.sql
    ```
-5. Bouw + start de container:
+5. Bouw + start de container via Compose:
 
    ```bash
-   docker build -t depi-api -f api/Dockerfile .
-   docker run -d \
-       --restart unless-stopped \
-       --env-file api/.env \
-       -p 8000:8000 \
-       -v "$(pwd)/logs:/srv/logs" \
-       --name depi-api depi-api
+   cd api
+   docker compose up -d --build
    ```
-6. Open poort 8000 in `ufw` / firewall.
-7. Verifieer: `curl http://<vm-ip>:8000/health`.
+6. Open zo nodig poort 8000 in `ufw` / firewall (vaak niet vereist als
+   upstream firewall dit afhandelt).
+7. Verifieer: `curl http://localhost:8000/health` (op de VM zelf) of
+   via een SSH-tunnel vanuit je laptop:
+
+   ```bash
+   ssh -L 8000:localhost:8000 -p <poort> <user>@<gateway>
+   # daarna in een tweede laptop-terminal:
+   curl http://localhost:8000/health
+   ```
 
 ---
 
