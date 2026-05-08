@@ -6,13 +6,13 @@
 
   API opereert via een docker container met eigen environment
 
-### 0 - uitvoeren vanuit project root
+### 0 - Uitvoeren vanuit project root
 
 ```bash
 cd ~/repository
 ```
 
-### 1 - stored procedures toepassen
+### 1 - Stored procedures toepassen
 
 ```bash
 sqlcmd -S localhost -U <DB_USER> -P '<DB_PASS>' -d DWH -C -i dwh/stored_procedures.sql
@@ -37,14 +37,42 @@ nano api/.env
 docker build -t depi-api -f api/Dockerfile .
 ```
 
-### 4 - container runnen
+### 4 - Docker container runnen
 
 ```bash
-docker run -d \
-    --name depi-api \
-    --restart unless-stopped \
-    --network host \
-    --env-file api/.env \
-    -v "$(pwd)/logs:/srv/logs" \
-    depi-api
+docker run -d --name depi-api --restart unless-stopped --network host --env-file api/.env -v "$(pwd)/logs:/srv/logs" -v "$(pwd)/data:/srv/data" depi-api
+```
+
+### 5 - Verifieren API
+
+  Kan zowel in ge-ssh'de terminal als in een verse host terminal indien er een ssh tunnel open is in andere terminal
+
+```bash
+curl http://localhost:8000/health
+curl http://localhost:8000/counting-points
+curl http://localhost:8000/counting-points/<geldig-id>/counts?period=day
+```
+
+  ssh tunnel openzetten
+
+```bash
+ssh -L 1433:localhost:1433 -L 8000:localhost:8000 -p <poort> user@vm.example.com
+```
+
+  Swagger API UI in browser
+
+[http://localhost:8000/docs](http://localhost:8000/docs)
+
+### 6 - Protexted endpoint verifieren
+
+  zonder key - mag niet werken
+
+```bash
+curl -X POST http://localhost:8000/dwh/refresh
+```
+
+  met key uit stap 2 - zal werken, duurt wel even
+
+```bash
+curl -X POST -H "X-API-Key: <api-key>" http://localhost:8000/dwh/refresh
 ```
