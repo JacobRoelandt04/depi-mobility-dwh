@@ -116,63 +116,100 @@ def run_dwh_update():
     log_message("DWH update voltooid", "TIJD")
     print_seperator("─", pos="bottom")
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("-q", "--quiet", action="store_true")
+import datetime
+import re
 
-    args = parser.parse_args()
 
-    import datetime
-    import re
+class _TeeLogger:
+    """Stream wrapper die naar terminal én log-file schrijft.
 
+    De ANSI escape codes worden uit de file-output gestript zodat de
+    log leesbaar blijft buiten een terminal.
+    """
+
+    _ANSI = re.compile(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])')
+
+    def __init__(self, terminal, log_file):
+        self.terminal = terminal
+        self.log_file = log_file
+
+    def write(self, obj):
+        if self.terminal:
+            self.terminal.write(obj)
+            self.terminal.flush()
+        if self.log_file:
+            self.log_file.write(self._ANSI.sub('', obj))
+            self.log_file.flush()
+
+    def flush(self):
+        if self.terminal:
+            self.terminal.flush()
+        if self.log_file:
+            self.log_file.flush()
+
+    def __getattr__(self, attr):
+        if self.terminal:
+            return getattr(self.terminal, attr)
+        return getattr(self.log_file, attr)
+
+
+def _setup_etl_logging(quiet: bool = False, keep_latest: int = 5):
+    """Maak log file + tee stdout/stderr.
+
+    Returns (log_file_path, restore_callable). Caller moet `restore` aanroepen
+    na afloop om sys.stdout/stderr te herstellen en de file te sluiten.
+    """
     log_dir = ROOT_DIR / "logs" / "etl"
     log_dir.mkdir(parents=True, exist_ok=True)
 
-    timestamp = datetime.datetime.now().strftime("%d-%m-%Y_%H-%M")
+    timestamp = datetime.datetime.now().strftime("%d-%m-%Y_%H-%M-%S")
     log_file_path = log_dir / f"main_{timestamp}.log"
-
     log_file = open(log_file_path, 'w', encoding='utf-8')
 
-    class Logger:
-        def __init__(self, terminal, log_file):
-            self.terminal = terminal
-            self.log_file = log_file
-            # Regex to strip ANSI escape codes for clean log files
-            self.ansi_escape = re.compile(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])')
+    saved_stdout, saved_stderr = sys.stdout, sys.stderr
+    terminal_out = None if quiet else saved_stdout
+    terminal_err = None if quiet else saved_stderr
 
-        def write(self, obj):
-            if self.terminal:
-                self.terminal.write(obj)
-                self.terminal.flush()
-            if self.log_file:
-                clean_obj = self.ansi_escape.sub('', obj)
-                self.log_file.write(clean_obj)
-                self.log_file.flush()
+    sys.stdout = _TeeLogger(terminal_out, log_file)
+    sys.stderr = _TeeLogger(terminal_err, log_file)
 
-        def flush(self):
-            if self.terminal:
-                self.terminal.flush()
-            if self.log_file:
-                self.log_file.flush()
-
-        def __getattr__(self, attr):
-            if self.terminal:
-                return getattr(self.terminal, attr)
-            return getattr(self.log_file, attr)
-
-    terminal_out = None if args.quiet else sys.stdout
-    terminal_err = None if args.quiet else sys.stderr
-
-    sys.stdout = Logger(terminal_out, log_file)
-    sys.stderr = Logger(terminal_err, log_file)
-
-    # Keep only the 5 latest logs
-    log_files = sorted(log_dir.glob("main_*.log"), key=lambda p: p.stat().st_mtime, reverse=True)
-    for old_log in log_files[5:]:
+    # Prune: hou enkel de meest recente N logs
+    for old in sorted(
+        log_dir.glob("main_*.log"),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )[keep_latest:]:
         try:
-            old_log.unlink()
+            old.unlink()
         except OSError:
             pass
 
-    print_banner("ETL", color=Color.YELLOW, bordered=False)
-    run_dwh_update()
+    def restore():
+        try:
+            sys.stdout = saved_stdout
+            sys.stderr = saved_stderr
+        finally:
+            try:
+                log_file.close()
+            except Exception:
+                pass
+
+    return log_file_path, restore
+
+
+def run_dwh_update_with_logs(quiet: bool = False) -> str:
+    """Public entry: setup logging + run ETL + cleanup. Returns log path."""
+    log_path, restore = _setup_etl_logging(quiet=quiet)
+    try:
+        print_banner("ETL", color=Color.YELLOW, bordered=False)
+        run_dwh_update()
+    finally:
+        restore()
+    return str(log_path)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("-q", "--quiet", action="store_true")
+    args = parser.parse_args()
+    run_dwh_update_with_logs(quiet=args.quiet)

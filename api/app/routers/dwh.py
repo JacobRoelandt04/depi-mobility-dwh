@@ -117,6 +117,7 @@ def refresh_dwh(settings: Settings = Depends(get_settings)) -> DwhRefreshRespons
 
     started_at = dt.datetime.now()
     perf_start = time.perf_counter()
+    log_file_path: str | None = None
     try:
         etl_main = _import_etl()
         # Werkdirectory tijdelijk veranderen naar etl/ — zo werken
@@ -124,7 +125,10 @@ def refresh_dwh(settings: Settings = Depends(get_settings)) -> DwhRefreshRespons
         prev_cwd = os.getcwd()
         os.chdir(_project_root() / "dwh" / "etl")
         try:
-            etl_main.run_dwh_update()
+            # Roept setup + run + teardown van de ETL logging aan, identiek
+            # aan een `python main.py` invocatie. Returnt het pad van het
+            # zojuist geschreven main_<ts>.log bestand.
+            log_file_path = etl_main.run_dwh_update_with_logs(quiet=True)
         finally:
             os.chdir(prev_cwd)
     except Exception as exc:
@@ -133,19 +137,20 @@ def refresh_dwh(settings: Settings = Depends(get_settings)) -> DwhRefreshRespons
             "dwh_refresh_failed",
             f"DWH-update gefaald: {exc}",
             status_code=500,
+            details={"log_file": log_file_path} if log_file_path else None,
         )
     finally:
         _release_lock(fd, lock_path)
 
     finished_at = dt.datetime.now()
     duration_ms = (time.perf_counter() - perf_start) * 1000
-    log.info("DWH refresh voltooid in %.0fms", duration_ms)
+    log.info("DWH refresh voltooid in %.0fms (log=%s)", duration_ms, log_file_path)
 
     return DwhRefreshResponse(
         status="ok",
         started_at=started_at,
         finished_at=finished_at,
         duration_ms=round(duration_ms, 2),
-        log_file=None,
+        log_file=log_file_path,
         message="DWH succesvol geüpdatet.",
     )

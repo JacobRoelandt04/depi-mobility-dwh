@@ -63,7 +63,7 @@ ssh -L 1433:localhost:1433 -L 8000:localhost:8000 -p <poort> user@vm.example.com
 
 [http://localhost:8000/docs](http://localhost:8000/docs)
 
-### 6 - Protexted endpoint verifieren
+### 6 - Protexted endpoint verifieren - refresh (ETL pipeline) als voorbeeld
 
   zonder key - mag niet werken
 
