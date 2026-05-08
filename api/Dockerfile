@@ -35,13 +35,18 @@ RUN pip install --upgrade pip && pip install -r /srv/api/requirements.txt
 
 # --- Project bestanden ---
 # We kopiëren zowel de api-map als de dwh-map: de refresh-endpoint roept
-# de bestaande ETL aan in `dwh/etl/`.
+# de bestaande ETL aan in `dwh/etl/`. De data/ map wordt NIET gekopieerd
+# maar als volume gemount op run-time — zo blijft de image klein en zien
+# we live de output van de scrapers op de host.
 COPY api/   /srv/api/
 COPY dwh/   /srv/dwh/
-COPY data/  /srv/data/
 
-# Logs persisteren via volume mount
-VOLUME ["/srv/logs"]
+# Marker voor pyprojroot.here() zodat de ETL `/srv` als project root vindt
+# (er is geen .git in de container).
+RUN touch /srv/.here
+
+# Logs en data persisteren via volume mount
+VOLUME ["/srv/logs", "/srv/data"]
 
 # Default poort
 EXPOSE 8000

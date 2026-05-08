@@ -1,0 +1,32 @@
+# Python
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/.pytest_cache
+**/.mypy_cache
+**/.coverage
+**/.venv
+**/venv
+**/*.egg-info
+
+# Env
+**/.env
+.git
+.gitignore
+
+# Logs
+**/logs
+
+# Data + notebooks: niet nodig in API image (data wordt op run-time gemount)
+data/
+**/*.ipynb
+**/*.pdf
+
+# Andere onderdelen van het project: niet nodig voor de API
+powerbi/
+machine-learning/
+pandas/
+sterschema/
+discord-bot/
+scrape/
+tests/

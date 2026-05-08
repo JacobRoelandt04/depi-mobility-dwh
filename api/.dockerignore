@@ -11,3 +11,14 @@
 .git
 .gitignore
 **/*.egg-info
+
+# Data en notebooks: niet nodig in image (groot, en data wordt gemount)
+data/
+**/*.ipynb
+**/*.pdf
+powerbi/
+machine-learning/
+pandas/
+sterschema/
+discord-bot/
+scrape/
