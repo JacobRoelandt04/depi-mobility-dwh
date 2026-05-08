@@ -2,7 +2,10 @@
 .vscode
 
 *.csv
+*.json
 *.db
+*.bak
+
 
 !Aantallen_per_Entiteit.csv
 !DimLocation.csv
