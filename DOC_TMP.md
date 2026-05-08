@@ -27,19 +27,15 @@ cp api/.env.example api/.env
 nano api/.env
 ```
 
-### 3 - Docker image builden
+### 3 - Docker image builden en container runnen via compose
 
 ```bash
-docker build -t depi-api -f api/Dockerfile .
+cd api
+docker compose up -d --build
+cd ..
 ```
 
-### 4 - Docker container runnen
-
-```bash
-docker run -d --name depi-api --restart unless-stopped --network host --env-file api/.env -v "$(pwd)/logs:/srv/logs" -v "$(pwd)/data:/srv/data" depi-api
-```
-
-### 5 - Verifieren API
+### 4 - Verifieren API
 
   Kan zowel in ge-ssh'de terminal als in een verse host terminal indien er een ssh tunnel open is in andere terminal
 
@@ -59,7 +55,7 @@ ssh -L 1433:localhost:1433 -L 8000:localhost:8000 -p <poort> user@vm.example.com
 
 [http://localhost:8000/docs](http://localhost:8000/docs)
 
-### 6 - Protexted endpoint verifieren - refresh (ETL pipeline) als voorbeeld
+### 5 - Protexted endpoint verifieren - refresh (ETL pipeline) als voorbeeld
 
   zonder key - mag niet werken
 
@@ -73,16 +69,13 @@ curl -X POST http://localhost:8000/dwh/refresh
 curl -X POST -H "X-API-Key: <api-key>" http://localhost:8000/dwh/refresh
 ```
 
-### 7 - handige commandos
-
-  logs docker API container volgen
+### 6 - handige commandos
 
 ```bash
-docker logs -f depi-api
-```
-
-  access logs volgen
-
-```bash
-tail -f logs/api/access_*.log
+cd api
+docker compose ps                 # status
+docker compose logs -f api        # tail logs
+docker compose restart api        # quick restart after .env change
+docker compose down               # stop + remove
+docker compose up -d --build      # rebuild + redeploy after code change
 ```
