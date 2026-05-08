@@ -16,7 +16,7 @@ sqlcmd -S localhost -U <DB_USER> -P '<DB_PASS>' -d DWH -C -i dwh/stored_procedur
 
 ### 2 - env file voor API
 
-  api key genereren
+  api key genereren - aan te passen in .env
 
 ```bash
 python3 -c "import secrets; print(secrets.token_urlsafe(32))"
@@ -73,7 +73,7 @@ curl -X POST http://localhost:8000/dwh/refresh
 curl -X POST -H "X-API-Key: <api-key>" http://localhost:8000/dwh/refresh
 ```
 
-### 7 - handige commands
+### 7 - handige commandos
 
   logs docker API container volgen
 
@@ -81,10 +81,8 @@ curl -X POST -H "X-API-Key: <api-key>" http://localhost:8000/dwh/refresh
 docker logs -f depi-api
 ```
 
-  container stoppen en verwijderen (voor redeploy)
+  access logs volgen
 
 ```bash
-docker stop depi-api && docker rm depi-api
+tail -f logs/api/access_*.log
 ```
-
-  rebuilden na aa
