@@ -129,8 +129,24 @@ CREATE TABLE DimEmployee (
     EmployeeID VARCHAR(50),
     DepartementKey INT FOREIGN KEY REFERENCES DimDepartment(DepartmentKey),
     [Main Campus] VARCHAR(255),
-    LocationKey BIGINT FOREIGN KEY REFERENCES DimLocation(LocationKey)
+    LocationKey BIGINT FOREIGN KEY REFERENCES DimLocation(LocationKey),
+    -- SCD Type 2 op DepartementKey (Main Campus + LocationKey blijven Type 1, in-place update)
+    ValidFrom DATETIME2 NOT NULL CONSTRAINT DF_DimEmployee_ValidFrom DEFAULT ('1900-01-01'),
+    ValidTo   DATETIME2 NULL,
+    IsCurrent BIT NOT NULL CONSTRAINT DF_DimEmployee_IsCurrent DEFAULT (1)
 );
+GO
+
+-- Eén "current" rij per EmployeeID — voorkomt dubbele actieve versies
+CREATE UNIQUE INDEX UX_DimEmployee_EmployeeID_Current
+    ON DimEmployee(EmployeeID)
+    WHERE IsCurrent = 1;
+GO
+
+-- Snel rij-versie ophalen voor een fact-datum (dekkingsindex op EmployeeID + range)
+CREATE INDEX IX_DimEmployee_EmployeeID_Validity
+    ON DimEmployee(EmployeeID, ValidFrom, ValidTo)
+    INCLUDE (EmployeeKey, DepartementKey);
 
 CREATE TABLE DimStudent (
     studentKey INT IDENTITY(1,1) PRIMARY KEY,
