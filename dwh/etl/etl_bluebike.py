@@ -61,15 +61,32 @@ def load_fact_bluebike(csv_path: str, engine):
     try:
         log_message("Geldige stations verifiëren in DWH...", "INFO", tabs=1)
         df_stations_in_db = pd.read_sql("SELECT BlueBikeStationKey FROM DimBlueBikeStation", engine)
-        
-        df = df.merge(df_stations_in_db, on='BlueBikeStationKey', how='inner')
 
-        log_message("Bestaande entries in DWH opzoeken...", "INFO", tabs=1)
-        df_existing = pd.read_sql("SELECT BlueBikeStationKey, DateKey, TimeKey FROM FactBlueBikeAvailability", engine)
-        
-        df_merged = df.merge(df_existing, on=['BlueBikeStationKey', 'DateKey', 'TimeKey'], how='left', indicator=True)
-        df_new = df_merged[df_merged['_merge'] == 'left_only'].drop(columns=['_merge'])
-        
+        df = df.merge(df_stations_in_db, on='BlueBikeStationKey', how='inner')
+        del df_stations_in_db
+
+        if df.empty:
+            log_message("Geen geldige rijen na station-filter", "INFO", tabs=1)
+            df_new = df
+        else:
+            # Scope dedup-read op DateKey-range van inkomende CSV om RAM-piek te vermijden.
+            # Zonder filter werd de volledige FactBlueBikeAvailability (~2.36M rijen) ingeladen,
+            # wat eerder OOM-kills veroorzaakte op de productie-VM.
+            min_dk = int(df['DateKey'].min())
+            max_dk = int(df['DateKey'].max())
+            log_message(f"Bestaande entries opzoeken (DateKey {min_dk}..{max_dk})...", "INFO", tabs=1)
+            df_existing = pd.read_sql(
+                "SELECT BlueBikeStationKey, DateKey, TimeKey "
+                "FROM FactBlueBikeAvailability "
+                f"WHERE DateKey BETWEEN {min_dk} AND {max_dk}",
+                engine,
+            )
+
+            df_merged = df.merge(df_existing, on=['BlueBikeStationKey', 'DateKey', 'TimeKey'], how='left', indicator=True)
+            del df_existing
+            df_new = df_merged[df_merged['_merge'] == 'left_only'].drop(columns=['_merge'])
+            del df_merged
+
     except Exception as e:
         log_message(f"Bestaande entries ophalen mislukt: {e}", "FOUT", tabs=1)
         df_new = df
