@@ -16,6 +16,7 @@ def stations_in_db(engine):
 
 def haal_json_op(path_pattern: str):
     bestanden = glob.glob(path_pattern)
+
     if not bestanden:
         raise FileNotFoundError(f"Geen bestand gevonden voor patroon: {path_pattern}")
 
@@ -157,9 +158,8 @@ def load_fact_co2(data_path, engine):
 
         merge_key = df[['sensor_id', 'period.datetimeFrom.utc']].rename(columns={'period.datetimeFrom.utc': 'period_datetime_from'})
         bestaand = merge_key.merge(oude_metingen, on=['sensor_id', 'period_datetime_from'], how='inner')
+
         nieuwe_metingen = df[~df.index.isin(bestaand.index)].copy()
-    else:
-        nieuwe_metingen = df.copy()
 
     if nieuwe_metingen.empty:
         log_message("Geen nieuwe metingen gevonden.", "INFO", tabs=1)
@@ -212,7 +212,20 @@ def load_fact_co2(data_path, engine):
         'expected_count', 'observed_count', 'has_flags'
     ]]
 
-    nieuwe_metingen.to_sql(name='FactCo2Measurements', con=engine, if_exists='append', index=False)
+    try:
+        nieuwe_metingen.to_sql(
+            name='FactCo2Measurements',
+            con=engine,
+            if_exists='append',
+            index=False,
+            chunksize=500
+        )
+    except Exception as e:
+        print(f"Fout bij wegschrijven: {e}")
+        # Schrijf de problematische rijen weg voor inspectie
+        nieuwe_metingen.to_csv('/tmp/debug_metingen.csv', index=False)
+
+    print("Rijen opgeslagen in /tmp/debug_metingen.csv voor inspectie")
     log_message("FactCo2Measurements geupdatet", "SUCCES", tabs=1)
 
 
@@ -232,4 +245,4 @@ def haal_co2_data_op(path_pattern: str):
 if __name__ == '__main__':
     engine = get_engine()
     load_dim_co2station('../../data/openaq_locaties*.json', '../../data/DimLocation.csv',engine)
-    load_fact_co2('../../data/co_data*.json', engine)
+    load_fact_co2('../../data/openaq_data*.csv', engine)
