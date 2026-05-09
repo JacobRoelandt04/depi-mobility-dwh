@@ -175,6 +175,31 @@ CREATE TABLE DimCountingPoint (
     LocationKey BIGINT FOREIGN KEY REFERENCES DimLocation(LocationKey)
 );
 
+CREATE TABLE DimCo2Stations (
+    station_id       INT PRIMARY KEY,
+    name             NVARCHAR(255),
+    is_mobile        BIT,
+    is_monitor       BIT,
+    LocationKey      BIGINT,
+
+    -- Eigendom & Provider
+    owner_id         INT,
+    owner_name       NVARCHAR(255),
+    provider_id      INT,
+    provider_name    NVARCHAR(255),
+
+    -- Technische details
+    instruments      NVARCHAR(MAX),
+    sensors          NVARCHAR(MAX),
+    licenses         NVARCHAR(MAX),
+
+    last_seen        DATETIME2 DEFAULT GETDATE(),
+    is_active        BIT DEFAULT 1,
+
+    CONSTRAINT FK_Station_Location FOREIGN KEY (LocationKey) 
+        REFERENCES DimLocation(LocationKey)
+);
+
 -- ==========================================
 -- FEITENTABELLEN
 -- ==========================================
@@ -255,4 +280,34 @@ CREATE TABLE FactNMBSArrivals (
     ArrivalCount INT,
     PRIMARY KEY (NMBSStationKey, DateKey, TimeKey)
 );
+CREATE TABLE FactCo2Measurements (
+    measurement_id          BIGINT IDENTITY(1,1) PRIMARY KEY,
+    sensor_id               INT NOT NULL,
+    station_id              INT,
+
+    -- Waarden
+    value                   FLOAT,
+    parameter_name          NVARCHAR(100),
+    parameter_units         NVARCHAR(100),
+
+    -- Tijd
+    period_datetime_from    DATETIME2,
+    period_datetime_to      DATETIME2,
+
+    -- Kwaliteit
+    coverage_percent        FLOAT,
+    expected_count          INT,
+    observed_count          INT,
+    has_flags               BIT,
+
+    -- Statistieken
+    summary_min             FLOAT,
+    summary_max             FLOAT,
+    summary_avg             FLOAT,
+    summary_median          FLOAT,
+
+    CONSTRAINT FK_Measurement_Station FOREIGN KEY (station_id)
+        REFERENCES dimCo2Stations(station_id)
+);
+
 GO
