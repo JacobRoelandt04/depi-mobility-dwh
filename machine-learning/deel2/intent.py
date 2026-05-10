@@ -37,7 +37,7 @@ def bepaal_intentie(tekst: str) -> dict:
     response = client.chat.completions.create(
         model="llama-3.1-8b-instant",
         messages=[{"role": "user", "content": prompt}],
-        temperature=0
+        temperature=0 #consistent mogelijk
     )
 
     resultaat = response.choices[0].message.content.strip()

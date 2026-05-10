@@ -17,10 +17,10 @@ from bluebike_forecaster_class import BlueBikeForecaster #classe van analyse blu
 
 
 #state
-if "intentie" not in st.session_state:
-    st.session_state.intentie = None
+if "intentie" not in st.session_state:  #streamlit herlaad volledige pagina bij elk interractie (knop klik enzo) dus dan alle vars gereset
+    st.session_state.intentie = None  #session_state ==> geheugen dat streamlit bijhoudt tussen herladingen (eerste keer op NONE  want intentie bestaat niet)
 if "tekst" not in st.session_state:
-    st.session_state.tekst = ""
+    st.session_state.tekst = ""  #zelfde voor tekst eerste keer lege string
 
 
 
@@ -28,33 +28,33 @@ if "tekst" not in st.session_state:
 def beste_match(locatie: str, opties: list) -> int:
     """Zoekt de beste match voor een locatienaam."""
     if not locatie:
-        return 0
+        return 0  #geen locatie geef eerste optie terug
     
     # Eerst exacte match proberen (hoofdletterongevoelig)
     locatie_lower = locatie.lower()
     for i, optie in enumerate(opties):
-        if locatie_lower == optie.lower():
+        if locatie_lower == optie.lower():  #vergelijkt alles in kleine letters
             return i
     
     # Dan fuzzy match
-    matches = get_close_matches(locatie.lower(), 
+    matches = get_close_matches(locatie.lower(),  #vergelijkt hoe gelijkaardig de strings zijn
                                 [o.lower() for o in opties], 
-                                n=1, cutoff=0.3)  # cutoff laag = toleranter
+                                n=1, cutoff=0.3)  # cutoff laag = toleranter  #30% is al genoeg (laag voor tekens enzo)
     if matches:
-        return [o.lower() for o in opties].index(matches[0])
+        return [o.lower() for o in opties].index(matches[0])    #vooral voor: "kruisem lange aststraat" → matcht met "kruisem - lange aststraat"
     
     # Dan gedeeltelijke match (woorden vergelijken)
     woorden = set(locatie_lower.split())
     beste_score = 0
     beste_index = 0
-    for i, optie in enumerate(opties):
+    for i, optie in enumerate(opties): #enumerate geeft ook zo de index die getallen (weet index en waarde)
         optie_woorden = set(optie.lower().split())
         score = len(woorden & optie_woorden)  # gemeenschappelijke woorden
         if score > beste_score:
             beste_score = score
             beste_index = i
     
-    return beste_index
+    return beste_index  #splitst beide strigns in losse woorden en tel hvl overlappen
 
 
 

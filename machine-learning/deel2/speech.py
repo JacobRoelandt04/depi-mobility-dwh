@@ -9,7 +9,7 @@ def luister() -> str:
     with sr.Microphone() as source:
         print("Spreek nu ...")
         recognizer.adjust_for_ambient_noise(source, duration= 1)
-        audio = recognizer.listen(source, timeout=10, phrase_time_limit=20)
+        audio = recognizer.listen(source, timeout=10, phrase_time_limit=20) #20 sec luisteren normaal, hoelang wacht voor geluid (timeout)
 
     try:
         transcript = recognizer.recognize_google(audio, language="nl-NL")
