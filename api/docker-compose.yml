@@ -29,7 +29,12 @@ services:
     env_file:
       - .env
 
+    environment:
+      TZ: Europe/Brussels
+
     volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       # Logs en data persisteren én delen met de host (scrapers schrijven
       # naar ../data, ETL leest ze hier).
       - ../logs:/srv/logs
