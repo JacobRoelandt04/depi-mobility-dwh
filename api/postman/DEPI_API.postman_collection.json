@@ -211,6 +211,44 @@
       ]
     },
     {
+      "name": "CO2 / Luchtkwaliteit",
+      "item": [
+        {
+          "name": "GET /co2-stations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/co2-stations"
+          }
+        },
+        {
+          "name": "GET /co2-stations/{id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/co2-stations/{{co2_station_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["co2-stations", "{{co2_station_id}}"]
+            }
+          }
+        },
+        {
+          "name": "GET /co2-stations/{id}/measurements?date=...",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/co2-stations/{{co2_station_id}}/measurements?date=2026-01-01",
+              "host": ["{{base_url}}"],
+              "path": ["co2-stations", "{{co2_station_id}}", "measurements"],
+              "query": [{ "key": "date", "value": "2026-01-01" }]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "DWH",
       "item": [
         {
@@ -239,6 +277,7 @@
     { "key": "api_key",             "value": "change-me" },
     { "key": "counting_point_id",   "value": "GTL2" },
     { "key": "weather_station_id",  "value": "GENT" },
-    { "key": "nmbs_station_key",    "value": "1" }
+    { "key": "nmbs_station_key",    "value": "1" },
+    { "key": "co2_station_id",      "value": "3126" }
   ]
 }

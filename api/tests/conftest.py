@@ -32,6 +32,7 @@ _ROUTER_MODULES = [
     "app.routers.weather",
     "app.routers.bluebike",
     "app.routers.nmbs",
+    "app.routers.co2_stations",
     "app.routers.meta",
 ]
 

@@ -5,10 +5,10 @@
     "description": "REST API voor het Data Engineering Project I — DEPI 2025-2026.\n\nOntsluit de data uit het MS SQL DWH (fietstellingen, weer, Blue Bike, NMBS) via stored procedures. Beveiligde endpoints vereisen een `X-API-Key` header.\n\nVoor interactieve documentatie: zie /docs (Swagger) of /redoc.",
     "contact": {
       "name": "Jacob Roelandt, lid1, lid2",
-      "url": "https://github.com/HoGentTIN/data-engineering-project-i-2025-2026-dep-g07"
+      "url": "https://github.com/JacobRoelandt04/DEPI"
     },
     "license": {
-      "name": "Licence - Educational use",
+      "name": "Educational use",
       "url": "https://example.com/"
     },
     "version": "1.0.0"
@@ -517,6 +517,125 @@
         }
       }
     },
+    "/co2-stations": {
+      "get": {
+        "tags": [
+          "co2-stations"
+        ],
+        "summary": "Lijst alle CO2 / luchtkwaliteit-stations op",
+        "operationId": "list_stations_co2_stations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Co2Station"
+                  },
+                  "type": "array",
+                  "title": "Response List Stations Co2 Stations Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/co2-stations/{station_id}": {
+      "get": {
+        "tags": [
+          "co2-stations"
+        ],
+        "summary": "Details van één station incl. sensoren",
+        "operationId": "get_station_detail_co2_stations__station_id__get",
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Station Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Co2StationDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/co2-stations/{station_id}/measurements": {
+      "get": {
+        "tags": [
+          "co2-stations"
+        ],
+        "summary": "Aggregaten per sensor voor een station op een dag",
+        "operationId": "get_measurements_by_day_co2_stations__station_id__measurements_get",
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Station Id"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Dag waarvoor we metingen willen.",
+              "title": "Date"
+            },
+            "description": "Dag waarvoor we metingen willen."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Co2MeasurementsByDayResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Station niet gevonden."
+          },
+          "422": {
+            "description": "Datum in toekomst of ongeldige invoer."
+          }
+        }
+      }
+    },
     "/dwh/refresh": {
       "post": {
         "tags": [
@@ -827,6 +946,413 @@
           "bluebike_station_key"
         ],
         "title": "BlueBikeStation"
+      },
+      "Co2MeasurementRow": {
+        "properties": {
+          "sensor_id": {
+            "type": "integer",
+            "title": "Sensor Id"
+          },
+          "parameter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameter Name"
+          },
+          "parameter_units": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameter Units"
+          },
+          "parameter_display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameter Display Name"
+          },
+          "avg_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Value"
+          },
+          "min_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Value"
+          },
+          "max_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Value"
+          },
+          "total_observations": {
+            "type": "integer",
+            "title": "Total Observations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sensor_id",
+          "total_observations"
+        ],
+        "title": "Co2MeasurementRow"
+      },
+      "Co2MeasurementsByDayResponse": {
+        "properties": {
+          "station_id": {
+            "type": "integer",
+            "title": "Station Id"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "measurements": {
+            "items": {
+              "$ref": "#/components/schemas/Co2MeasurementRow"
+            },
+            "type": "array",
+            "title": "Measurements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "date",
+          "measurements"
+        ],
+        "title": "Co2MeasurementsByDayResponse",
+        "example": {
+          "date": "2026-01-01",
+          "measurements": [
+            {
+              "avg_value": 27.0,
+              "max_value": 33.5,
+              "min_value": 20.5,
+              "parameter_display_name": "O₃ mass",
+              "parameter_name": "o3",
+              "parameter_units": "µg/m³",
+              "sensor_id": 12446,
+              "total_observations": 24
+            }
+          ],
+          "station_id": 3126
+        }
+      },
+      "Co2Sensor": {
+        "properties": {
+          "sensor_id": {
+            "type": "integer",
+            "title": "Sensor Id"
+          },
+          "parameter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameter Name"
+          },
+          "parameter_units": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameter Units"
+          },
+          "parameter_display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameter Display Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sensor_id"
+        ],
+        "title": "Co2Sensor"
+      },
+      "Co2Station": {
+        "properties": {
+          "station_id": {
+            "type": "integer",
+            "title": "Station Id"
+          },
+          "station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Name"
+          },
+          "is_mobile": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Mobile"
+          },
+          "is_monitor": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Monitor"
+          },
+          "owner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Name"
+          },
+          "provider_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Name"
+          },
+          "last_seen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "municipality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Municipality"
+          },
+          "province": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Province"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id"
+        ],
+        "title": "Co2Station"
+      },
+      "Co2StationDetail": {
+        "properties": {
+          "station_id": {
+            "type": "integer",
+            "title": "Station Id"
+          },
+          "station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Name"
+          },
+          "is_mobile": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Mobile"
+          },
+          "is_monitor": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Monitor"
+          },
+          "owner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Name"
+          },
+          "provider_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Name"
+          },
+          "last_seen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "municipality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Municipality"
+          },
+          "province": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Province"
+          },
+          "sensors": {
+            "items": {
+              "$ref": "#/components/schemas/Co2Sensor"
+            },
+            "type": "array",
+            "title": "Sensors",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id"
+        ],
+        "title": "Co2StationDetail"
       },
       "CountingPoint": {
         "properties": {
@@ -1802,6 +2328,10 @@
     {
       "name": "nmbs-stations",
       "description": "NMBS-aankomsten (bonus)."
+    },
+    {
+      "name": "co2-stations",
+      "description": "Luchtkwaliteit / CO2 metingen."
     },
     {
       "name": "dwh",

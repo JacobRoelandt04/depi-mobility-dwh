@@ -19,7 +19,7 @@ from app.core import metrics as metrics_mod
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
-from app.routers import bluebike, counting_points, dwh, meta, nmbs, weather
+from app.routers import bluebike, co2_stations, counting_points, dwh, meta, nmbs, weather
 
 
 log = logging.getLogger("depi.main")
@@ -66,6 +66,7 @@ def create_app() -> FastAPI:
             {"name": "weather-stations",  "description": "Weerstations & meteo data."},
             {"name": "bluebike-stations", "description": "Blue Bike beschikbaarheid."},
             {"name": "nmbs-stations",     "description": "NMBS-aankomsten (bonus)."},
+            {"name": "co2-stations",      "description": "Luchtkwaliteit / CO2 metingen."},
             {"name": "dwh",               "description": "Data Warehouse beheer."},
             {"name": "meta",              "description": "Health, metrics."},
         ],
@@ -92,6 +93,7 @@ def create_app() -> FastAPI:
     app.include_router(weather.router)
     app.include_router(bluebike.router)
     app.include_router(nmbs.router)
+    app.include_router(co2_stations.router)
     app.include_router(dwh.router)
 
     return app

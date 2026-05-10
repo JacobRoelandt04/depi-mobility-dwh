@@ -32,6 +32,9 @@ DROP PROCEDURE IF EXISTS usp_ListBlueBikeStations;
 DROP PROCEDURE IF EXISTS usp_ListNMBSStations;
 DROP PROCEDURE IF EXISTS usp_GetNMBSArrivalsByDay;
 DROP PROCEDURE IF EXISTS usp_GetDwhStats;
+DROP PROCEDURE IF EXISTS usp_ListCo2Stations;
+DROP PROCEDURE IF EXISTS usp_GetCo2StationDetail;
+DROP PROCEDURE IF EXISTS usp_GetCo2MeasurementsByDay;
 GO
 
 
@@ -255,6 +258,105 @@ GO
 
 
 -- ============================================================
+-- 6b. usp_ListCo2Stations
+--     Air-quality / CO2 meetstations.
+-- ============================================================
+CREATE PROCEDURE usp_ListCo2Stations
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        S.station_id              AS station_id,
+        S.name                    AS station_name,
+        S.is_mobile               AS is_mobile,
+        S.is_monitor              AS is_monitor,
+        S.owner_name              AS owner_name,
+        S.provider_name           AS provider_name,
+        S.last_seen               AS last_seen,
+        S.is_active               AS is_active,
+        L.Municipality            AS municipality,
+        L.Province                AS province
+    FROM DimCo2Stations S
+    LEFT JOIN DimLocation L ON L.LocationKey = S.LocationKey
+    ORDER BY S.name;
+END;
+GO
+
+
+-- ============================================================
+-- 6c. usp_GetCo2StationDetail
+--     Volledige station record incl. raw sensors-JSON. De API
+--     parseert die JSON tot een gestructureerde sensor-lijst.
+-- ============================================================
+CREATE PROCEDURE usp_GetCo2StationDetail
+    @station_id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        S.station_id              AS station_id,
+        S.name                    AS station_name,
+        S.is_mobile               AS is_mobile,
+        S.is_monitor              AS is_monitor,
+        S.owner_name              AS owner_name,
+        S.provider_name           AS provider_name,
+        S.last_seen               AS last_seen,
+        S.is_active               AS is_active,
+        S.sensors                 AS sensors_json,
+        L.Municipality            AS municipality,
+        L.Province                AS province
+    FROM DimCo2Stations S
+    LEFT JOIN DimLocation L ON L.LocationKey = S.LocationKey
+    WHERE S.station_id = @station_id;
+END;
+GO
+
+
+-- ============================================================
+-- 6d. usp_GetCo2MeasurementsByDay
+--     Aggregaten per sensor voor een station op één dag, joined
+--     met parameter-metadata uit de sensors-JSON van het station.
+-- ============================================================
+CREATE PROCEDURE usp_GetCo2MeasurementsByDay
+    @station_id INT,
+    @date       DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @sensors NVARCHAR(MAX);
+    SELECT @sensors = sensors FROM DimCo2Stations WHERE station_id = @station_id;
+
+    ;WITH parsed AS (
+        SELECT
+            CAST(JSON_VALUE(s.value, '$.id') AS INT)        AS sensor_id,
+            JSON_VALUE(s.value, '$.parameter.name')         AS parameter_name,
+            JSON_VALUE(s.value, '$.parameter.units')        AS parameter_units,
+            JSON_VALUE(s.value, '$.parameter.displayName')  AS parameter_display_name
+        FROM OPENJSON(ISNULL(@sensors, N'[]')) s
+    )
+    SELECT
+        FM.sensor_id                                      AS sensor_id,
+        P.parameter_name                                  AS parameter_name,
+        P.parameter_units                                 AS parameter_units,
+        P.parameter_display_name                          AS parameter_display_name,
+        AVG(FM.summary_avg)                               AS avg_value,
+        MIN(FM.summary_min)                               AS min_value,
+        MAX(FM.summary_max)                               AS max_value,
+        SUM(FM.observed_count)                            AS total_observations
+    FROM FactCo2Measurements FM
+    LEFT JOIN parsed P ON P.sensor_id = FM.sensor_id
+    WHERE FM.station_id = @station_id
+      AND CAST(FM.period_datetime_from AS DATE) = @date
+    GROUP BY FM.sensor_id, P.parameter_name, P.parameter_units, P.parameter_display_name
+    ORDER BY P.parameter_name, FM.sensor_id;
+END;
+GO
+
+
+-- ============================================================
 -- 7. usp_ListCountingPoints
 -- ============================================================
 CREATE PROCEDURE usp_ListCountingPoints
@@ -391,9 +493,11 @@ BEGIN
     UNION ALL SELECT 'DimWeatherStation',     COUNT(*) FROM DimWeatherStation
     UNION ALL SELECT 'DimBlueBikeStation',    COUNT(*) FROM DimBlueBikeStation
     UNION ALL SELECT 'DimNMBSStation',        COUNT(*) FROM DimNMBSStation
+    UNION ALL SELECT 'DimCo2Stations',        COUNT(*) FROM DimCo2Stations
     UNION ALL SELECT 'FactCountings',         COUNT(*) FROM FactCountings
     UNION ALL SELECT 'FactMeteo',             COUNT(*) FROM FactMeteo
     UNION ALL SELECT 'FactBlueBikeAvailability', COUNT(*) FROM FactBlueBikeAvailability
-    UNION ALL SELECT 'FactNMBSArrivals',      COUNT(*) FROM FactNMBSArrivals;
+    UNION ALL SELECT 'FactNMBSArrivals',      COUNT(*) FROM FactNMBSArrivals
+    UNION ALL SELECT 'FactCo2Measurements',   COUNT(*) FROM FactCo2Measurements;
 END;
 GO

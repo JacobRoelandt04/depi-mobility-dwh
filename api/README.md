@@ -113,6 +113,9 @@ Alle waarden worden uit environment variables geladen (en optioneel uit een
 | `GET`   | `/bluebike-stations/availability/extremes`           | Min en max aantal beschikbare fietsen per locatie tijdens de **afgelopen 7 dagen**.                              |
 | `GET`   | `/nmbs-stations`                                     | (bonus) Alle NMBS-stations.                                                                                      |
 | `GET`   | `/nmbs-stations/{key}/arrivals?date=…`               | (bonus) Aantal aankomsten op een dag.                                                                            |
+| `GET`   | `/co2-stations`                                      | Alle luchtkwaliteit / CO2 meetstations.                                                                          |
+| `GET`   | `/co2-stations/{station_id}`                         | Details van één station incl. sensoren (parameters die het meet).                                                |
+| `GET`   | `/co2-stations/{station_id}/measurements?date=…`     | Aggregaten per sensor (avg/min/max + observations) voor een dag.                                                 |
 | `GET`   | `/dwh/stats`                                         | (bonus) Aantal rijen per dim/fact tabel.                                                                         |
 | `POST`  | `/dwh/refresh`                                       | **🔒 vereist `X-API-Key`** — forceert een volledige DWH-update via de bestaande ETL.                              |
 | `GET`   | `/docs`, `/redoc`, `/openapi.json`                   | Auto-gegenereerde documentatie.                                                                                  |
@@ -156,11 +159,14 @@ SQL. Het volledige script staat in
 | `usp_GetWeatherRange`           | `GET /weather-stations/{id}/measurements/range`   |
 | `usp_GetBlueBikeExtremes7Days`  | `GET /bluebike-stations/availability/extremes`    |
 | `usp_GetNMBSArrivalsByDay`      | `GET /nmbs-stations/{key}/arrivals`               |
+| `usp_GetCo2MeasurementsByDay`   | `GET /co2-stations/{id}/measurements`             |
+| `usp_GetCo2StationDetail`       | `GET /co2-stations/{id}`                          |
 | `usp_GetDwhStats`               | `GET /dwh/stats`                                  |
 | `usp_ListCountingPoints`        | `GET /counting-points`                            |
 | `usp_ListWeatherStations`       | `GET /weather-stations`                           |
 | `usp_ListBlueBikeStations`      | `GET /bluebike-stations`                          |
 | `usp_ListNMBSStations`          | `GET /nmbs-stations`                              |
+| `usp_ListCo2Stations`           | `GET /co2-stations`                               |
 
 **Deploy**:
 
