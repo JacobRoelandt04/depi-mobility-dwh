@@ -7,13 +7,15 @@ import pandas as pd
 sys.path.append('../dwh/etl')
 from db_config import get_engine
 from datetime import datetime, timezone
+from dotenv import load_dotenv, find_dotenv
 from dateutil.relativedelta import relativedelta
 
 COUNTRY = 'BE'
 START_TIME =  time.time()
 OUTPUT_FILE_STATIONS = f'../data/openaq_locaties{START_TIME}.json'
 OUTPUT_FILE_DATA = f'../data/openaq_data{START_TIME}.csv'
-API_KEY = 'REMOVED'
+load_dotenv('../.env')
+API_KEY = os.getenv("OPENAQ_API_API")
 
 def scrape_openaq_stations():
     url = "https://api.openaq.org/v3/locations"
