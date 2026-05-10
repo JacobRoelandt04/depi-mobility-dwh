@@ -48,6 +48,50 @@ Slash commands met dezelfde acties: `/digest`, `/apistats`, `/dwhstats`,
 
 ## Setup
 
+### Op discord developer platform
+
+1. App aanmaken
+- https://discord.com/developers/applications
+- New Application → naam DEPI Logger → akkoord → Create
+
+2. Bot user
+- Linker menu → Bot
+- Knop Reset Token → kopieer → plak als DISCORD_TOKEN in logger-bot/.env
+- Privileged Gateway Intents: alle 3 uit laten (bot gebruikt Intents.default(), geen privileged nodig)
+
+3. Invite-link maken
+- Linker menu → OAuth2 → URL Generator
+- Scopes: vink bot + applications.commands
+- Bot Permissions (verschijnt onder scopes na bot aanvinken):
+       - View Channel
+       - Send Messages
+       - Embed Links
+       - Read Message History
+       - Manage Messages (nodig om Control Panel te pinnen)
+- Kopieer Generated URL onderaan → open in browser → kies server → Authorize
+
+4. IDs ophalen (Discord client)
+- Discord → User Settings → Advanced → Developer Mode aan
+- Rechtsklik op je server-naam → Copy Server ID → GUILD_ID in .env (zorgt voor instant slash-command registratie)
+- Rechtsklik op gewenst tekstkanaal → Copy Channel ID → ALERT_CHANNEL_ID in .env
+- Optioneel apart kanaal voor Control Panel → CONTROL_CHANNEL_ID
+
+5. Channel-permissies controleren
+- Server settings → Roles → rol van de bot (heet zoals je app) → kanaal-overrides
+- Zorg dat in het alert-kanaal de bot de 5 permissies heeft die je in stap 3 koos. Default-rol erft meestal genoeg, maar private kanalen vereisen expliciete grant.
+
+### Op VM
+
+Check of alle env variabelen zijn ingevuld:
+
+```bash
+DISCORD_TOKEN=<token uit stap 2>
+ALERT_CHANNEL_ID=<channel id uit stap 4>
+GUILD_ID=<server id uit stap 4>
+API_BASE_URL=http://localhost:8000
+API_KEY=<jouw API key voor /dwh/refresh>
+```
+
 ```bash
 cd logger-bot
 cp .env.example .env       # vul DISCORD_TOKEN, ALERT_CHANNEL_ID, optioneel API_KEY + GUILD_ID
