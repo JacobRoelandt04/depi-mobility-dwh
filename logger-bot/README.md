@@ -72,13 +72,13 @@ Slash commands met dezelfde acties: `/digest`, `/apistats`, `/dwhstats`,
 
 4. IDs ophalen (Discord client)
 - Discord → User Settings → Advanced → Developer Mode aan
-- Rechtsklik op je server-naam → Copy Server ID → GUILD_ID in .env (zorgt voor instant slash-command registratie)
+- Rechtsklik op de server-naam → Copy Server ID → GUILD_ID in .env (zorgt voor instant slash-command registratie)
 - Rechtsklik op gewenst tekstkanaal → Copy Channel ID → ALERT_CHANNEL_ID in .env
 - Optioneel apart kanaal voor Control Panel → CONTROL_CHANNEL_ID
 
 5. Channel-permissies controleren
-- Server settings → Roles → rol van de bot (heet zoals je app) → kanaal-overrides
-- Zorg dat in het alert-kanaal de bot de 5 permissies heeft die je in stap 3 koos. Default-rol erft meestal genoeg, maar private kanalen vereisen expliciete grant.
+- Server settings → Roles → rol van de bot → kanaal-overrides
+- Zorg dat in het alert-kanaal de bot de 5 permissies heeft die in stap 3 gekozen zijn. Default-rol erft meestal genoeg, maar private kanalen vereisen expliciete grant.
 
 ### Op VM
 

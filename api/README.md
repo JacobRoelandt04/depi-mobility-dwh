@@ -11,7 +11,7 @@ metrics, en automatische OpenAPI documentatie.
 
 ## Inhoud
 
-* [Snelstart](#snelstart)
+* [Quickstart](#quickstart)
 * [Configuratie](#configuratie)
 * [Endpoints](#endpoints)
 * [Stored procedures](#stored-procedures)
@@ -25,7 +25,7 @@ metrics, en automatische OpenAPI documentatie.
 
 ---
 
-## Snelstart
+## Quickstart
 
 ### Lokaal (zonder Docker)
 
@@ -59,21 +59,8 @@ Of vanuit de project root:
 docker compose -f api/docker-compose.yml up -d --build
 ```
 
-> De ODBC driver (`msodbcsql18`) wordt in de image geïnstalleerd; je hoeft
-> dus niets op de host te installeren.
-
-### Met losse `docker run`
-
-Als je geen Compose hebt, vanuit de **project root**:
-
-```bash
-docker build -t depi-api -f api/Dockerfile .
-docker run -d --name depi-api --restart unless-stopped --network host \
-    --env-file api/.env \
-    -v "$(pwd)/logs:/srv/logs" \
-    -v "$(pwd)/data:/srv/data" \
-    depi-api
-```
+> De ODBC driver (`msodbcsql18`) wordt in de image geïnstalleerd; er hoeft
+> dus niets op de host geïnstalleerd worden.
 
 ---
 
@@ -335,7 +322,7 @@ api/
 6. Open zo nodig poort 8000 in `ufw` / firewall (vaak niet vereist als
    upstream firewall dit afhandelt).
 7. Verifieer: `curl http://localhost:8000/health` (op de VM zelf) of
-   via een SSH-tunnel vanuit je laptop:
+   via een SSH-tunnel een host device:
 
    ```bash
    ssh -L 8000:localhost:8000 -p <poort> <user>@<gateway>

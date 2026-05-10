@@ -25,7 +25,7 @@
   - [5.4 DDL toepassen](#54-ddl-toepassen)
   - [5.5 Stored procedures](#55-stored-procedures)
   - [5.6 Initiële data](#56-initiële-data)
-  - [5.7 ELT eerste run](#57-elt-eerste-run)
+  - [5.7 ETL eerste run](#57-etl-eerste-run)
   - [5.8 API container](#58-api-container)
   - [5.9 Discord bot](#59-discord-bot)
   - [5.10 Cron](#510-cron)
@@ -92,38 +92,37 @@ Data Engineering Project I (HoGent, academiejaar 2025-2026). Dit project bouwt e
 
 ### 2.2 Datawarehouse
 
-<img src="./sterschema/sterschema.png" width="1000">
+<img src="./sterschema/sterschema.png" width="1300">
 
 ## 3. Repository-structuur
 
 ```
 .
-├── api/                       FastAPI service
-│   ├── app/                     core, routers, schemas
-│   ├── tests/                   pytest (mocks DB)
+├── api/                        FastAPI service
+│   ├── app/                    core, routers, schemas
+│   ├── tests/                  pytest (mocks DB)
 │   ├── scripts/dump_openapi.py
-│   ├── postman/                 Postman-collection
+│   ├── postman/                Postman-collection
 │   ├── Dockerfile + docker-compose.yml
 │   └── .env.example
 ├── dwh/
-│   ├── DDL.sql                  schema (idempotent, drops + creates)
-│   ├── stored_procedures.sql    usp_* gebruikt door API
-│   ├── etl/                     ETL pipeline (main.py + per-bron etl_*.py)
-│   ├── docker-compose.yml       SQL Server 2025 container
-│   ├── backupDWH.sh             full/diff backup helper
-│   ├── unitTest.py
-├── scrape/                    scrapers al dan niet op cronjobs
-├── logger-bot/                Scraping en ETL status bot (Docker)
-├── machine-learning/          notebooks per lid + Streamlit-app (deel2/)
-├── pandas/                    pandas-analyses per lid
-├── powerbi/                   PowerBI-bestanden per lid
-├── sterschema/                PNG van het sterschema
-├── data/                      bron- + scraped CSV's
+│   ├── DDL.sql                 schema (idempotent, drops + creates)
+│   ├── stored_procedures.sql   usp_* gebruikt door API
+│   ├── etl/                    ETL pipeline (main.py + per-bron etl_*.py)
+│   ├── docker-compose.yml      SQL Server 2025 container
+│   └── backupDWH.sh            full/diff backup helper
+├── scrape/                     scrapers al dan niet op cronjobs
+├── logger-bot/                 Scraping en ETL status bot (Docker)
+├── machine-learning/           notebooks per lid + Streamlit-app (deel2/)
+├── pandas/                     pandas-analyses per lid
+├── powerbi/                    PowerBI-bestanden per lid
+├── sterschema/                 PNG van het sterschema
+├── data/                       bron- + scraped CSV's
 ├── tests/
 │   ├── databaseTesten/         live-DB integratietests (pytest)
 │   └── utils/                  SanityCheck.sql, StorageCheck.sql
 ├── requirements.txt           
-├── README.md                  Documentatie
+└── README.md                   Documentatie
 ```
 
 ## 4. Dependencies
@@ -230,7 +229,7 @@ python meteo.py
 
 > Van `bluebike.py`, `nmbs.py` en `meteo.py` wordt de output in een log file bijgehouden in de `log` directory in root
 
-### 5.7 ELT eerste run
+### 5.7 ETL eerste run
 
 ```bash
 cd ~/repository
@@ -281,7 +280,7 @@ Meer informatie [hier](./logger-bot/README.md)
 
 ### 5.10 Cron
 
-De scrapers zijn bedoeld om frequent nieuwe data op te halen. Om dit process te automatiseren zal cron gebruikt worden.
+De scrapers en ETL pipelines zijn bedoeld om frequent nieuwe data op te halen. Om dit process te automatiseren zal cron gebruikt worden.
 
 Een voorbeeld cron setup kan er zo uitzien:
 
