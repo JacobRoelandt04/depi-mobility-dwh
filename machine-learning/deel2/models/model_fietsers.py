@@ -66,8 +66,8 @@ def voorspel_fietsers(telpaal_naam: str, dagen: int) -> pd.DataFrame:
             "rolling_30":   rolling_30
         }])
 
-        voorspelling = model.predict(features)[0]
-        resultaten.append({
+        voorspelling = model.predict(features)[0] #eerste voorspelling halen uit array via 0 (en enige)
+        resultaten.append({   #voegt dict toe aan resulaten met datum en afgeronde voorspelling --> voor uiteindlelijke output
             "datum": volgende_datum.date(),
             "voorspelling_fietsers": round(voorspelling)
         })

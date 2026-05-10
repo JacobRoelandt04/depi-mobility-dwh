@@ -14,8 +14,9 @@ from bluebike_forecaster_class import BlueBikeForecaster
 
 #model laden:
 BASE = os.path.dirname(os.path.dirname(__file__))
-forecaster = joblib.load(os.path.join(BASE, "saved_models", "bluebike_forecaster.joblib"))
+forecaster = joblib.load(os.path.join(BASE, "saved_models", "bluebike_forecaster.joblib"))  #holt winters triple exponential smoothing
 
+#klasse in andere bestand gekopieerd
 
 def voorspel_bluebike(station_naam: str, dagen: int) -> pd.DataFrame:
     
@@ -28,7 +29,11 @@ def voorspel_bluebike(station_naam: str, dagen: int) -> pd.DataFrame:
     return pd.DataFrame([{
         "datum":r["date"].date(),
         "voorspelling_bluebikes":round(float(r["predicted_rentals"]))
-    } for _, r in df.iterrows()])
+    } for _, r in df.iterrows()]) 
+# df.iterrows = returnt tuples ==> rij index negeert met _, en r rows ==> data als Series
+# voor elke rij r maakt het een dictionary met "datum" (r["date"]) en voorspelling bluebikes
+#resutl is lijst van deze dict ==> en maakt dataframe van boven via -> pd.DataFrame
+
 
 
 if __name__ == "__main__":

@@ -23,6 +23,7 @@ def get_engine():
     )
 
 
+#halen beschikbare locaties dynamisch uit
 
 def get_telpalen() -> list:
     engine = get_engine()
