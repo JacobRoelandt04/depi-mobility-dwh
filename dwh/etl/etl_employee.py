@@ -146,9 +146,7 @@ def load_fact_employee_travel(csv_path, engine):
     log_message("Versies ophalen uit DimEmployee (SCD2)...", "INFO", tabs=1)
     try:
         df_emp = pd.read_sql(
-            text("SELECT EmployeeKey, EmployeeID, ValidFrom, "
-                 "ISNULL(ValidTo, '9999-12-31') AS ValidTo "
-                 "FROM DimEmployee"),
+            text("SELECT EmployeeKey, EmployeeID, ValidFrom, ValidTo FROM DimEmployee"),
             engine,
         )
         df_emp['EmployeeID'] = df_emp['EmployeeID'].astype(str).str.strip()
@@ -161,7 +159,9 @@ def load_fact_employee_travel(csv_path, engine):
     df_melt['PersoneelsID'] = df_melt['PersoneelsID'].astype(str).str.strip()
     df_melt = df_melt.merge(df_emp, left_on='PersoneelsID', right_on='EmployeeID', how='inner')
 
-    mask = (df_melt['valid_date'] >= df_melt['ValidFrom']) & (df_melt['valid_date'] < df_melt['ValidTo'])
+    mask = (df_melt['valid_date'] >= df_melt['ValidFrom']) & (
+        df_melt['ValidTo'].isna() | (df_melt['valid_date'] < df_melt['ValidTo'])
+    )
     df_melt = df_melt[mask]
 
     try:
