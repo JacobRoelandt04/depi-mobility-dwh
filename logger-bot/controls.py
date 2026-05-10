@@ -21,6 +21,17 @@ def _embed(title: str, color: int = 0x3498DB) -> discord.Embed:
     return discord.Embed(title=title, color=color, timestamp=_utcnow_aware())
 
 
+def _iso_to_relative(iso: str | None) -> str:
+    """Convert naive UTC ISO string to Discord relative timestamp `<t:N:R>`."""
+    if not iso:
+        return "—"
+    try:
+        dt = datetime.fromisoformat(iso).replace(tzinfo=timezone.utc)
+        return f"<t:{int(dt.timestamp())}:R>"
+    except ValueError:
+        return iso
+
+
 async def _api_get(path: str) -> tuple[int, str]:
     url = f"{settings.api_base_url}{path}"
     try:
@@ -98,12 +109,45 @@ async def action_dwh_stats(interaction: discord.Interaction) -> None:
             f"`/dwh/stats` faalde ({status}):\n```\n{body[:1500]}\n```"
         )
         return
-    e = _embed("🗄️ DWH stats", color=0xF39C12)
     try:
-        pretty = json.dumps(json.loads(body), indent=2)[:3500]
+        data = json.loads(body)
     except json.JSONDecodeError:
-        pretty = body[:3500]
-    e.description = f"```json\n{pretty}\n```"
+        await interaction.followup.send(f"```\n{body[:1500]}\n```")
+        return
+
+    rows = data.get("tables", []) if isinstance(data, dict) else []
+    dims = sorted(
+        (r for r in rows if r.get("table_name", "").startswith("Dim")),
+        key=lambda r: r["table_name"],
+    )
+    facts = sorted(
+        (r for r in rows if r.get("table_name", "").startswith("Fact")),
+        key=lambda r: r["table_name"],
+    )
+    other = sorted(
+        (r for r in rows if not r.get("table_name", "").startswith(("Dim", "Fact"))),
+        key=lambda r: r["table_name"],
+    )
+
+    def _fmt(items: list[dict]) -> str:
+        if not items:
+            return "_(geen)_"
+        max_name = max(len(r["table_name"]) for r in items)
+        lines = [
+            f"`{r['table_name']:<{max_name}}` `{r['row_count']:>10,}`"
+            for r in items
+        ]
+        return "\n".join(lines)
+
+    total_rows = sum(r.get("row_count", 0) for r in rows)
+    e = _embed(
+        f"🗄️ DWH stats — {len(rows)} tabellen · {total_rows:,} rijen",
+        color=0xF39C12,
+    )
+    e.add_field(name=f"Dim ({len(dims)})", value=_fmt(dims), inline=False)
+    e.add_field(name=f"Fact ({len(facts)})", value=_fmt(facts), inline=False)
+    if other:
+        e.add_field(name=f"Overig ({len(other)})", value=_fmt(other), inline=False)
     await interaction.followup.send(embed=e)
 
 
@@ -151,7 +195,7 @@ async def action_scraper_status(interaction: discord.Interaction) -> None:
             name=f"`{name}`",
             value=(
                 f"vandaag: `{t['successes']}/{t['runs']}` ok · fail `{t['fails']}`\n"
-                f"laatste run `{st.get('last_run_at') or '—'}`\n"
+                f"laatste run {_iso_to_relative(st.get('last_run_at'))}\n"
                 f"opeenvolgende fails `{st['consecutive_fails']}`"
             ),
             inline=False,

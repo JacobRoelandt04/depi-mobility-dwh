@@ -483,21 +483,40 @@ GO
 
 -- ============================================================
 -- 12. usp_GetDwhStats  (bonus: korte status van het DWH)
+--     Levert rij-aantallen voor alle dim/fact tabellen.
+--     Sortering: dims eerst, dan facts; binnen elke groep alfabetisch.
 -- ============================================================
 CREATE PROCEDURE usp_GetDwhStats
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT 'DimCountingPoint'         AS table_name, COUNT(*) AS row_count FROM DimCountingPoint
-    UNION ALL SELECT 'DimWeatherStation',     COUNT(*) FROM DimWeatherStation
-    UNION ALL SELECT 'DimBlueBikeStation',    COUNT(*) FROM DimBlueBikeStation
-    UNION ALL SELECT 'DimNMBSStation',        COUNT(*) FROM DimNMBSStation
-    UNION ALL SELECT 'DimCo2Stations',        COUNT(*) FROM DimCo2Stations
-    UNION ALL SELECT 'FactCountings',         COUNT(*) FROM FactCountings
-    UNION ALL SELECT 'FactMeteo',             COUNT(*) FROM FactMeteo
-    UNION ALL SELECT 'FactBlueBikeAvailability', COUNT(*) FROM FactBlueBikeAvailability
-    UNION ALL SELECT 'FactNMBSArrivals',      COUNT(*) FROM FactNMBSArrivals
-    UNION ALL SELECT 'FactCo2Measurements',   COUNT(*) FROM FactCo2Measurements;
+    WITH counts AS (
+        SELECT 'DimBlueBikeStation'         AS table_name, COUNT(*) AS row_count FROM DimBlueBikeStation
+        UNION ALL SELECT 'DimCo2Stations',          COUNT(*) FROM DimCo2Stations
+        UNION ALL SELECT 'DimCountingPoint',        COUNT(*) FROM DimCountingPoint
+        UNION ALL SELECT 'DimDate',                 COUNT(*) FROM DimDate
+        UNION ALL SELECT 'DimDepartment',           COUNT(*) FROM DimDepartment
+        UNION ALL SELECT 'DimEmployee',             COUNT(*) FROM DimEmployee
+        UNION ALL SELECT 'DimLocation',             COUNT(*) FROM DimLocation
+        UNION ALL SELECT 'DimNMBSStation',          COUNT(*) FROM DimNMBSStation
+        UNION ALL SELECT 'DimStudent',              COUNT(*) FROM DimStudent
+        UNION ALL SELECT 'DimTime',                 COUNT(*) FROM DimTime
+        UNION ALL SELECT 'DimTransport',            COUNT(*) FROM DimTransport
+        UNION ALL SELECT 'DimWeatherStation',       COUNT(*) FROM DimWeatherStation
+        UNION ALL SELECT 'FactBlueBikeAvailability', COUNT(*) FROM FactBlueBikeAvailability
+        UNION ALL SELECT 'FactCo2Measurements',     COUNT(*) FROM FactCo2Measurements
+        UNION ALL SELECT 'FactCountings',           COUNT(*) FROM FactCountings
+        UNION ALL SELECT 'FactDepartment',          COUNT(*) FROM FactDepartment
+        UNION ALL SELECT 'FactEmployeeTravel',      COUNT(*) FROM FactEmployeeTravel
+        UNION ALL SELECT 'FactMeteo',               COUNT(*) FROM FactMeteo
+        UNION ALL SELECT 'FactNMBSArrivals',        COUNT(*) FROM FactNMBSArrivals
+        UNION ALL SELECT 'FactStudentMobility',     COUNT(*) FROM FactStudentMobility
+    )
+    SELECT table_name, row_count
+    FROM counts
+    ORDER BY
+        CASE WHEN table_name LIKE 'Dim%' THEN 0 ELSE 1 END,
+        table_name;
 END;
 GO

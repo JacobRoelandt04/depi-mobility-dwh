@@ -16,6 +16,16 @@ def _utcnow_aware() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _iso_to_relative(iso: str | None) -> str:
+    if not iso:
+        return "—"
+    try:
+        dt = datetime.fromisoformat(iso).replace(tzinfo=timezone.utc)
+        return f"<t:{int(dt.timestamp())}:R>"
+    except ValueError:
+        return iso
+
+
 def build_digest(state: State) -> list[discord.Embed]:
     return [
         _summary_embed(state),
@@ -45,11 +55,11 @@ def _scrapers_embed(state: State) -> discord.Embed:
         t = st["today"]
         runs, ok, fail, warn = t["runs"], t["successes"], t["fails"], t["warnings"]
         rows_total = t["rows_total"]
-        last = st.get("last_run_at") or "—"
+        last = _iso_to_relative(st.get("last_run_at"))
         ratio = f"{ok}/{runs}" if runs else "0/0"
         rows.append(
             f"**{name}** — runs `{runs}` · ok `{ratio}` · fout `{fail}` · "
-            f"waarsch `{warn}` · rijen `{rows_total}` · laatste `{last}`"
+            f"waarsch `{warn}` · rijen `{rows_total}` · laatste {last}"
         )
     e.description = "\n".join(rows) or "_geen data_"
     return e

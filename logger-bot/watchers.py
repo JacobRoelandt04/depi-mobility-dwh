@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import datetime, timezone
+import time
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +13,15 @@ from config import settings
 from state import State
 
 log = logging.getLogger("logger-bot.watch")
+
+
+def _epoch_iso(epoch: float) -> str:
+    """Naive UTC ISO string, consistent with _utcnow() so subtraction works."""
+    return (
+        datetime.fromtimestamp(epoch, tz=timezone.utc)
+        .replace(tzinfo=None)
+        .isoformat(timespec="seconds")
+    )
 
 ANSI_RE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
 _FOUT_RE = re.compile(r"\[\s*FOUT\s*\]")
@@ -108,8 +118,28 @@ class ScraperWatcher:
             stat = path.stat()
         except OSError:
             return
-        if _utcnow().timestamp() - stat.st_mtime < _FILE_QUIET_SECONDS:
+        # File still being written (mtime fresh) → skip until next tick.
+        # Use time.time() against st_mtime (both real epoch seconds, no tz traps).
+        if time.time() - stat.st_mtime < _FILE_QUIET_SECONDS:
             return
+
+        # Always mark seen + update last_run_at to newest mtime among processed.
+        st["seen_files"].append(path.name)
+        st["seen_files"] = st["seen_files"][-200:]
+        new_iso = _epoch_iso(stat.st_mtime)
+        if not st.get("last_run_at") or new_iso > st["last_run_at"]:
+            st["last_run_at"] = new_iso
+
+        # Counters reflect TODAY only. Old log files (from previous days, e.g.
+        # weekly meteo or pre-bot bluebike runs) get marked seen but skipped.
+        file_date = datetime.fromtimestamp(stat.st_mtime).date()
+        if file_date != date.today():
+            log.info(
+                "scraper %s file=%s skipped (date=%s != today)",
+                name, path.name, file_date,
+            )
+            return
+
         try:
             text = _clean(path.read_text(errors="replace"))
         except OSError:
@@ -149,9 +179,6 @@ class ScraperWatcher:
                     name, st["consecutive_fails"], err_msg, path.name
                 )
 
-        st["seen_files"].append(path.name)
-        st["seen_files"] = st["seen_files"][-200:]
-        st["last_run_at"] = datetime.fromtimestamp(stat.st_mtime).isoformat(timespec="seconds")
         log.info(
             "scraper %s parsed=%s outcome=%s rows=%s fout=%s",
             name, path.name, outcome, rows, fout,
@@ -275,7 +302,7 @@ class EtlWatcher:
             except OSError:
                 return
             if not e["lock_seen_at"]:
-                e["lock_seen_at"] = datetime.fromtimestamp(mtime).isoformat(timespec="seconds")
+                e["lock_seen_at"] = _epoch_iso(mtime)
             else:
                 try:
                     seen = datetime.fromisoformat(e["lock_seen_at"])

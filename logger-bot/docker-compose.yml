@@ -16,7 +16,7 @@ services:
     environment:
       REPO_ROOT: /srv/repo
       STATE_FILE: /data/state.json
-      API_LOG_DIR: /srv/repo/api/logs/api
+      API_LOG_DIR: /srv/repo/logs/api
       ETL_LOG_DIR: /srv/repo/logs/etl
       SCRAPE_LOG_ROOT: /srv/repo/logs
       BACKUP_DIR: /srv/repo/dwh/backups

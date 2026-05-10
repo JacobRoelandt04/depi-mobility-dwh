@@ -64,7 +64,11 @@ def load_settings() -> Settings:
         ),
         guild_id=_opt_int("GUILD_ID"),
         repo_root=repo_root,
-        api_log_dir=_path("API_LOG_DIR", str(repo_root / "api" / "logs" / "api")),
+        # Production API container writes to /srv/logs/api (Dockerfile sets
+        # LOG_DIR=/srv/logs/api), mounted host-side at <repo>/logs/api/.
+        # Override via env if running uvicorn locally with cwd=api/ (logs land
+        # under <repo>/api/logs/api/ in that case).
+        api_log_dir=_path("API_LOG_DIR", str(repo_root / "logs" / "api")),
         etl_log_dir=_path("ETL_LOG_DIR", str(repo_root / "logs" / "etl")),
         scrape_log_root=_path("SCRAPE_LOG_ROOT", str(repo_root / "logs")),
         backup_dir=_path("BACKUP_DIR", str(repo_root / "dwh" / "backups")),
