@@ -1,8 +1,0 @@
-geographiclib==2.1
-geopy==2.4.1
-numpy==2.4.2
-pandas==3.0.1
-pyparsing==3.3.2
-python-dateutil==2.9.0.post0
-rdflib==7.6.0
-six==1.17.0
