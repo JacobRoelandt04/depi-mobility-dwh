@@ -1,0 +1,23 @@
+# Run from logger-bot/:
+#   docker compose up -d --build
+#   docker compose logs -f
+services:
+  logger-bot:
+    build: .
+    image: depi-logger-bot
+    container_name: depi-logger-bot
+    restart: unless-stopped
+    network_mode: host
+    env_file:
+      - .env
+    volumes:
+      - ./data:/data
+      - ..:/srv/repo:ro
+    environment:
+      REPO_ROOT: /srv/repo
+      STATE_FILE: /data/state.json
+      API_LOG_DIR: /srv/repo/api/logs/api
+      ETL_LOG_DIR: /srv/repo/logs/etl
+      SCRAPE_LOG_ROOT: /srv/repo/logs
+      BACKUP_DIR: /srv/repo/dwh/backups
+      LOCK_FILE: /srv/repo/api/logs/api/dwh_refresh.lock
