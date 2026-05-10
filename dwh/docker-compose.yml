@@ -2,9 +2,11 @@ services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2025-latest
     container_name: sqlserver-db
+    env_file:
+      - ../.env
     environment:
       ACCEPT_EULA: "Y"
-      SA_PASSWORD: "REMOVED"
+      SA_PASSWORD: "${DB_PASS:?DB_PASS niet gezet — zorg dat ../.env bestaat of gebruik --env-file ../.env}"
     ports:
       - "1433:1433"
     volumes:
