@@ -34,6 +34,7 @@
     - [API (productie)](#api-productie)
     - [Intern (debugging)](#intern-debugging)
     - [Restore (manueel)](#restore-manueel)
+  - [6.2 DWH backups](#62-dwh-backups)
   - [6.3 Logging](#63-logging)
   - [6.4 Tests](#64-tests)
 - [7. Componenten](#7-componenten)
@@ -320,7 +321,7 @@ source .venv/bin/activate
 python dwh/etl/main.py
 ```
 
-### 6.2 
+### 6.2 DWH backups
 
 `dwh/backupDWH.sh` voert binnen de SQL-Server-container een full of differential backup uit. Eerste run = full (`DWH_Full.bak`); volgende runs = differential (`DWH_Diff_<ts>.bak`).
 
