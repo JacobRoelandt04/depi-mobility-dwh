@@ -1,5 +1,11 @@
 # Data Engineering Project I 2025-2026
 
+> Groepsproject aan HOGENT, hier gepubliceerd als portfolio.
+> De oorspronkelijke repository stond op GitHub Classroom en is niet meer online. Voor deze publieke versie
+> zijn credentials, interne HOGENT-gegevens en persoonsgegevens uit de volledige git-history verwijderd.
+> Zie [§ 5.6](#56-initiële-data) voor de databestanden die daardoor ontbreken.
+> De andere groepsleden zijn geanonimiseerd als `lid1` en `lid2`, ook als auteur in de git-history.
+
 ## Groepsleden
 
 | Naam                 | GitHub username                               |
@@ -47,7 +53,7 @@
 - [8. Configuratie-referentie](#8-configuratie-referentie)
   - [Project-root `.env`](#project-root-env-etl--scrapers)
   - [`api/.env`](#apienv)
-  - [`Logger-bot/.env`](#logger-botenv)
+  - [`logger-bot/.env`](#logger-botenv)
 - [9. VM-toegang](#9-vm-toegang)
 
 ## 1. Overzicht
@@ -58,7 +64,7 @@ Data Engineering Project I (HoGent, academiejaar 2025-2026). Dit project bouwt e
 - **ETL pipelines** die scraped CSV's normaliseert naar dim/fact-tabellen.
 - **REST API** voor _publieke_ read-endpoints en een beveiligde refresh-trigger (FastAPI).
 - **ML- / pandas- / PowerBI-** analyses per groepslid.
-- **Discord bot** voor Scraping en ETL status TODO.
+- **Discord bot** die de status van scrapers, ETL en API opvolgt (alerts + dagelijkse digest).
 
 ## 2. Architectuur
 
@@ -145,24 +151,20 @@ Data Engineering Project I (HoGent, academiejaar 2025-2026). Dit project bouwt e
 ### 5.1 Repository clonen
 
 ```bash
-git clone git@github.com:HoGentTIN/data-engineering-project-i-2025-2026-dep-g07.git ~/repository
+git clone https://github.com/JacobRoelandt04/depi-mobility-dwh.git ~/repository
 cd ~/repository
 ```
 
-> INFO:<br>
-    Het clonen van de repo op deze manier werkt enkel als de ssh key van de host toegestaan is door de repo. Omdat dit een Github Classroom repo is, hadden wij geen toegang tot de instellingen ervan. Om dat wel succesvol te clonen de eerste keer werd `gh auth` gebruikt, waarmee een teamlid met diens github account kon inloggen en op die manier zonder ssh keys toe te voegen aan de repo kon clonen.<br><br>
-    Eens de initiële clone was voltooid, kon de standaart `git` commandos gebruikt worden.
-
 ### 5.2 Environment files
 
-Voor veiligheidsredenen worden enkel zaken niet in de repository gepushed. Daarom bestaan er `.env` bestanden. 
+Om veiligheidsredenen staan credentials niet in de repository. Die worden ingevuld in `.env`-bestanden.
 
-In dit project moeten er drie `.env`-bestanden zijn voor correcte funtionaliteit:
+In dit project moeten er drie `.env`-bestanden zijn voor correcte functionaliteit:
 
 ```bash
 # Project-root: gebruikt door ETL en scrapers
 cp .env.example .env
-# db credentials invullen en enkele keys
+# db credentials, BACKUP_PASS en API keys invullen
 
 # API
 cp api/.env.example api/.env
@@ -184,11 +186,11 @@ cd dwh
 docker compose logs -f sqlserver | head -20   # verifieer "SQL Server is now ready"
 ```
 
-mssql server wordt op poort 1433 gestart met een persitent volume `sqlserver_data` en een bind-mount op `./backups` voor `.bak`-bestanden.
+mssql server wordt op poort 1433 gestart met een persistent volume `sqlserver_data` en een bind-mount op `./backups` voor `.bak`-bestanden.
 
 ### 5.4 DDL toepassen
 
-Nu is er een mssql server running, maar die heeft nog geen databases of tabellen. Door de DDL toe te passen heeft de mssql server de correcte wireframe voor het project.
+Nu is er een mssql server running, maar die heeft nog geen databases of tabellen. Door de DDL toe te passen heeft de mssql server het correcte schema voor het project.
 
 ```bash
 cd ~/repository
@@ -199,7 +201,7 @@ Het script is **destructief idempotent**: bovenaan staan `DROP TABLE IF EXISTS` 
 
 ### 5.5 Stored procedures
 
-De API zal stored procedures gebruiken, dus moeten die ook teogevoegd worden aan de DWH.
+De API zal stored procedures gebruiken, dus moeten die ook toegevoegd worden aan de DWH.
 
 ```bash
 sqlcmd -S localhost -U sa -P "$DB_PASS" -d DWH -C -i dwh/stored_procedures.sql
@@ -209,7 +211,15 @@ Dit script is wél veilig idempotent (drop + create per `usp_*`). Het gebruikt d
 
 ### 5.6 Initiële data
 
-`data/` bevat zowel **statische brondata** als runtime-scraper-output. Statische bestanden - o.a. `Aantallen_per_Entiteit.csv`, `DimLocation.csv`, `zipcodes_num_nl_2025.xls`, `fietsvergoedingen_personeel_HOGENT_2024_2025.csv` - zijn nodig voor de ETL.
+`data/` bevat zowel **statische brondata** (o.a. `DimLocation.csv`, `zipcodes_num_nl_2025.xls`) als runtime-scraper-output.
+
+Onderstaande bestanden bevatten interne of persoonsgebonden HOGENT-gegevens en zijn **niet** opgenomen in deze publieke repository. Zonder deze bestanden stopt de ETL bij de bijhorende dimensie. Wie de volledige pipeline wil draaien, plaatst zelf een bestand met dezelfde kolommen in `data/`:
+
+| Bestand | Kolommen |
+| --- | --- |
+| `fietsvergoedingen_personeel_HOGENT_2024_2025.csv` (`;`) | `PersoneelsID`, `Entiteit`, `Hoofdcampus`, `Postcode of postcode groep`, `totaal aantal km`, `periode` (bv. `aug/24`), `dag 1` … `dag 31` |
+| `Aantallen_per_Entiteit.csv` (`,`) | `JAAR`, `MAAND`, `Entiteit`, `aantal` |
+| `vervoerStudenten.xlsx` | zie `dwh/etl/etl_student.py` |
 
 Het is best om eerst de scraper te laten draaien om runtime-CSV's op te bouwen. Op die manier zal de eerste ETL-run succesvol verlopen:
 
@@ -220,15 +230,14 @@ pip install -r ../requirements.txt
 
 python bluebike.py        # data/bluebike/*.csv
 python nmbs.py            # data/nmbs/*.csv
-bash weerdataScript.sh    # data/weerdata/wekelijkseWeerdata.csv
-python co2Script.py
-python meteo.py
+python meteo.py           # data/weerdata/weerdata.csv
+python co2Script.py       # data/openaq_*.{json,csv}
 # Locatie_telpalen.ipynb en gmail-fietsvergoedingen-scrape.ipynb manueel uitvoeren
 ```
 
 > Gmail-scraper vereist een geldig OAuth-token (`scrape/gmail_token.json`) na manuele OAuth-flow.
 
-> Van `bluebike.py`, `nmbs.py` en `meteo.py` wordt de output in een log file bijgehouden in de `log` directory in root
+> Van `bluebike.py`, `nmbs.py` en `meteo.py` wordt de output in een log file bijgehouden in de `logs` directory in de project-root
 
 ### 5.7 ETL eerste run
 
@@ -240,11 +249,11 @@ python dwh/etl/main.py
 
 > Elke ETL run maakt automatisch een log file in `logs/etl/`
 
-> De ETL verwijderd alle processed CSV bestanden als ze succesvol vertaald zijn naar de DWH. Voor veiligheid krijgen CSV's die momenteel uitgelezen worden de `.prosessing` suffix. Op die manier kan een onderbroken ETL run verdergaan waar die geindigd was, zonder dataverlies
+> De ETL verwijdert de gestaagde CSV-bestanden zodra ze succesvol in de DWH geladen zijn. Voor veiligheid krijgen CSV's die momenteel uitgelezen worden de `.processing` suffix. Op die manier kan een onderbroken ETL run verdergaan waar die geëindigd was, zonder dataverlies
 
 ### 5.8 API container
 
-De API maakt gebruik van een custom dockerfile waarmee die de container kan bouwen en runnen.
+De API maakt gebruik van een eigen Dockerfile om de container te bouwen en te draaien.
 
 ```bash
 cd ~/repository/api
@@ -267,7 +276,7 @@ De API voorziet ook van een UI via Swagger. Deze kan bereikt worden via de brows
 
 ### 5.9 Discord bot 
 
-Er is een Discord logger bot in de repository. Deze bot zal perediodiek verschillende statistieken over de DWH loggen.
+Er is een Discord logger bot in de repository. Deze bot zal periodiek verschillende statistieken over de DWH loggen.
 
 ```bash
 cd logger-bot
@@ -275,13 +284,13 @@ docker compose up -d --build
 docker compose logs -f
 ```
 
-Op het discord developer platform moeten ook enkele zaken in orde staan voor succesvolle deployment
+Op het Discord Developer Platform moeten ook enkele zaken ingesteld zijn voor een succesvolle deployment.
 
 Meer informatie [hier](./logger-bot/README.md)
 
 ### 5.10 Cron
 
-De scrapers en ETL pipelines zijn bedoeld om frequent nieuwe data op te halen. Om dit process te automatiseren zal cron gebruikt worden.
+De scrapers en ETL pipelines zijn bedoeld om frequent nieuwe data op te halen. Om dit proces te automatiseren zal cron gebruikt worden.
 
 Een voorbeeld cron setup kan er zo uitzien:
 
@@ -290,7 +299,7 @@ Een voorbeeld cron setup kan er zo uitzien:
 1,31 * * * * cd /home/user/repository && /home/user/repository/venv/bin/python /home/user/repository/scrape/nmbs.py
 0 0 * * 0 cd /home/user/repository && /home/user/repository/venv/bin/python /home/user/repository/scrape/meteo.py
 0 1 * * * /home/user/repository/dwh/backupDWH.sh >> /home/user/repository/dwh/backup.log 2>&1
-0 2 * * * curl -fsS -X POST -H "X-API-Key: REMOVED" http://localhost:8000/dwh/refresh
+0 2 * * * curl -fsS -X POST -H "X-API-Key: <api-key>" http://localhost:8000/dwh/refresh
 ```
 
 cronjobs kunnen bewerkt worden met:
@@ -370,7 +379,7 @@ cd ~/repository/tests/databaseTesten/tests && pytest -v
 
 ### 7.1 DWH
 
-**Stershema**: zie [§ 2.2](#22-datawarehouse)
+**Sterschema**: zie [§ 2.2](#22-datawarehouse)
 
 **Dimensies**: `DimLocation`, `DimDate`, `DimTime`, `DimTransport`, `DimDepartment`, `DimWeatherStation`, `DimNMBSStation`, `DimBlueBikeStation`, `DimEmployee`, `DimStudent`, `DimCountingPoint`, `DimCo2Stations`
 
@@ -400,7 +409,7 @@ cd ~/repository/tests/databaseTesten/tests && pytest -v
 | FactDepartment | `etl_department.py` | `data/Aantallen_per_Entiteit.csv` |
 | FactStudentMobility | `etl_student.py` | `data/vervoerStudenten.xlsx` |
 
-Engine-config staat in `db_config.py` — driver wordt automatisch gekozen (18 voor whitelisted hosts, anders 17). Connection pool gebruikt `fast_executemany=True` voor snelle bulk-inserts.
+Engine-config staat in `db_config.py` — driver wordt automatisch gekozen (18 voor hostnames in `ODBC18_HOSTNAMES`, anders 17). Connection pool gebruikt `fast_executemany=True` voor snelle bulk-inserts.
 
 > `etl_co2Stations.py` wordt niet gebruikt in `main.py` door performantie redenen en een gebrek aan systeembronnen op onze VM. Hierdoor bij een redeploy van het project zullen `DimCo2Stations` en `FactCo2Measures` leeg blijven. Het implementeren ervan is analoog aan alle andere implementaties van ETL's.
 
@@ -431,7 +440,7 @@ Foutrespons-formaat is uniform JSON envelope (`error`, `message`, `details`). St
 | Blue Bike availability | `scrape/bluebike.py` | `data/bluebike/*.csv` | 5 min |
 | NMBS aankomsten | `scrape/nmbs.py` | `data/nmbs/*.csv` | 30 min |
 | Meteo (KMI/RMI open data) | `scrape/meteo.py` | `data/weerdata/*` | weekelijks |
-| CO2 per km | `scrape/co2Script.py` | `data/uitstoot_in_kg_CO2_per_km` | manueel |
+| Luchtkwaliteit (OpenAQ) | `scrape/co2Script.py` | `data/openaq_*` | manueel |
 | Telpalen-locaties | `scrape/Locatie_telpalen.ipynb` | `data/telpalen/*` | manueel |
 | Fietsvergoedingen Gmail | `scrape/gmail-fietsvergoedingen-scrape.ipynb` | `data/fietsvergoedingen_…csv` | maandelijks |
 
@@ -445,7 +454,7 @@ Stuurt informatie in een discord server over de DWH en alle processen.
 
 ### 7.6 Deliverables (ML / pandas / PowerBI)
 
-Per groepslid één notebook in `pandas/` en één in `machine-learning/`. PowerBI-bestanden in `powerbi/<naam>/`.
+Per groepslid één notebook in `pandas/` en één in `machine-learning/`. PowerBI-verslagen en -templates in `powerbi/<naam>/`; de `.pbix`-bestanden zelf zijn niet opgenomen omdat ze de personeelsgegevens uit de DWH bevatten.
 
 `machine-learning/deel2/app.py` is een Streamlit-app (lokaal te draaien) die spraak-input aanvaardt, intentie classificeert en voorspellingen serveert via opgeslagen modellen in `saved_models/`.
 
@@ -467,6 +476,11 @@ Alle runtime-configuratie gebeurt via environment variables.
 | `DB_PASS` | — | wachtwoord |
 | `DB_HOST` | `localhost` | DB hostname |
 | `DB_NAME` | `DWH` | databank |
+| `BACKUP_PASS` | — | wachtwoord van de `backups`-login (`dwh/backupDWH.sh`) |
+| `ODBC18_HOSTNAMES` | leeg | hostnames (kommagescheiden) die ODBC Driver 18 gebruiken |
+| `NOMINATIM_USER_AGENT` | `depi-student-project` | identificatie voor geocoding via Nominatim |
+| `OPENAQ_API_KEY` | — | vereist door `scrape/co2Script.py` |
+| `GROQ_API_KEY` | — | vereist door `machine-learning/deel2/intent.py` en de notebooks in `scrape/` |
 
 ### `api/.env`
 
@@ -479,12 +493,13 @@ Alle runtime-configuratie gebeurt via environment variables.
 | `DB_HOST` / `DB_PORT` | `localhost` / `1433` | netwerkadres |
 | `DB_NAME` | `DWH` | databank |
 | `ODBC_DRIVER` | `ODBC Driver 18 for SQL Server` | match met `odbcinst -q -d` |
-| `DB_TRUST_SERVER_CERTIFICATE` | `true` | zelf-signed cert toelaten |
+| `ODBC18_HOSTNAMES` | leeg | hostname van de host invullen, zodat de ETL in de container driver 18 gebruikt |
+| `DB_TRUST_SERVER_CERTIFICATE` | `true` | self-signed cert toelaten |
 | `LOG_DIR` | `logs/api` | pad (in container `/srv/logs/api`) |
 | `LOG_KEEP_LATEST` | `10` | bestanden per categorie |
 | `LOG_METRICS_FLUSH_SECONDS` | `60` | flush-interval |
 
-### `Logger-bot/.env`
+### `logger-bot/.env`
 
 | Variabele | Toelichting |
 | --- | --- |
@@ -492,7 +507,7 @@ Alle runtime-configuratie gebeurt via environment variables.
 | `ALERT_CHANNEL_ID` | numerieke kanaal-ID waar bot naar stuurt |
 | `CONTROL_CHANNEL_ID` | apart kanaal voor manuele commando's |
 | `GUILD_ID`| ID van discord server |
-| `API_BASE_URL` | voor nu localhost op pport 8000|
+| `API_BASE_URL` | voor nu localhost op poort 8000|
 | `API_KEY` | zelfde key als die gegenereerd in API env file |
 | `DIGEST_HOUR` | welk uur van de dag digest|
 | `DIGEST_MINUTE` | welke minuut digest|
@@ -503,7 +518,7 @@ Alle runtime-configuratie gebeurt via environment variables.
 | `INTERVAL_METEO` ||
 | `INTERVAL_NMBS` ||
 | `INTERVAL_CO2` ||
-| `SCRAPER_FAIL_ALERST_AFTER` ||
+| `SCRAPER_FAIL_ALERT_AFTER` ||
 | `SCRAPER_SILENCE_MULT` ||
 | `API_5XX_BURST` ||
 | `API_SLOW_MS` ||

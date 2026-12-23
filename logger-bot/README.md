@@ -1,8 +1,7 @@
 # DEPI Logger Bot
 
 Discord bot voor het loggen van projectgebeurtenissen op de live VM.
-Onafhankelijk van `discord-bot/` (TODO-tracker) — eigen container, eigen token,
-eigen kanaal.
+Draait in een eigen container met een eigen token en kanaal.
 
 ## Wat doet hij
 

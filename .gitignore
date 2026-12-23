@@ -23,9 +23,15 @@ data/**/*.json
 *.db
 *.bak
 
-!Aantallen_per_Entiteit.csv
 !DimLocation.csv
 !TrainCache.json
+
+# Interne HOGENT-gegevens / persoonsgegevens: nooit committen
+*fietsvergoedingen_personeel*
+*Aantallen_per_Entiteit*
+*mobiliteitsbevraging*
+*vervoerStudenten*
+*.pbix
 
 # Logs
 logs/

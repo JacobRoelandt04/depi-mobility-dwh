@@ -2,12 +2,18 @@
 
 # Instellingen
 CONTAINER_NAME="sqlserver-db"
-BACKUP_DIR_ON_HOST="/home/user/repository/dwh/backups"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BACKUP_DIR_ON_HOST="$SCRIPT_DIR/backups"
 BACKUP_PATH_IN_CONTAINER="/var/opt/mssql/backup"
 DATE=$(date +%Y%m%d_%H%M%S)
 
 USER="backups"
-USER_PASSWORD='REMOVED'
+# Wachtwoord uit de environment, anders uit .env in de project-root
+ENV_FILE="$SCRIPT_DIR/../.env"
+if [ -z "$BACKUP_PASS" ] && [ -f "$ENV_FILE" ]; then
+    BACKUP_PASS=$(grep -m1 '^BACKUP_PASS=' "$ENV_FILE" | cut -d= -f2-)
+fi
+USER_PASSWORD="${BACKUP_PASS:?BACKUP_PASS niet gezet}"
 DB_NAME="DWH"
 
 # 1. Check of de Full Backup al bestaat op de host

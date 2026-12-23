@@ -3,7 +3,6 @@ import json
 from groq import Groq
 from dotenv import load_dotenv
 from sqlalchemy import text
-#load_dotenv(r"c:\HoGent\Jaar3\Sem2\DEP\data-engineering-project-i-2025-2026-dep-g07\.env",override=True # voor lid1's gebruik
 load_dotenv('../../.env')
 
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))

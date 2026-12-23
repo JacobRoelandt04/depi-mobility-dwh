@@ -5,7 +5,7 @@
     "description": "REST API voor het Data Engineering Project I — DEPI 2025-2026.\n\nOntsluit de data uit het MS SQL DWH (fietstellingen, weer, Blue Bike, NMBS) via stored procedures. Beveiligde endpoints vereisen een `X-API-Key` header.\n\nVoor interactieve documentatie: zie /docs (Swagger) of /redoc.",
     "contact": {
       "name": "Jacob Roelandt, lid1, lid2",
-      "url": "https://github.com/JacobRoelandt04/DEPI"
+      "url": "https://github.com/JacobRoelandt04/depi-mobility-dwh"
     },
     "license": {
       "name": "Educational use",

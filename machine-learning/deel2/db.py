@@ -1,15 +1,12 @@
 import sqlalchemy
 from sqlalchemy import create_engine
-from dotenv import load_dotenv
+from dotenv import load_dotenv, find_dotenv
 import urllib
 import os
 from sqlalchemy import text
 
 # Laad .env
-load_dotenv(
-    r"c:\HoGent\Jaar3\Sem2\DEP\data-engineering-project-i-2025-2026-dep-g07\.env",
-    override=True
-)
+load_dotenv(find_dotenv(), override=True)
 
 def get_engine():
     DB_USER = os.getenv("DB_USER")

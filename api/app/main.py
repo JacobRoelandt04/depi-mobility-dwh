@@ -58,7 +58,7 @@ def create_app() -> FastAPI:
         openapi_url=settings.openapi_url,
         contact={
             "name": "Jacob Roelandt, lid1, lid2",
-            "url":  "https://github.com/JacobRoelandt04/DEPI",
+            "url":  "https://github.com/JacobRoelandt04/depi-mobility-dwh",
         },
         license_info={"name": "Educational use", "url": "https://example.com/"},
         openapi_tags=[

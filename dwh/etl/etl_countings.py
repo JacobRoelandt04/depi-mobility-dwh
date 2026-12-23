@@ -11,7 +11,7 @@ def load_dim_counting_point(csv_path, engine):
     # Inlezen van de CSV. sep=';' omdat we met puntkomma's werken
     df_bron = pd.read_csv(csv_path, sep=';', low_memory=False)
     
-    # --- AANPASSINGSTIP: Wil de leerkracht minder palen? Filter dan hier op provincie! ---
+    # Optioneel: beperk het aantal telpalen door hier op provincie te filteren
     # Voorbeeld: df_bron = df_bron[df_bron['Province'] == 'Limburg']
     
     log_message("Duplicaten voorkomen...", "INFO", tabs=1)

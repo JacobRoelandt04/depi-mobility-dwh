@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 from geopy.geocoders import Nominatim
 from geopy.extra.rate_limiter import RateLimiter
@@ -32,7 +33,8 @@ def voeg_locatie_toe_aan_nieuwe_stations(nieuwe_stations, locaties_dir, engine):
     nieuwe_stations['LocationKey'] = -1 
     
     nieuwe_inferred_locaties = []
-    geolocator = Nominatim(user_agent="depi-student-project") # email adress wordt aangeraden. Verhelpt mogelijks ook ip bans
+    # Nominatim raadt een contactadres in de user agent aan: instelbaar via .env
+    geolocator = Nominatim(user_agent=os.getenv("NOMINATIM_USER_AGENT", "depi-student-project"))
     
     reverse_geocode = RateLimiter(geolocator.reverse, min_delay_seconds=1)
 

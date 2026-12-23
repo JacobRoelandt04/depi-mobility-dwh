@@ -23,6 +23,7 @@ def test_DimEmployee(db, check_def):
     run_check(db, check_def)
 
 
+# Fictieve voorbeeldwaarden: vervang door records uit de eigen brondata
 @pytest.mark.parametrize(
     "employee_id, department_name, zipcode, province",
     [

@@ -15,7 +15,7 @@ START_TIME =  time.time()
 OUTPUT_FILE_STATIONS = f'../data/openaq_locaties{START_TIME}.json'
 OUTPUT_FILE_DATA = f'../data/openaq_data{START_TIME}.csv'
 load_dotenv('../.env')
-API_KEY = os.getenv("OPENAQ_API_API")
+API_KEY = os.getenv("OPENAQ_API_KEY")
 
 def scrape_openaq_stations():
     url = "https://api.openaq.org/v3/locations"
